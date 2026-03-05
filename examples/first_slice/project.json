@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "project_id": "first-slice",
+  "metadata": {
+    "title": "Synthetic first-slice validation project",
+    "description": "One support and one fixed load at a prescribed 4 K stage.",
+    "authors": [],
+    "tags": ["synthetic", "validation"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "baseline",
+      "name": "Baseline",
+      "description": "Analytical total-heat-lift fixture.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Ambient boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "synthetic-4k-total-lift",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic analytical capacity created for FX-G0-001.",
+                "source_conditions": ["synthetic reference configuration"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-total-lift-v1",
+                "held_constant_conditions": [
+                  "no coupled stages",
+                  "synthetic reference configuration only"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.005, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "support-1",
+            "node_a": "ambient",
+            "node_b": "stage-4k",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "synthetic-support-k",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic constant property created for FX-G0-001.",
+              "source_conditions": ["analytical fixture only"],
+              "subject": "Synthetic constant-k support",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "constant",
+                "conductivity": {"value": 0.1, "unit": "W/(m*K)"},
+                "temperature_domain": {
+                  "minimum": {"value": 4.0, "unit": "K"},
+                  "maximum": {"value": 300.0, "unit": "K"}
+                }
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "payload-fixed-1",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.00104, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic analytical load created for FX-G0-001."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.15,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CND-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

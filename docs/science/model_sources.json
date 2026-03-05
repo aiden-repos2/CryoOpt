@@ -1,0 +1,22 @@
+{
+  "manifest_id": "EV-G0-DRAFT-001",
+  "manifest_version": "0.1.0-draft.1",
+  "evidence_status": "not_assessed",
+  "review_decision": "pending",
+  "sources": [
+    "docs/science/PHYSICAL_CONSTANTS_0.1.0-draft.1.md",
+    "docs/science/SOURCE_REGISTER.md",
+    "docs/science/SYSTEM_SOURCE_REGISTER.md",
+    "model_cards/SM-BAL-001_v0.1.0-draft.1.md",
+    "model_cards/SM-CAP-001_v0.1.0-draft.1.md",
+    "model_cards/SM-CBL-001_v0.1.0-draft.1.md",
+    "model_cards/SM-CND-001_v0.1.0-draft.1.md",
+    "model_cards/SM-ELC-001_v0.1.0-draft.1.md",
+    "model_cards/SM-FIX-001_v0.1.0-draft.1.md",
+    "model_cards/SM-NET-001_v0.1.0-draft.1.md",
+    "model_cards/SM-RAD-001_v0.1.0-draft.1.md",
+    "examples/first_slice/README.md",
+    "examples/first_slice/DERIVATION.md",
+    "examples/first_slice/project.json"
+  ]
+}

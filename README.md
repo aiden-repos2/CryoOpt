@@ -1,0 +1,22 @@
+# CryoOpt
+
+CryoOpt estimates the steady-state heat that each stage of a dilution
+refrigerator must remove. Supply the stage temperatures, cooling curves and
+heat paths for your configuration. The results are conceptual estimates.
+Use measurements to check whether the assumptions hold for your system.
+
+## Install
+
+Run these commands from the repository root with Python 3.12 or 3.13.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+cryoopt validate examples/first_slice/project.json --compact
+```
+
+The [single-stage example](examples/first_slice/README.md) has 4 mW of heat
+and 5 mW of cooling power. Its reserve is 20%. The [model cards](model_cards/)
+describe equations, units and limits. See [scientific sources](docs/science/)
+for the assumptions behind those calculations.
