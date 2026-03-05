@@ -1,0 +1,6 @@
+include LICENSE README.md pyproject.toml
+recursive-include docs *.json *.md
+recursive-include examples *.json *.md
+recursive-include model_cards *.md
+recursive-include schemas *.json
+recursive-include tests *.py

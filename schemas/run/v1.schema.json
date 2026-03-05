@@ -1,0 +1,3365 @@
+{
+  "$defs": {
+    "AccountingClass": {
+      "enum": [
+        "incremental_external",
+        "included_in_source_baseline"
+      ],
+      "title": "AccountingClass",
+      "type": "string"
+    },
+    "AnalysisSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "reserve_threshold": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reserve Threshold"
+        },
+        "stage_reserve_overrides": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__Annotated_float__AllowInfNan_allow_inf_nan_False___"
+        }
+      },
+      "title": "AnalysisSettings",
+      "type": "object"
+    },
+    "ApplicabilityStatus": {
+      "enum": [
+        "applicable",
+        "screening_only",
+        "out_of_domain"
+      ],
+      "title": "ApplicabilityStatus",
+      "type": "string"
+    },
+    "Author": {
+      "additionalProperties": false,
+      "properties": {
+        "affiliation": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affiliation"
+        },
+        "author_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Author Id"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Author",
+      "type": "object"
+    },
+    "CableAnchor": {
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "path_position": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "node_id",
+        "path_position"
+      ],
+      "title": "CableAnchor",
+      "type": "object"
+    },
+    "CableAssembly": {
+      "additionalProperties": false,
+      "properties": {
+        "anchors": {
+          "items": {
+            "$ref": "#/$defs/CableAnchor"
+          },
+          "minItems": 2,
+          "title": "Anchors",
+          "type": "array"
+        },
+        "cable_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Cable Id",
+          "type": "string"
+        },
+        "connector_notes": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Connector Notes",
+          "type": "array"
+        },
+        "construction": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineCableRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineCableRecord"
+            }
+          ],
+          "title": "Construction"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "electrical_metric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ElectricalMetricSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "model_id": {
+          "const": "SM-CBL-001",
+          "default": "SM-CBL-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "omissions": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Omissions",
+          "type": "array"
+        },
+        "rf_trade_case": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RfTradeCase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "thermalization_assumptions": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Thermalization Assumptions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cable_id",
+        "count",
+        "construction",
+        "anchors"
+      ],
+      "title": "CableAssembly",
+      "type": "object"
+    },
+    "CableConstituent": {
+      "additionalProperties": false,
+      "properties": {
+        "constituent_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Constituent Id",
+          "type": "string"
+        },
+        "cross_section": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "density": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "material": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineMaterialRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineMaterialRecord"
+            }
+          ],
+          "title": "Material"
+        },
+        "multiplicity": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Multiplicity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "constituent_id",
+        "cross_section",
+        "material"
+      ],
+      "title": "CableConstituent",
+      "type": "object"
+    },
+    "CableTradeMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "attenuation_db": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attenuation Db"
+        },
+        "delay_s": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delay S"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "input_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Power W"
+        },
+        "lost_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lost Power W"
+        },
+        "mass_kg": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mass Kg"
+        },
+        "output_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Power W"
+        }
+      },
+      "title": "CableTradeMetrics",
+      "type": "object"
+    },
+    "CalculationStatus": {
+      "enum": [
+        "complete",
+        "incomplete"
+      ],
+      "title": "CalculationStatus",
+      "type": "string"
+    },
+    "CapacityAccountingEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "accounting_class": {
+          "$ref": "#/$defs/AccountingClass"
+        },
+        "stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Stage Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage_id",
+        "accounting_class"
+      ],
+      "title": "CapacityAccountingEntry",
+      "type": "object"
+    },
+    "CapacityBasis": {
+      "enum": [
+        "incremental_external_load",
+        "total_heat_lift"
+      ],
+      "title": "CapacityBasis",
+      "type": "string"
+    },
+    "CapacityKnot": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "temperature",
+        "capacity"
+      ],
+      "title": "CapacityKnot",
+      "type": "object"
+    },
+    "CapacitySelection": {
+      "additionalProperties": false,
+      "properties": {
+        "contribution_accounting": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__AccountingClass_"
+        },
+        "model_id": {
+          "const": "SM-CAP-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "record": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineCapacityRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineCapacityRecord"
+            }
+          ],
+          "title": "Record"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "record"
+      ],
+      "title": "CapacitySelection",
+      "type": "object"
+    },
+    "CatalogManifestReference": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "catalog_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Catalog Version",
+          "type": "string"
+        },
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "expected_evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "expected_licensing_status": {
+          "$ref": "#/$defs/LicensingStatus"
+        },
+        "resource_path": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Path"
+        },
+        "source_kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "catalog_version",
+        "content_hash",
+        "source_kind",
+        "expected_evidence_status",
+        "expected_licensing_status"
+      ],
+      "title": "CatalogManifestReference",
+      "type": "object"
+    },
+    "CatalogSnapshotEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "catalog_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Catalog Version",
+          "type": "string"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "licensing_status": {
+          "$ref": "#/$defs/LicensingStatus"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Manifest Hash",
+          "type": "string"
+        },
+        "record_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Record Hash",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "catalog_version",
+        "manifest_hash",
+        "record_id",
+        "record_version",
+        "record_hash",
+        "evidence_status",
+        "licensing_status"
+      ],
+      "title": "CatalogSnapshotEntry",
+      "type": "object"
+    },
+    "ConductiveSupport": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "count": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "conductive_support",
+          "default": "conductive_support",
+          "title": "Kind",
+          "type": "string"
+        },
+        "length": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "material": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineMaterialRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineMaterialRecord"
+            }
+          ],
+          "title": "Material"
+        },
+        "model_id": {
+          "const": "SM-CND-001",
+          "default": "SM-CND-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "node_a": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node A",
+          "type": "string"
+        },
+        "node_b": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node B",
+          "type": "string"
+        },
+        "path_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Path Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path_id",
+        "node_a",
+        "node_b",
+        "length",
+        "area",
+        "material"
+      ],
+      "title": "ConductiveSupport",
+      "type": "object"
+    },
+    "ConductivityKnot": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "temperature",
+        "conductivity"
+      ],
+      "title": "ConductivityKnot",
+      "type": "object"
+    },
+    "ConstantCapacity": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "model_kind": {
+          "const": "constant",
+          "default": "constant",
+          "title": "Model Kind",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "capacity",
+        "temperature_domain"
+      ],
+      "title": "ConstantCapacity",
+      "type": "object"
+    },
+    "ConstantConductivity": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "model_kind": {
+          "const": "constant",
+          "default": "constant",
+          "title": "Model Kind",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "conductivity",
+        "temperature_domain"
+      ],
+      "title": "ConstantConductivity",
+      "type": "object"
+    },
+    "Contribution": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "cable_metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CableTradeMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "capacity_accounting": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CapacityAccountingEntry"
+          },
+          "title": "Capacity Accounting",
+          "type": "array"
+        },
+        "contribution_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Contribution Id",
+          "type": "string"
+        },
+        "data_references": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ResolvedDataReference"
+          },
+          "title": "Data References",
+          "type": "array"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "endpoint_node_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "maxItems": 2,
+          "title": "Endpoint Node Ids",
+          "type": "array"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "heat_current_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heat Current W"
+        },
+        "ledger_entries": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/LedgerEntry"
+          },
+          "title": "Ledger Entries",
+          "type": "array"
+        },
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "owner_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Owner Id",
+          "type": "string"
+        },
+        "receiving_stage_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Receiving Stage Id"
+        },
+        "requirement": {
+          "$ref": "#/$defs/RequirementClass"
+        },
+        "status": {
+          "$ref": "#/$defs/ContributionStatus"
+        }
+      },
+      "required": [
+        "contribution_id",
+        "owner_id",
+        "requirement",
+        "status",
+        "model_id",
+        "model_version",
+        "applicability_status",
+        "evidence_status"
+      ],
+      "title": "Contribution",
+      "type": "object"
+    },
+    "ContributionStatus": {
+      "enum": [
+        "valid",
+        "invalid",
+        "unavailable_optional"
+      ],
+      "title": "ContributionStatus",
+      "type": "string"
+    },
+    "DcI2RSource": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "deposition": {
+          "items": {
+            "$ref": "#/$defs/DepositionFraction"
+          },
+          "title": "Deposition",
+          "type": "array"
+        },
+        "duty_factor": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Duty Factor",
+          "type": "number"
+        },
+        "kind": {
+          "const": "dc_i2r",
+          "default": "dc_i2r",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-ELC-001",
+          "default": "SM-ELC-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "resistance": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "deposition",
+        "origin_kind",
+        "source_note",
+        "current",
+        "resistance",
+        "duty_factor"
+      ],
+      "title": "DcI2RSource",
+      "type": "object"
+    },
+    "DcViSource": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "deposition": {
+          "items": {
+            "$ref": "#/$defs/DepositionFraction"
+          },
+          "title": "Deposition",
+          "type": "array"
+        },
+        "duty_factor": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Duty Factor",
+          "type": "number"
+        },
+        "kind": {
+          "const": "dc_vi",
+          "default": "dc_vi",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-ELC-001",
+          "default": "SM-ELC-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        },
+        "voltage": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "source_id",
+        "deposition",
+        "origin_kind",
+        "source_note",
+        "voltage",
+        "current",
+        "duty_factor"
+      ],
+      "title": "DcViSource",
+      "type": "object"
+    },
+    "DepositionFraction": {
+      "additionalProperties": false,
+      "properties": {
+        "fraction": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Fraction",
+          "type": "number"
+        },
+        "stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Stage Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stage_id",
+        "fraction"
+      ],
+      "title": "DepositionFraction",
+      "type": "object"
+    },
+    "Diagnostic": {
+      "additionalProperties": false,
+      "properties": {
+        "caused_by": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "minLength": 3,
+              "pattern": "^[A-Z][A-Z0-9_]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caused By"
+        },
+        "code": {
+          "maxLength": 96,
+          "minLength": 3,
+          "pattern": "^[A-Z][A-Z0-9_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___1"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        },
+        "path": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Path",
+          "type": "string"
+        },
+        "remedy": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remedy"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "Diagnostic",
+      "type": "object"
+    },
+    "ElectricalMetricSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "reference_temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "frequency",
+        "reference_temperature"
+      ],
+      "title": "ElectricalMetricSelection",
+      "type": "object"
+    },
+    "EmpiricalHeatSource": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Category",
+          "type": "string"
+        },
+        "kind": {
+          "const": "empirical",
+          "default": "empirical",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-FIX-001",
+          "default": "SM-FIX-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "power": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "receiving_stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Receiving Stage Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        },
+        "validity_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Validity Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "receiving_stage_id",
+        "power",
+        "category",
+        "origin_kind",
+        "source_note",
+        "validity_conditions"
+      ],
+      "title": "EmpiricalHeatSource",
+      "type": "object"
+    },
+    "EngineIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "build_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Id"
+        },
+        "package_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_version"
+      ],
+      "title": "EngineIdentity",
+      "type": "object"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Applicability Note",
+          "type": "string"
+        },
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 96,
+          "minLength": 3,
+          "pattern": "^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "evidence_id",
+        "version",
+        "status",
+        "applicability_note"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "EvidenceStatus": {
+      "enum": [
+        "validated",
+        "verified",
+        "unreviewed",
+        "not_assessed"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "FeasibilityStatus": {
+      "enum": [
+        "feasible",
+        "infeasible",
+        "heating_required",
+        "indeterminate_zero_capacity",
+        "unavailable"
+      ],
+      "title": "FeasibilityStatus",
+      "type": "string"
+    },
+    "FixedHeatSource": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Category",
+          "type": "string"
+        },
+        "kind": {
+          "const": "fixed",
+          "default": "fixed",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-FIX-001",
+          "default": "SM-FIX-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "power": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "receiving_stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Receiving Stage Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "receiving_stage_id",
+        "power",
+        "category",
+        "origin_kind",
+        "source_note"
+      ],
+      "title": "FixedHeatSource",
+      "type": "object"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__AccountingClass_": {
+      "patternProperties": {
+        "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
+          "$ref": "#/$defs/AccountingClass"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "type": "object"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__Annotated_float__AllowInfNan_allow_inf_nan_False___": {
+      "patternProperties": {
+        "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
+          "type": "number"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "type": "object"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__Annotated_str__StringConstraints__": {
+      "patternProperties": {
+        "^SM-[A-Z]{3}-[0-9]{3}$": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__FrozenMapping_str__JsonValue__": {
+      "patternProperties": {
+        "^[a-z0-9]+(?:[.-][a-z0-9-]+)+$": {
+          "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___1"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 3
+      },
+      "type": "object"
+    },
+    "InlineCableRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attenuation_conditions": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Attenuation Conditions",
+          "type": "array"
+        },
+        "attenuation_rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attenuation_reference_frequency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attenuation_reference_temperature": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "constituents": {
+          "items": {
+            "$ref": "#/$defs/CableConstituent"
+          },
+          "minItems": 1,
+          "title": "Constituents",
+          "type": "array"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "phase_velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "velocity_factor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Velocity Factor"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "constituents"
+      ],
+      "title": "InlineCableRecord",
+      "type": "object"
+    },
+    "InlineCapacityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Baseline Configuration Id",
+          "type": "string"
+        },
+        "capacity_basis": {
+          "$ref": "#/$defs/CapacityBasis"
+        },
+        "capacity_model": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantCapacity",
+              "pchip_table": "#/$defs/TabulatedCapacity"
+            },
+            "propertyName": "model_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ConstantCapacity"
+            },
+            {
+              "$ref": "#/$defs/TabulatedCapacity"
+            }
+          ],
+          "title": "Capacity Model"
+        },
+        "held_constant_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Held Constant Conditions",
+          "type": "array"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "capacity_basis",
+        "baseline_configuration_id",
+        "held_constant_conditions",
+        "capacity_model"
+      ],
+      "title": "InlineCapacityRecord",
+      "type": "object"
+    },
+    "InlineMaterialRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity_model": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantConductivity",
+              "log_log_table": "#/$defs/TabulatedConductivity"
+            },
+            "propertyName": "model_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ConstantConductivity"
+            },
+            {
+              "$ref": "#/$defs/TabulatedConductivity"
+            }
+          ],
+          "title": "Conductivity Model"
+        },
+        "material_grade": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Grade"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "conductivity_model"
+      ],
+      "title": "InlineMaterialRecord",
+      "type": "object"
+    },
+    "InlineRadiationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "geometry_description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Geometry Description",
+          "type": "string"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "temperature_domain",
+        "geometry_description"
+      ],
+      "title": "InlineRadiationRecord",
+      "type": "object"
+    },
+    "JsonScalar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "LedgerEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "signed_heat_w": {
+          "title": "Signed Heat W",
+          "type": "number"
+        }
+      },
+      "required": [
+        "node_id",
+        "signed_heat_w"
+      ],
+      "title": "LedgerEntry",
+      "type": "object"
+    },
+    "LicensingStatus": {
+      "enum": [
+        "approved",
+        "user_supplied",
+        "metadata_only",
+        "rights_unclear"
+      ],
+      "title": "LicensingStatus",
+      "type": "string"
+    },
+    "MeasuredRealPowerSource": {
+      "additionalProperties": false,
+      "properties": {
+        "average_power": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "deposition": {
+          "items": {
+            "$ref": "#/$defs/DepositionFraction"
+          },
+          "title": "Deposition",
+          "type": "array"
+        },
+        "kind": {
+          "const": "measured_real_power",
+          "default": "measured_real_power",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-ELC-001",
+          "default": "SM-ELC-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "deposition",
+        "origin_kind",
+        "source_note",
+        "average_power"
+      ],
+      "title": "MeasuredRealPowerSource",
+      "type": "object"
+    },
+    "MigrationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "applied_at": {
+          "format": "date-time",
+          "title": "Applied At",
+          "type": "string"
+        },
+        "from_version": {
+          "minimum": 1,
+          "title": "From Version",
+          "type": "integer"
+        },
+        "migration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Migration Id",
+          "type": "string"
+        },
+        "to_version": {
+          "minimum": 1,
+          "title": "To Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_version",
+        "to_version",
+        "migration_id",
+        "applied_at"
+      ],
+      "title": "MigrationRecord",
+      "type": "object"
+    },
+    "ModelEvidenceSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "model_card": {
+          "$ref": "#/$defs/EvidenceReference"
+        },
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "validation_evidence": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EvidenceReference"
+          },
+          "title": "Validation Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "model_card"
+      ],
+      "title": "ModelEvidenceSnapshot",
+      "type": "object"
+    },
+    "ModelPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "model_versions": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__Annotated_str__StringConstraints__"
+        },
+        "numerical_policy": {
+          "$ref": "#/$defs/NumericalPolicyReference"
+        },
+        "physical_constants_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Physical Constants Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "numerical_policy",
+        "physical_constants_version",
+        "model_versions"
+      ],
+      "title": "ModelPolicy",
+      "type": "object"
+    },
+    "NodeRole": {
+      "enum": [
+        "boundary_reservoir",
+        "refrigerated_stage"
+      ],
+      "title": "NodeRole",
+      "type": "string"
+    },
+    "NumericalPolicyReference": {
+      "additionalProperties": false,
+      "properties": {
+        "policy_id": {
+          "const": "NUM-001",
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "version"
+      ],
+      "title": "NumericalPolicyReference",
+      "type": "object"
+    },
+    "OriginKind": {
+      "enum": [
+        "measured",
+        "sourced_estimate",
+        "engineering_assumption"
+      ],
+      "title": "OriginKind",
+      "type": "string"
+    },
+    "ProjectMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "authors": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Author"
+          },
+          "title": "Authors",
+          "type": "array"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "modified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Modified At"
+        },
+        "source_note": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Note"
+        },
+        "tags": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "ProjectMetadata",
+      "type": "object"
+    },
+    "QuantityValue": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "QuantityValue",
+      "type": "object"
+    },
+    "RadiationEnclosure": {
+      "additionalProperties": false,
+      "properties": {
+        "enclosure_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Enclosure Id",
+          "type": "string"
+        },
+        "evidence": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineRadiationRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineRadiationRecord"
+            }
+          ],
+          "title": "Evidence"
+        },
+        "kind": {
+          "const": "radiation_enclosure",
+          "default": "radiation_enclosure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-RAD-001",
+          "default": "SM-RAD-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "node_a": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node A",
+          "type": "string"
+        },
+        "node_b": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node B",
+          "type": "string"
+        },
+        "path_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Path Id",
+          "type": "string"
+        },
+        "surface_a": {
+          "$ref": "#/$defs/RadiationSurface"
+        },
+        "surface_b": {
+          "$ref": "#/$defs/RadiationSurface"
+        },
+        "view_factor_a_to_b": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "View Factor A To B",
+          "type": "number"
+        }
+      },
+      "required": [
+        "path_id",
+        "node_a",
+        "node_b",
+        "surface_a",
+        "surface_b",
+        "view_factor_a_to_b",
+        "enclosure_id",
+        "evidence"
+      ],
+      "title": "RadiationEnclosure",
+      "type": "object"
+    },
+    "RadiationSurface": {
+      "additionalProperties": false,
+      "properties": {
+        "area": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "emissivity": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0,
+          "title": "Emissivity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "area",
+        "emissivity"
+      ],
+      "title": "RadiationSurface",
+      "type": "object"
+    },
+    "RecordReference": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_kind": {
+          "const": "catalog",
+          "default": "catalog",
+          "title": "Source Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "record_id",
+        "record_version"
+      ],
+      "title": "RecordReference",
+      "type": "object"
+    },
+    "RequirementClass": {
+      "enum": [
+        "required",
+        "optional"
+      ],
+      "title": "RequirementClass",
+      "type": "string"
+    },
+    "ReserveStatus": {
+      "enum": [
+        "not_configured",
+        "meets_reserve",
+        "below_reserve",
+        "unavailable"
+      ],
+      "title": "ReserveStatus",
+      "type": "string"
+    },
+    "ResolvedDataReference": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Catalog Id"
+        },
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "content_hash"
+      ],
+      "title": "ResolvedDataReference",
+      "type": "object"
+    },
+    "RfTradeCase": {
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "input_power": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "frequency"
+      ],
+      "title": "RfTradeCase",
+      "type": "object"
+    },
+    "RunEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locale"
+        },
+        "platform": {
+          "title": "Platform",
+          "type": "string"
+        },
+        "python_version": {
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "python_version",
+        "platform"
+      ],
+      "title": "RunEnvironment",
+      "type": "object"
+    },
+    "RunInput": {
+      "additionalProperties": false,
+      "properties": {
+        "fingerprint_policy": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Fingerprint Policy",
+          "type": "string"
+        },
+        "input_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Input Fingerprint",
+          "type": "string"
+        },
+        "normalized_snapshot": {
+          "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___2"
+        },
+        "project_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "source_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source checksum",
+          "type": "string"
+        },
+        "source_project_snapshot": {
+          "$ref": "#/$defs/SystemProject"
+        }
+      },
+      "required": [
+        "project_id",
+        "scenario_id",
+        "source_artifact_hash",
+        "source_project_snapshot",
+        "input_fingerprint",
+        "fingerprint_policy",
+        "normalized_snapshot"
+      ],
+      "title": "RunInput",
+      "type": "object"
+    },
+    "RunNumericalPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "physical_constants_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Physical Constants Version",
+          "type": "string"
+        },
+        "policy_id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$",
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_version": {
+          "minimum": 1,
+          "title": "Policy Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "policy_id",
+        "policy_version",
+        "physical_constants_version"
+      ],
+      "title": "RunNumericalPolicy",
+      "type": "object"
+    },
+    "RunStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "feasibility_status": {
+          "$ref": "#/$defs/FeasibilityStatus"
+        }
+      },
+      "required": [
+        "calculation_status",
+        "applicability_status",
+        "evidence_status",
+        "feasibility_status"
+      ],
+      "title": "RunStatus",
+      "type": "object"
+    },
+    "Scenario": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_settings": {
+          "$ref": "#/$defs/AnalysisSettings",
+          "default": {
+            "reserve_threshold": null,
+            "stage_reserve_overrides": {}
+          }
+        },
+        "assumption_notes": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Assumption Notes",
+          "type": "array"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 3000,
+          "title": "Description",
+          "type": "string"
+        },
+        "extensions": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__FrozenMapping_str__JsonValue__"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "system": {
+          "$ref": "#/$defs/SystemDefinition"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "name",
+        "system"
+      ],
+      "title": "Scenario",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceKind": {
+      "enum": [
+        "bundled",
+        "project_relative",
+        "user_snapshot"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "StageBalance": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "bottleneck_rank": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bottleneck Rank"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        },
+        "capacity_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapacityBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "capacity_comparison_balance_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signed load on the capacity basis (W)"
+        },
+        "capacity_required_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity Required W"
+        },
+        "capacity_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capacity W"
+        },
+        "contribution_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Contribution Ids",
+          "type": "array"
+        },
+        "cooling_required_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cooling Required W"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "feasibility_status": {
+          "$ref": "#/$defs/FeasibilityStatus"
+        },
+        "gross_heat_in_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Heat In W"
+        },
+        "gross_heat_out_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gross Heat Out W"
+        },
+        "heating_required_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heating Required W"
+        },
+        "known_heat_in_subtotal_w": {
+          "minimum": 0.0,
+          "title": "Known Heat In Subtotal W",
+          "type": "number"
+        },
+        "known_heat_out_subtotal_w": {
+          "minimum": 0.0,
+          "title": "Known Heat Out Subtotal W",
+          "type": "number"
+        },
+        "margin_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Margin W"
+        },
+        "reserve_fraction": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reserve Fraction"
+        },
+        "reserve_status": {
+          "$ref": "#/$defs/ReserveStatus"
+        },
+        "reserve_threshold": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reserve Threshold"
+        },
+        "signed_balance_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signed Balance W"
+        },
+        "stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Stage Id",
+          "type": "string"
+        },
+        "utilization": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Utilization"
+        }
+      },
+      "required": [
+        "stage_id",
+        "known_heat_in_subtotal_w",
+        "known_heat_out_subtotal_w",
+        "reserve_status",
+        "calculation_status",
+        "applicability_status",
+        "evidence_status",
+        "feasibility_status"
+      ],
+      "title": "StageBalance",
+      "type": "object"
+    },
+    "SystemBalance": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "boundary_residual_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boundary Residual W"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        },
+        "conservation_tolerance_w": {
+          "minimum": 0.0,
+          "title": "Conservation Tolerance W",
+          "type": "number"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "feasibility_status": {
+          "$ref": "#/$defs/FeasibilityStatus"
+        },
+        "stage_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stage Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "stage_ids",
+        "conservation_tolerance_w",
+        "calculation_status",
+        "applicability_status",
+        "evidence_status",
+        "feasibility_status"
+      ],
+      "title": "SystemBalance",
+      "type": "object"
+    },
+    "SystemDefinition": {
+      "additionalProperties": false,
+      "properties": {
+        "cable_assemblies": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CableAssembly"
+          },
+          "title": "Cable Assemblies",
+          "type": "array"
+        },
+        "heat_sources": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "dc_i2r": "#/$defs/DcI2RSource",
+                "dc_vi": "#/$defs/DcViSource",
+                "empirical": "#/$defs/EmpiricalHeatSource",
+                "fixed": "#/$defs/FixedHeatSource",
+                "measured_real_power": "#/$defs/MeasuredRealPowerSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/FixedHeatSource"
+              },
+              {
+                "$ref": "#/$defs/EmpiricalHeatSource"
+              },
+              {
+                "$ref": "#/$defs/DcI2RSource"
+              },
+              {
+                "$ref": "#/$defs/DcViSource"
+              },
+              {
+                "$ref": "#/$defs/MeasuredRealPowerSource"
+              }
+            ]
+          },
+          "title": "Heat Sources",
+          "type": "array"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/ThermalNode"
+          },
+          "maxItems": 100,
+          "minItems": 2,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "thermal_paths": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "conductive_support": "#/$defs/ConductiveSupport",
+                "radiation_enclosure": "#/$defs/RadiationEnclosure"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ConductiveSupport"
+              },
+              {
+                "$ref": "#/$defs/RadiationEnclosure"
+              }
+            ]
+          },
+          "title": "Thermal Paths",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nodes"
+      ],
+      "title": "SystemDefinition",
+      "type": "object"
+    },
+    "SystemProject": {
+      "additionalProperties": false,
+      "description": "Editable, versioned project intent with no calculated result fields.",
+      "properties": {
+        "catalog_manifests": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CatalogManifestReference"
+          },
+          "title": "Catalog Manifests",
+          "type": "array"
+        },
+        "display_preferences": {
+          "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___1"
+        },
+        "extensions": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__FrozenMapping_str__JsonValue__"
+        },
+        "metadata": {
+          "$ref": "#/$defs/ProjectMetadata"
+        },
+        "migration_history": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MigrationRecord"
+          },
+          "title": "Migration History",
+          "type": "array"
+        },
+        "model_policy": {
+          "$ref": "#/$defs/ModelPolicy"
+        },
+        "project_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "scenarios": {
+          "items": {
+            "$ref": "#/$defs/Scenario"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Scenarios",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "project_id",
+        "metadata",
+        "scenarios",
+        "model_policy"
+      ],
+      "title": "SystemProject",
+      "type": "object"
+    },
+    "TabulatedCapacity": {
+      "additionalProperties": false,
+      "properties": {
+        "knots": {
+          "items": {
+            "$ref": "#/$defs/CapacityKnot"
+          },
+          "maxItems": 10000,
+          "minItems": 2,
+          "title": "Knots",
+          "type": "array"
+        },
+        "model_kind": {
+          "const": "pchip_table",
+          "default": "pchip_table",
+          "title": "Model Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "knots"
+      ],
+      "title": "TabulatedCapacity",
+      "type": "object"
+    },
+    "TabulatedConductivity": {
+      "additionalProperties": false,
+      "properties": {
+        "knots": {
+          "items": {
+            "$ref": "#/$defs/ConductivityKnot"
+          },
+          "maxItems": 10000,
+          "minItems": 2,
+          "title": "Knots",
+          "type": "array"
+        },
+        "model_kind": {
+          "const": "log_log_table",
+          "default": "log_log_table",
+          "title": "Model Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "knots"
+      ],
+      "title": "TabulatedConductivity",
+      "type": "object"
+    },
+    "TemperatureDomain": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "minimum": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "title": "TemperatureDomain",
+      "type": "object"
+    },
+    "ThermalNode": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapacitySelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "node_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Node Id",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/NodeRole"
+        },
+        "source_note": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Note"
+        },
+        "temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "node_id",
+        "name",
+        "role",
+        "temperature"
+      ],
+      "title": "ThermalNode",
+      "type": "object"
+    },
+    "cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___1": {
+      "additionalProperties": {
+        "$ref": "#/$defs/pydantic__types__JsonValue"
+      },
+      "type": "object"
+    },
+    "cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___2": {
+      "additionalProperties": {
+        "$ref": "#/$defs/cryoopt__json_types__JsonValue"
+      },
+      "type": "object"
+    },
+    "cryoopt__json_types__JsonValue": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/JsonScalar"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/cryoopt__json_types__JsonValue"
+          },
+          "type": "array"
+        },
+        {
+          "additionalProperties": {
+            "$ref": "#/$defs/cryoopt__json_types__JsonValue"
+          },
+          "type": "object"
+        }
+      ]
+    },
+    "pydantic__types__JsonValue": {}
+  },
+  "additionalProperties": false,
+  "description": "Structural draft envelope; it does not establish scientific admissibility.",
+  "properties": {
+    "artifact_hash": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Checksum"
+    },
+    "catalog_snapshot": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CatalogSnapshotEntry"
+      },
+      "title": "Catalog Snapshot",
+      "type": "array"
+    },
+    "contributions": {
+      "items": {
+        "$ref": "#/$defs/Contribution"
+      },
+      "title": "Contributions",
+      "type": "array"
+    },
+    "created_at_utc": {
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "diagnostics": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Diagnostic"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    },
+    "engine": {
+      "$ref": "#/$defs/EngineIdentity"
+    },
+    "environment": {
+      "$ref": "#/$defs/RunEnvironment"
+    },
+    "evidence_snapshot": {
+      "items": {
+        "$ref": "#/$defs/ModelEvidenceSnapshot"
+      },
+      "minItems": 1,
+      "title": "Evidence Snapshot",
+      "type": "array"
+    },
+    "input": {
+      "$ref": "#/$defs/RunInput"
+    },
+    "numerical_policy": {
+      "$ref": "#/$defs/RunNumericalPolicy"
+    },
+    "result_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Result Fingerprint",
+      "type": "string"
+    },
+    "result_fingerprint_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Result Fingerprint Policy",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "run_schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Run Schema Version",
+      "type": "integer"
+    },
+    "stage_balances": {
+      "items": {
+        "$ref": "#/$defs/StageBalance"
+      },
+      "minItems": 1,
+      "title": "Stage Balances",
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "system_balance": {
+      "$ref": "#/$defs/SystemBalance"
+    }
+  },
+  "required": [
+    "run_id",
+    "created_at_utc",
+    "engine",
+    "input",
+    "evidence_snapshot",
+    "numerical_policy",
+    "contributions",
+    "stage_balances",
+    "system_balance",
+    "status",
+    "result_fingerprint",
+    "result_fingerprint_policy",
+    "environment"
+  ],
+  "title": "AnalysisRun",
+  "type": "object"
+}
