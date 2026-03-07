@@ -151,25 +151,4 @@ class CableAssembly(FrozenContract):
             raise ValueError(
                 "RF trade and electrical metric frequencies must match"
             )
-        if (
-            self.electrical_metric is not None
-            and isinstance(self.construction, InlineCableRecord)
-        ):
-            record = self.construction
-            if record.attenuation_rate is None:
-                raise ValueError("electrical metric requires attenuation data")
-            if record.attenuation_reference_frequency is None or (
-                record.attenuation_reference_temperature is None
-            ):
-                raise ValueError("attenuation numeric conditions are required")
-            selected_frequency = self.electrical_metric.frequency.to_si("Hz")
-            selected_temperature = (
-                self.electrical_metric.reference_temperature.to_temperature_k()
-            )
-            if selected_frequency != record.attenuation_reference_frequency.to_si(
-                "Hz"
-            ) or selected_temperature != (
-                record.attenuation_reference_temperature.to_temperature_k()
-            ):
-                raise ValueError("electrical metric conditions must match the record")
         return self

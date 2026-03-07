@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from cryoopt.domain.cables import (
@@ -90,6 +92,7 @@ def test_cable_segments_intercepts_and_aggregate_metrics() -> None:
     assert result.mass_kg == pytest.approx(0.048)
     assert result.delay_s == pytest.approx(5.0e-9)
     assert result.attenuation_db == pytest.approx(0.3)
+    assert result.attenuation_basis == "reference_condition_estimate"
     assert result.rf_power is not None
     assert result.rf_power.input_power_w == pytest.approx(1.0e-3)
     assert result.diagnostic_codes == ()
@@ -100,19 +103,6 @@ def test_optional_metrics_can_be_unavailable_without_losing_thermal_results() ->
         density_kg_m3=None,
         phase_velocity_m_s=None,
         attenuation_db_m=None,
-    )
-    cable = CableAssembly(
-        cable_id=cable.cable_id,
-        model_id=cable.model_id,
-        model_version=cable.model_version,
-        count=cable.count,
-        construction=cable.construction,
-        anchors=cable.anchors,
-        electrical_metric=None,
-        rf_trade_case=None,
-        connector_notes=(),
-        omissions=(),
-        thermalization_assumptions=(),
     )
     result = evaluate_cable(
         cable, {"ambient": 300.0, "stage-50k": 50.0, "stage-4k": 4.0}
@@ -135,6 +125,50 @@ def test_velocity_factor_uses_the_pinned_speed_of_light() -> None:
         cable, {"ambient": 300.0, "stage-50k": 50.0, "stage-4k": 4.0}
     )
     assert result.delay_s == pytest.approx(1.0 / (0.5 * 299_792_458))
+
+
+def test_constituents_sum_and_cable_count_scales_heat_and_mass() -> None:
+    cable = _cable()
+    second = CableConstituent(
+        constituent_id="shield",
+        multiplicity=1,
+        cross_section_m2=2.0e-6,
+        material=_material(1.0),
+        density_kg_m3=4000.0,
+    )
+    composite = replace(
+        cable,
+        construction=replace(
+            cable.construction,
+            constituents=(*cable.construction.constituents, second),
+        ),
+    )
+    temperatures = {"ambient": 300.0, "stage-50k": 50.0, "stage-4k": 4.0}
+    result = evaluate_cable(composite, temperatures)
+    doubled = evaluate_cable(replace(composite, count=6), temperatures)
+
+    assert result.segments[0].heat_current_w == pytest.approx(0.009)
+    assert doubled.segments[0].heat_current_w == pytest.approx(
+        2.0 * result.segments[0].heat_current_w
+    )
+    assert result.mass_kg is not None
+    assert doubled.mass_kg == pytest.approx(2.0 * result.mass_kg)
+
+
+def test_mismatched_attenuation_conditions_are_not_evaluated() -> None:
+    cable = _cable()
+    mismatched_record = replace(
+        cable.construction, attenuation_reference_frequency_hz=6.0e9
+    )
+    result = evaluate_cable(
+        replace(cable, construction=mismatched_record),
+        {"ambient": 300.0, "stage-50k": 50.0, "stage-4k": 4.0},
+    )
+
+    assert result.attenuation_db is None
+    assert result.attenuation_basis is None
+    assert result.rf_power is None
+    assert "CBL_PRODUCT_DATA_MISMATCH" in result.diagnostic_codes
 
 
 def test_unknown_or_misordered_anchors_fail_visibly() -> None:
