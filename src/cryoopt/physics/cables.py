@@ -28,6 +28,7 @@ class CableEvaluation:
     mass_kg: float | None
     delay_s: float | None
     attenuation_db: float | None
+    attenuation_basis: str | None
     rf_power: RfPowerMetrics | None
     diagnostic_codes: tuple[str, ...]
 
@@ -52,13 +53,9 @@ def evaluate_cable(
     delay_s = total_length_m / speed_m_s if speed_m_s is not None else None
     if delay_s is None:
         missing.append("CBL_OPTIONAL_DELAY_UNAVAILABLE")
-    attenuation_db = (
-        cable.construction.attenuation_db_m * total_length_m
-        if cable.construction.attenuation_db_m is not None
-        else None
-    )
-    if attenuation_db is None:
-        missing.append("CBL_OPTIONAL_ATTENUATION_UNAVAILABLE")
+    attenuation_db, attenuation_issue = _attenuation_db(cable, total_length_m)
+    if attenuation_issue is not None:
+        missing.append(attenuation_issue)
     rf_power = _rf_trade(cable, attenuation_db)
     return CableEvaluation(
         cable_id=cable.cable_id,
@@ -66,6 +63,9 @@ def evaluate_cable(
         mass_kg=mass_kg,
         delay_s=delay_s,
         attenuation_db=attenuation_db,
+        attenuation_basis=(
+            "reference_condition_estimate" if attenuation_db is not None else None
+        ),
         rf_power=rf_power,
         diagnostic_codes=tuple(missing),
     )
@@ -131,6 +131,28 @@ def _rf_trade(
     if trade is None or trade.input_power_w is None or attenuation_db is None:
         return None
     return rf_power_metrics(attenuation_db, trade.input_power_w)
+
+
+def _attenuation_db(
+    cable: CableAssembly, length_m: float
+) -> tuple[float | None, str | None]:
+    selection = cable.electrical_metric
+    if selection is None:
+        return None, None
+    record = cable.construction
+    if (
+        record.attenuation_db_m is None
+        or record.attenuation_reference_frequency_hz is None
+        or record.attenuation_reference_temperature_k is None
+    ):
+        return None, "CBL_OPTIONAL_ATTENUATION_UNAVAILABLE"
+    if (
+        selection.frequency_hz != record.attenuation_reference_frequency_hz
+        or selection.reference_temperature_k
+        != record.attenuation_reference_temperature_k
+    ):
+        return None, "CBL_PRODUCT_DATA_MISMATCH"
+    return record.attenuation_db_m * length_m, None
 
 
 def _validate_topology(

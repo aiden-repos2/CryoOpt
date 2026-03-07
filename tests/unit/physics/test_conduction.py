@@ -46,6 +46,56 @@ def test_log_log_exponent_minus_one_has_exact_analytical_integral() -> None:
 
 
 @pytest.mark.parametrize(
+    ("conductivities", "expected_integral"),
+    [((1.0, 3.0), 4.0), ((1.0, 9.0), 26.0 / 3.0)],
+)
+def test_power_law_tables_match_linear_and_quadratic_closed_forms(
+    conductivities: tuple[float, float], expected_integral: float
+) -> None:
+    curve = TabulatedConductivity(
+        (
+            ConductivityKnot(1.0, conductivities[0]),
+            ConductivityKnot(3.0, conductivities[1]),
+        )
+    )
+
+    assert conductive_heat_w(3.0, 1.0, 1.0, 1.0, 1, curve) == pytest.approx(
+        expected_integral
+    )
+
+
+def test_multiknot_integral_splits_at_every_authored_knot() -> None:
+    curve = TabulatedConductivity(
+        (
+            ConductivityKnot(1.0, 1.0),
+            ConductivityKnot(2.0, 2.0),
+            ConductivityKnot(4.0, 8.0),
+        )
+    )
+
+    expected = 1.5 + 28.0 / 3.0
+    assert conductive_heat_w(4.0, 1.0, 1.0, 1.0, 1, curve) == pytest.approx(
+        expected
+    )
+
+
+def test_tabulated_domain_endpoints_are_inclusive() -> None:
+    curve = TabulatedConductivity(
+        (ConductivityKnot(4.0, 0.1), ConductivityKnot(300.0, 0.2))
+    )
+    assert conductive_heat_w(300.0, 4.0, 1.0, 1.0, 1, curve) > 0.0
+
+
+def test_invalid_conductivity_table_fails_with_a_stable_code() -> None:
+    curve = TabulatedConductivity(
+        (ConductivityKnot(1.0, 1.0), ConductivityKnot(2.0, 0.0))
+    )
+    with pytest.raises(ModelInputError) as exc_info:
+        conductive_heat_w(2.0, 1.0, 1.0, 1.0, 1, curve)
+    assert exc_info.value.code == "CND_PROPERTY_TABLE_INVALID"
+
+
+@pytest.mark.parametrize(
     ("hot_temperature_k", "cold_temperature_k"),
     [
         (math.nextafter(300.0, math.inf), 4.0),

@@ -78,6 +78,7 @@ class SystemDefinition(FrozenContract):
             raise ValueError("system requires at least one refrigerated stage")
 
     def _validate_paths(self, node_by_id: dict[str, ThermalNode]) -> None:
+        radiation_enclosures: set[str] = set()
         for path in self.thermal_paths:
             if path.node_a == path.node_b:
                 raise ValueError(f"path {path.path_id} must connect distinct nodes")
@@ -107,6 +108,12 @@ class SystemDefinition(FrozenContract):
                 )
             ):
                 raise ValueError(f"path {path.path_id} is outside its radiation domain")
+            if isinstance(path, RadiationEnclosure):
+                if path.enclosure_id in radiation_enclosures:
+                    raise ValueError(
+                        f"radiation enclosure {path.enclosure_id} is declared twice"
+                    )
+                radiation_enclosures.add(path.enclosure_id)
 
     def _validate_cables(self, node_by_id: dict[str, ThermalNode]) -> None:
         for cable in self.cable_assemblies:

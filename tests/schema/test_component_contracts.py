@@ -1,9 +1,11 @@
 import json
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from pydantic import BaseModel, ValidationError
+from tests.unit._typed_fixture import variant_document
 
 from cryoopt.contracts.cables import CableAssembly, InlineCableRecord
 from cryoopt.contracts.capacity import TabulatedCapacity
@@ -11,6 +13,7 @@ from cryoopt.contracts.catalog import CatalogManifestReference
 from cryoopt.contracts.heat_sources import DcI2RSource, FixedHeatSource
 from cryoopt.contracts.material_records import TabulatedConductivity
 from cryoopt.contracts.metadata import MigrationRecord, ProjectMetadata
+from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.system import SystemDefinition
 from cryoopt.contracts.thermal_nodes import NodeRole, ThermalNode
 from cryoopt.validation_limits import (
@@ -172,6 +175,21 @@ def test_heat_sources_reject_invalid_power_and_deposition() -> None:
                 "source_note": "Synthetic contract test.",
             },
         )
+
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        _from_json(
+            DcI2RSource,
+            {
+                "source_id": "wire-2",
+                "deposition": [{"stage_id": "stage-4k", "fraction": 1.0}],
+                "origin_kind": "engineering_assumption",
+                "source_note": "Synthetic contract test.",
+                "current": _quantity(1.0, "A"),
+                "resistance": _quantity(1.0, "ohm"),
+                "voltage": _quantity(1.0, "V"),
+                "duty_factor": 1.0,
+            },
+        )
     with pytest.raises(ValidationError, match="sum to one"):
         _from_json(
             DcI2RSource,
@@ -185,6 +203,19 @@ def test_heat_sources_reject_invalid_power_and_deposition() -> None:
                 "duty_factor": 1.0,
             },
         )
+
+
+def test_duplicate_two_surface_radiation_exchange_is_rejected(
+    reference_bytes: bytes,
+) -> None:
+    document = variant_document(reference_bytes)
+    paths = document["scenarios"][0]["system"]["thermal_paths"]
+    duplicate = deepcopy(paths[-1])
+    duplicate["path_id"] = "radiation-2"
+    paths.append(duplicate)
+
+    with pytest.raises(ValidationError, match="declared twice"):
+        SystemProject.model_validate_json(json.dumps(document))
 
 
 def test_metadata_and_migrations_require_ordered_utc_time() -> None:

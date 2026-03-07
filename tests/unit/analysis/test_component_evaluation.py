@@ -1,0 +1,87 @@
+import json
+from typing import Any
+
+import pytest
+from tests.unit._typed_fixture import variant_document
+
+from cryoopt.analysis.thermal_budget import evaluate_components
+from cryoopt.contracts.capacity import AccountingClass
+from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.provenance import EvidenceStatus
+from cryoopt.contracts.status import ContributionStatus
+from cryoopt.domain.system import ScenarioInputs
+from cryoopt.normalization.inputs import normalize_project_inputs
+
+
+def _scenario(document: bytes | dict[str, Any]) -> ScenarioInputs:
+    payload = document if isinstance(document, bytes) else json.dumps(document)
+    project = SystemProject.model_validate_json(payload)
+    return normalize_project_inputs(project).scenarios[0]
+
+
+def test_first_slice_emits_typed_contributions_and_capacity(
+    reference_bytes: bytes,
+) -> None:
+    result = evaluate_components(_scenario(reference_bytes))
+
+    assert tuple(item.contribution_id for item in result.contributions) == (
+        "payload-fixed-1-fixed",
+        "support-1-conduction",
+    )
+    fixed, support = result.contributions
+    assert fixed.heat_current_w == pytest.approx(0.00104)
+    assert support.heat_current_w == pytest.approx(0.00296)
+    ledger_values = tuple(item.signed_heat_w for item in support.ledger_entries)
+    assert ledger_values == pytest.approx((-0.00296, 0.00296))
+    assert support.data_references[0].content_hash.startswith("sha256:")
+    assert result.capacities[0].capacity_w == pytest.approx(0.005)
+    assert result.capacities[0].data_reference.content_hash.startswith("sha256:")
+    assert all(
+        item.evidence_status is EvidenceStatus.NOT_ASSESSED
+        for item in result.contributions
+    )
+    assert result.diagnostics == ()
+
+
+def test_custom_cable_and_all_component_models_share_one_evaluation_path(
+    reference_bytes: bytes,
+) -> None:
+    result = evaluate_components(_scenario(variant_document(reference_bytes)))
+
+    contribution_ids = {item.contribution_id for item in result.contributions}
+    assert {
+        "cable-1-segment-001",
+        "radiation-1-radiation",
+        "i2r-1-electrical-stage-4k",
+        "vi-1-electrical-stage-4k",
+        "measured-1-electrical-stage-4k",
+    } <= contribution_ids
+    cable = result.cables[0].result
+    assert cable.mass_kg == pytest.approx(0.00016)
+    assert cable.delay_s == pytest.approx(5.0e-9)
+    assert cable.attenuation_db == pytest.approx(0.3)
+    assert cable.rf_power is not None
+    assert result.diagnostics == ()
+
+
+def test_incremental_capacity_classification_reaches_each_contribution(
+    reference_bytes: bytes,
+) -> None:
+    document = json.loads(reference_bytes)
+    capacity = document["scenarios"][0]["system"]["nodes"][1]["capacity"]
+    capacity["record"]["capacity_basis"] = "incremental_external_load"
+    capacity["contribution_accounting"] = {
+        "payload-fixed-1": "incremental_external",
+        "support-1": "included_in_source_baseline",
+    }
+
+    result = evaluate_components(_scenario(document))
+    accounting = {
+        item.owner_id: item.capacity_accounting[0].accounting_class
+        for item in result.contributions
+    }
+    assert accounting == {
+        "payload-fixed-1": AccountingClass.INCREMENTAL_EXTERNAL,
+        "support-1": AccountingClass.INCLUDED_IN_SOURCE_BASELINE,
+    }
+    assert all(item.status is ContributionStatus.VALID for item in result.contributions)
