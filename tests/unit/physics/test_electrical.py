@@ -1,0 +1,88 @@
+import math
+
+import pytest
+
+from cryoopt.domain.sources import (
+    DcI2RSource,
+    DcViSource,
+    MeasuredRealPowerSource,
+    OriginKind,
+)
+from cryoopt.physics.electrical import electrical_power_w, rf_power_metrics
+from cryoopt.physics.errors import ModelInputError
+
+ORIGIN = OriginKind.ENGINEERING_ASSUMPTION
+
+
+def test_electrical_authorities_match_analytical_power() -> None:
+    i2r = DcI2RSource("i2r", "SM-ELC-001", "1.0.0", (), ORIGIN, 2.0, 3.0, 0.25)
+    vi = DcViSource("vi", "SM-ELC-001", "1.0.0", (), ORIGIN, 6.0, 2.0, 0.5)
+    measured = MeasuredRealPowerSource(
+        "measured", "SM-ELC-001", "1.0.0", (), ORIGIN, 0.125
+    )
+
+    assert electrical_power_w(i2r) == 3.0
+    assert electrical_power_w(vi) == 6.0
+    assert electrical_power_w(measured) == 0.125
+
+
+def test_zero_rf_attenuation_preserves_all_input_power() -> None:
+    result = rf_power_metrics(0.0, 0.25)
+
+    assert result.output_power_w == 0.25
+    assert result.lost_power_w == 0.0
+
+
+def test_rf_small_loss_uses_cancellation_resistant_limit() -> None:
+    attenuation_db = 1.0e-14
+    input_power_w = 1.0
+    exponent = attenuation_db * math.log(10.0) / 10.0
+
+    result = rf_power_metrics(attenuation_db, input_power_w)
+
+    assert result.lost_power_w > 0.0
+    assert result.lost_power_w / (input_power_w * exponent) == pytest.approx(
+        1.0, rel=1.0e-14
+    )
+    assert result.output_power_w + result.lost_power_w == pytest.approx(input_power_w)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        DcI2RSource(
+            "negative-current",
+            "SM-ELC-001",
+            "1.0.0",
+            (),
+            ORIGIN,
+            -1.0,
+            1.0,
+            1.0,
+        ),
+        DcViSource(
+            "invalid-duty",
+            "SM-ELC-001",
+            "1.0.0",
+            (),
+            ORIGIN,
+            1.0,
+            1.0,
+            2.0,
+        ),
+    ],
+)
+def test_electrical_source_inputs_are_validated_individually(
+    source: DcI2RSource | DcViSource,
+) -> None:
+    with pytest.raises(ModelInputError) as exc_info:
+        electrical_power_w(source)
+
+    assert exc_info.value.code == "ELC_INPUT_OUT_OF_RANGE"
+
+
+def test_invalid_rf_domain_is_rejected() -> None:
+    with pytest.raises(ModelInputError) as exc_info:
+        rf_power_metrics(-1.0, 1.0)
+
+    assert exc_info.value.code == "ELC_INPUT_OUT_OF_RANGE"
