@@ -28,6 +28,7 @@ The [derivation](DERIVATION.md) gives the independent expected values.
 | Capacity record | `synthetic-4k-total-lift` version `1.0.0`, valid on inclusive [3.5 K, 4.5 K] |
 | Capacity basis | `total_heat_lift` |
 | Baseline configuration | `synthetic-total-lift-v1` |
+| Operating configuration | `synthetic-total-lift-v1` (exact match) |
 | Held conditions | no coupled stages; synthetic reference configuration only |
 | Reserve threshold | 0.15 |
 

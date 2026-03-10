@@ -29,6 +29,7 @@
             "capacity": {
               "model_id": "SM-CAP-001",
               "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-total-lift-v1",
               "record": {
                 "source_kind": "inline",
                 "record_id": "synthetic-4k-total-lift",

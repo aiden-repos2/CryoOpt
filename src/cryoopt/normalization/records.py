@@ -54,6 +54,7 @@ def normalize_capacity_selection(
     return CapacitySelection(
         model_id=selection.model_id,
         model_version=selection.model_version,
+        operating_configuration_id=selection.operating_configuration_id,
         record=normalized_record,
         contribution_accounting=accounting,
     )

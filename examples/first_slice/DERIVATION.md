@@ -10,7 +10,8 @@ The inline material record `synthetic-support-k:1.0.0` declares an inclusive
 4–300 K domain. The inline capacity record
 `synthetic-4k-total-lift:1.0.0` declares an inclusive 3.5–4.5 K stage-temperature
 domain, baseline `synthetic-total-lift-v1`, and no coupled-stage conditions. The
-4 K operating point is inside both declared domains; no extrapolation occurs.
+selection declares the same operating-configuration identity. The 4 K operating
+point lies inside both ranges, so no extrapolation is needed.
 
 ## 1. Conductive heat current
 

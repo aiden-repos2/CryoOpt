@@ -460,6 +460,49 @@
       "title": "CapacityKnot",
       "type": "object"
     },
+    "CapacityResultProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Baseline Configuration Id",
+          "type": "string"
+        },
+        "data_reference": {
+          "$ref": "#/$defs/ResolvedDataReference"
+        },
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "operating_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Operating Configuration Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version",
+        "operating_configuration_id",
+        "baseline_configuration_id",
+        "data_reference"
+      ],
+      "title": "CapacityResultProvenance",
+      "type": "object"
+    },
     "CapacitySelection": {
       "additionalProperties": false,
       "properties": {
@@ -476,6 +519,13 @@
           "minLength": 1,
           "pattern": "^[0-9A-Za-z_.+-]+$",
           "title": "Model Version",
+          "type": "string"
+        },
+        "operating_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Operating Configuration Id",
           "type": "string"
         },
         "record": {
@@ -500,6 +550,7 @@
       "required": [
         "model_id",
         "model_version",
+        "operating_configuration_id",
         "record"
       ],
       "title": "CapacitySelection",
@@ -2719,6 +2770,17 @@
           "default": null,
           "title": "Signed load on the capacity basis (W)"
         },
+        "capacity_provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapacityResultProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "capacity_required_w": {
           "anyOf": [
             {
@@ -2826,14 +2888,28 @@
           "title": "Heating Required W"
         },
         "known_heat_in_subtotal_w": {
-          "minimum": 0.0,
-          "title": "Known Heat In Subtotal W",
-          "type": "number"
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Known Heat In Subtotal W"
         },
         "known_heat_out_subtotal_w": {
-          "minimum": 0.0,
-          "title": "Known Heat Out Subtotal W",
-          "type": "number"
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Known Heat Out Subtotal W"
         },
         "margin_w": {
           "anyOf": [
@@ -2964,6 +3040,21 @@
         },
         "feasibility_status": {
           "$ref": "#/$defs/FeasibilityStatus"
+        },
+        "primary_bottleneck_stage_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Bottleneck Stage Id"
         },
         "stage_ids": {
           "items": {

@@ -1,5 +1,6 @@
 """Evaluate every independent component in one normalized scenario."""
 
+from cryoopt.analysis.balances import evaluate_balances
 from cryoopt.analysis.cable_paths import evaluate_cable_paths
 from cryoopt.analysis.capacities import evaluate_stage_capacity
 from cryoopt.analysis.direct_loads import evaluate_direct_load
@@ -8,6 +9,8 @@ from cryoopt.analysis.results import (
     ComponentEvaluation,
     EvaluatedCable,
     StageCapacityEvaluation,
+    ThermalBudgetEvaluation,
+    ordered_diagnostics,
 )
 from cryoopt.contracts.contributions import Contribution
 from cryoopt.contracts.diagnostics import Diagnostic
@@ -52,5 +55,19 @@ def evaluate_components(scenario: ScenarioInputs) -> ComponentEvaluation:
                 diagnostics,
                 key=lambda item: (item.path, item.code, item.object_id or ""),
             )
+        ),
+    )
+
+
+def evaluate_thermal_budget(scenario: ScenarioInputs) -> ThermalBudgetEvaluation:
+    """Evaluate components and their complete stage and system balances."""
+    components = evaluate_components(scenario)
+    balances = evaluate_balances(scenario, components)
+    return ThermalBudgetEvaluation(
+        components=components,
+        balances=balances,
+        diagnostics=ordered_diagnostics(
+            components.diagnostics,
+            balances.diagnostics,
         ),
     )
