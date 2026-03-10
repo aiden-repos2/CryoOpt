@@ -85,6 +85,36 @@
       "title": "Author",
       "type": "object"
     },
+    "AuthoredSourceReference": {
+      "additionalProperties": false,
+      "properties": {
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        },
+        "validity_conditions": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Validity Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin_kind",
+        "source_note"
+      ],
+      "title": "AuthoredSourceReference",
+      "type": "object"
+    },
     "CableAnchor": {
       "additionalProperties": false,
       "properties": {
@@ -747,6 +777,17 @@
       "properties": {
         "applicability_status": {
           "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "authored_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuthoredSourceReference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "cable_metrics": {
           "anyOf": [
@@ -2272,9 +2313,17 @@
           "maximum": 1.0,
           "title": "Emissivity",
           "type": "number"
+        },
+        "surface_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Surface Id",
+          "type": "string"
         }
       },
       "required": [
+        "surface_id",
         "area",
         "emissivity"
       ],

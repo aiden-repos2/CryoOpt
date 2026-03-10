@@ -57,3 +57,25 @@ def test_invalid_radiation_domain_is_rejected(
         radiative_heat_w(300.0, 4.0, area_a_m2, 1.0, emissivity_a, 0.5, 1.0)
 
     assert exc_info.value.code == expected_code
+
+
+@pytest.mark.parametrize(
+    ("temperature_a_k", "area_a_m2", "emissivity_a"),
+    [(1.0e100, 1.0, 1.0), (300.0, 1.0e-320, 1.0e-320)],
+)
+def test_finite_inputs_cannot_produce_nonfinite_radiation(
+    temperature_a_k: float, area_a_m2: float, emissivity_a: float
+) -> None:
+    with pytest.raises(ModelInputError) as exc_info:
+        radiative_heat_w(
+            temperature_a_k,
+            4.0,
+            area_a_m2,
+            area_a_m2,
+            emissivity_a,
+            emissivity_a,
+            1.0,
+        )
+
+    assert exc_info.value.code == "RAD_NONFINITE_RESULT"
+    assert exc_info.value.context["operation"] == "radiative_heat_w"

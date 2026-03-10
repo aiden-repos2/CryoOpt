@@ -4,7 +4,7 @@
 |---|---|
 | Model ID | `SM-CAP-001` |
 | Card version | `0.1.0-draft.1` |
-| Planned implementation model version | `1.0.0` |
+| Model version | `1.0.0` |
 | Numerical policy | `NUM-001` |
 | Evidence state | `not_assessed` |
 

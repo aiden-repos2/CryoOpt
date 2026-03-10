@@ -45,14 +45,34 @@ def radiative_heat_w(
         )
     if temperature_a_k == temperature_b_k:
         return 0.0
-    resistance_m2 = (
-        (1.0 - emissivity_a) / (area_a_m2 * emissivity_a)
-        + 1.0 / (area_a_m2 * view_factor_a_to_b)
-        + (1.0 - emissivity_b) / (area_b_m2 * emissivity_b)
+    try:
+        resistance_m2 = (
+            (1.0 - emissivity_a) / (area_a_m2 * emissivity_a)
+            + 1.0 / (area_a_m2 * view_factor_a_to_b)
+            + (1.0 - emissivity_b) / (area_b_m2 * emissivity_b)
+        )
+        hot_k = max(temperature_a_k, temperature_b_k)
+        cold_k = min(temperature_a_k, temperature_b_k)
+        fourth_power_delta = (
+            (hot_k - cold_k) * (hot_k + cold_k) * (hot_k * hot_k + cold_k * cold_k)
+        )
+        heat_w = STEFAN_BOLTZMANN_W_M2_K4 * fourth_power_delta / resistance_m2
+    except ArithmeticError as error:
+        raise _nonfinite_result_error(type(error).__name__) from error
+    if (
+        not math.isfinite(resistance_m2)
+        or resistance_m2 <= 0.0
+        or not math.isfinite(fourth_power_delta)
+        or not math.isfinite(heat_w)
+        or heat_w < 0.0
+    ):
+        raise _nonfinite_result_error("nonfinite_or_negative_result")
+    return heat_w
+
+
+def _nonfinite_result_error(failure: str) -> ModelInputError:
+    return ModelInputError(
+        "RAD_NONFINITE_RESULT",
+        "radiation inputs exceed the finite numerical result domain",
+        context={"operation": "radiative_heat_w", "failure": failure},
     )
-    hot_k = max(temperature_a_k, temperature_b_k)
-    cold_k = min(temperature_a_k, temperature_b_k)
-    fourth_power_delta = (
-        (hot_k - cold_k) * (hot_k + cold_k) * (hot_k * hot_k + cold_k * cold_k)
-    )
-    return STEFAN_BOLTZMANN_W_M2_K4 * fourth_power_delta / resistance_m2

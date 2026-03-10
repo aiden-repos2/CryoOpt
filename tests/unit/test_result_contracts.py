@@ -3,7 +3,11 @@ from dataclasses import FrozenInstanceError
 import pytest
 from pydantic import ValidationError
 
-from cryoopt.contracts.contributions import Contribution, LedgerEntry
+from cryoopt.contracts.contributions import (
+    Contribution,
+    LedgerEntry,
+    ResolvedDataReference,
+)
 from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.status import (
     ApplicabilityStatus,
@@ -29,6 +33,13 @@ def _contribution(status: ContributionStatus) -> Contribution:
         status=status,
         model_id="SM-CND-001",
         model_version="1.0.0",
+        data_references=(
+            ResolvedDataReference(
+                record_id="material-1",
+                record_version="1.0.0",
+                content_hash=f"sha256:{'0' * 64}",
+            ),
+        ),
         endpoint_node_ids=("ambient", "stage-4k"),
         heat_current_w=0.001 if has_value else None,
         ledger_entries=(

@@ -47,8 +47,16 @@ def _radiation_path() -> dict[str, Any]:
         "node_a": "ambient",
         "node_b": "stage-4k",
         "enclosure_id": "shield-1",
-        "surface_a": {"area": _q(100, "cm^2"), "emissivity": 0.1},
-        "surface_b": {"area": _q(0.02, "m^2"), "emissivity": 0.2},
+        "surface_a": {
+            "surface_id": "shield-outer",
+            "area": _q(100, "cm^2"),
+            "emissivity": 0.1,
+        },
+        "surface_b": {
+            "surface_id": "shield-inner",
+            "area": _q(0.02, "m^2"),
+            "emissivity": 0.2,
+        },
         "view_factor_a_to_b": 0.5,
         "evidence": {
             "source_kind": "inline",

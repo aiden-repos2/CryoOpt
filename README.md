@@ -20,3 +20,7 @@ The [single-stage example](examples/first_slice/README.md) has 4 mW of heat
 and 5 mW of cooling power. Its reserve is 20%. The [model cards](model_cards/)
 describe equations, units and limits. See [scientific sources](docs/science/)
 for the assumptions behind those calculations.
+
+## Guides
+
+- [Custom cables](docs/user/CUSTOM_CABLES.md)

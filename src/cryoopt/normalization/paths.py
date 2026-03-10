@@ -58,6 +58,7 @@ def normalize_thermal_path(path: ThermalPathContract) -> ThermalPath:
 
 def _normalize_surface(surface: RadiationSurfaceContract) -> RadiationSurface:
     return RadiationSurface(
+        surface_id=surface.surface_id,
         area_m2=surface.area.to_si("m^2"),
         emissivity=float(surface.emissivity),
     )

@@ -14,6 +14,7 @@ def diagnostic_for(
         message=str(error),
         path=path,
         object_id=object_id,
+        context=dict(error.context),
         remedy="Correct the input or provide data covering the requested domain.",
     )
 

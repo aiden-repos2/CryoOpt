@@ -13,6 +13,10 @@ diffuse-gray surfaces that form a closed two-surface enclosure. The scalar
 output is a nonnegative hot-to-cold heat current in watts, with provenance,
 applicability, and diagnostics.
 
+Each authored surface has a stable identity. A surface may belong to only one
+v0.1 enclosure exchange, so the same area cannot be reused in an arbitrary
+multi-surface pairwise decomposition.
+
 ## Governing relation
 
 For `T_h > T_c > 0 K`:

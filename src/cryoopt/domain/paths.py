@@ -20,6 +20,7 @@ class ConductiveSupport:
 
 @dataclass(frozen=True, slots=True)
 class RadiationSurface:
+    surface_id: str
     area_m2: float
     emissivity: float
 

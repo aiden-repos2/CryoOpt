@@ -15,10 +15,14 @@ ORIGIN = OriginKind.ENGINEERING_ASSUMPTION
 
 
 def test_electrical_authorities_match_analytical_power() -> None:
-    i2r = DcI2RSource("i2r", "SM-ELC-001", "1.0.0", (), ORIGIN, 2.0, 3.0, 0.25)
-    vi = DcViSource("vi", "SM-ELC-001", "1.0.0", (), ORIGIN, 6.0, 2.0, 0.5)
+    i2r = DcI2RSource(
+        "i2r", "SM-ELC-001", "1.0.0", (), ORIGIN, "Synthetic.", 2.0, 3.0, 0.25
+    )
+    vi = DcViSource(
+        "vi", "SM-ELC-001", "1.0.0", (), ORIGIN, "Synthetic.", 6.0, 2.0, 0.5
+    )
     measured = MeasuredRealPowerSource(
-        "measured", "SM-ELC-001", "1.0.0", (), ORIGIN, 0.125
+        "measured", "SM-ELC-001", "1.0.0", (), ORIGIN, "Synthetic.", 0.125
     )
 
     assert electrical_power_w(i2r) == 3.0
@@ -56,6 +60,7 @@ def test_rf_small_loss_uses_cancellation_resistant_limit() -> None:
             "1.0.0",
             (),
             ORIGIN,
+            "Synthetic.",
             -1.0,
             1.0,
             1.0,
@@ -66,6 +71,7 @@ def test_rf_small_loss_uses_cancellation_resistant_limit() -> None:
             "1.0.0",
             (),
             ORIGIN,
+            "Synthetic.",
             1.0,
             1.0,
             2.0,
@@ -86,3 +92,56 @@ def test_invalid_rf_domain_is_rejected() -> None:
         rf_power_metrics(-1.0, 1.0)
 
     assert exc_info.value.code == "ELC_INPUT_OUT_OF_RANGE"
+
+
+@pytest.mark.parametrize(
+    ("source", "operation"),
+    [
+        (
+            DcI2RSource(
+                "overflow-i2r",
+                "SM-ELC-001",
+                "1.0.0",
+                (),
+                ORIGIN,
+                "Synthetic.",
+                1.0e200,
+                1.0,
+                1.0,
+            ),
+            "dc_i2r",
+        ),
+        (
+            DcViSource(
+                "overflow-vi",
+                "SM-ELC-001",
+                "1.0.0",
+                (),
+                ORIGIN,
+                "Synthetic.",
+                1.0e308,
+                2.0,
+                1.0,
+            ),
+            "dc_vi",
+        ),
+    ],
+)
+def test_finite_inputs_cannot_overflow_electrical_power(
+    source: DcI2RSource | DcViSource, operation: str
+) -> None:
+    with pytest.raises(ModelInputError) as exc_info:
+        electrical_power_w(source)
+
+    assert exc_info.value.code == "ELC_INPUT_OUT_OF_RANGE"
+    assert exc_info.value.context["operation"] == operation
+
+
+def test_extreme_finite_attenuation_retains_finite_rf_limits() -> None:
+    result = rf_power_metrics(1.0e308, 1.0e308)
+
+    assert result.output_power_w == 0.0
+    assert result.lost_power_w == 1.0e308
+    assert all(
+        math.isfinite(value) for value in (result.output_power_w, result.lost_power_w)
+    )

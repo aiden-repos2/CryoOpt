@@ -31,7 +31,7 @@ decimal: 5.6703744191844294e-8
 hex:     0x1.e714da26d017ap-25
 ```
 
-The implementation must consume the recorded value, not recompute it
+The implementation must consume the versioned committed value, not recompute it
 through platform-dependent intermediate rounding. A constants test must compare
 the binary64 bit pattern and dimensional unit. The integer `c` is exactly
 representable in binary64, but kernels should retain its exact integer identity

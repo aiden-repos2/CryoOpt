@@ -218,6 +218,20 @@ def test_duplicate_two_surface_radiation_exchange_is_rejected(
         SystemProject.model_validate_json(json.dumps(document))
 
 
+def test_radiation_surface_cannot_enter_multiple_pairwise_exchanges(
+    reference_bytes: bytes,
+) -> None:
+    document = variant_document(reference_bytes)
+    paths = document["scenarios"][0]["system"]["thermal_paths"]
+    duplicate = deepcopy(paths[-1])
+    duplicate["path_id"] = "radiation-2"
+    duplicate["enclosure_id"] = "shield-2"
+    paths.append(duplicate)
+
+    with pytest.raises(ValidationError, match="radiation surfaces declared twice"):
+        SystemProject.model_validate_json(json.dumps(document))
+
+
 def test_metadata_and_migrations_require_ordered_utc_time() -> None:
     start = datetime(2026, 1, 2, tzinfo=UTC)
     with pytest.raises(ValidationError, match="cannot precede"):
