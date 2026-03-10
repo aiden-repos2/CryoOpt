@@ -8,6 +8,8 @@ from cryoopt.application.validation_reports import (
     build_validation_report,
     hash_bytes,
 )
+from cryoopt.catalogs.project_resolution import resolve_project_catalogs
+from cryoopt.catalogs.registry import CatalogRegistry, CatalogResolutionError
 from cryoopt.contracts.diagnostics import (
     Diagnostic,
     Severity,
@@ -28,13 +30,19 @@ from cryoopt.validation_limits import MAX_PROJECT_BYTES
 from cryoopt.version import PROJECT_SCHEMA_VERSION
 
 
-def validate_project_file(path: str | Path) -> ValidationReport:
+def validate_project_file(
+    path: str | Path,
+    *,
+    catalog_registry: CatalogRegistry | None = None,
+) -> ValidationReport:
     """Validate one project file without evaluating any scientific model."""
     source_path = Path(path)
     try:
         data = read_project_bytes(source_path)
     except ProjectJsonError as exc:
-        return _json_error_report(exc, source_name=source_path.name or "project.json")
+        return _json_error_report(
+            exc, source_name=source_path.name or "project.json"
+        )
     except OSError as exc:
         diagnostic = Diagnostic(
             code="PROJECT_RESOURCE_ERROR",
@@ -49,11 +57,18 @@ def validate_project_file(path: str | Path) -> ValidationReport:
             status=ValidationStatus.RESOURCE_ERROR,
             diagnostics=(diagnostic,),
         )
-    return validate_project_bytes(data, source_name=source_path.name or "project.json")
+    return validate_project_bytes(
+        data,
+        source_name=source_path.name or "project.json",
+        catalog_registry=catalog_registry,
+    )
 
 
 def validate_project_bytes(
-    data: bytes, *, source_name: str = "project.json"
+    data: bytes,
+    *,
+    source_name: str = "project.json",
+    catalog_registry: CatalogRegistry | None = None,
 ) -> ValidationReport:
     """Validate bounded project JSON and return a typed report for every input error."""
     if len(data) > MAX_PROJECT_BYTES:
@@ -68,7 +83,7 @@ def validate_project_bytes(
     unsupported = _unsupported_schema_report(loaded, source_name, source_hash)
     if unsupported is not None:
         return unsupported
-    return _validate_contract(data, source_name, source_hash)
+    return _validate_contract(data, source_name, source_hash, catalog_registry)
 
 
 def _load_raw_project(
@@ -90,7 +105,8 @@ def _json_error_report(
         severity=Severity.ERROR,
         message=str(error),
         remedy=(
-            "Provide one bounded UTF-8 JSON object with unique keys and finite numbers."
+            "Provide one bounded UTF-8 JSON object with unique keys "
+            "and finite numbers."
         ),
     )
     return build_validation_report(
@@ -123,7 +139,10 @@ def _unsupported_schema_report(
 
 
 def _validate_contract(
-    data: bytes, source_name: str, source_hash: str
+    data: bytes,
+    source_name: str,
+    source_hash: str,
+    catalog_registry: CatalogRegistry | None,
 ) -> ValidationReport:
     try:
         project = SystemProject.model_validate_json(data, strict=True)
@@ -137,15 +156,14 @@ def _validate_contract(
         )
     except UnitConversionError as exc:
         return _unit_error_report(exc, source_name, source_hash)
-    if project.catalog_manifests:
+    calculation_project = project
+    if project.catalog_manifests and catalog_registry is None:
         diagnostic = Diagnostic(
             code="CATALOG_RESOLUTION_UNAVAILABLE",
             severity=Severity.ERROR,
-            message="The required catalogs are unavailable.",
+            message="Required catalog manifests need a catalog registry.",
             path="/catalog_manifests",
-            remedy=(
-                "Use complete inline records or wait for catalog resolution support."
-            ),
+            remedy="Provide the exact pinned catalogs or use complete inline records.",
         )
         return build_validation_report(
             source_name=source_name,
@@ -155,8 +173,14 @@ def _validate_contract(
             project_id=project.project_id,
             project_schema_version=project.schema_version,
         )
+    if project.catalog_manifests and catalog_registry is not None:
+        try:
+            resolution = resolve_project_catalogs(project, catalog_registry)
+        except CatalogResolutionError as exc:
+            return _catalog_error_report(exc, project, source_name, source_hash)
+        calculation_project = resolution.calculation_project
     try:
-        normalized = normalize_project(project)
+        normalized = normalize_project(calculation_project)
     except UnitConversionError as exc:
         return _unit_error_report(exc, source_name, source_hash)
     return build_validation_report(
@@ -168,6 +192,38 @@ def _validate_contract(
     )
 
 
+def _catalog_error_report(
+    error: CatalogResolutionError,
+    project: SystemProject,
+    source_name: str,
+    source_hash: str,
+) -> ValidationReport:
+    raw_path = error.context.get("path")
+    path = raw_path if isinstance(raw_path, str) else "/catalog_manifests"
+    context: dict[str, JsonValue] = {
+        key: list(value) if isinstance(value, tuple) else value
+        for key, value in error.context.items()
+    }
+    diagnostic = Diagnostic(
+        code=error.code,
+        severity=Severity.ERROR,
+        message=str(error),
+        path=path,
+        context=context,
+        remedy=(
+            "Provide the exact applicable catalog snapshot referenced by the project."
+        ),
+    )
+    return build_validation_report(
+        source_name=source_name,
+        source_hash=source_hash,
+        status=ValidationStatus.RESOURCE_ERROR,
+        diagnostics=(diagnostic,),
+        project_id=project.project_id,
+        project_schema_version=project.schema_version,
+    )
+
+
 def _unit_error_report(
     error: UnitConversionError, source_name: str, source_hash: str
 ) -> ValidationReport:
@@ -175,7 +231,9 @@ def _unit_error_report(
         code="PROJECT_UNIT_INVALID",
         severity=Severity.ERROR,
         message=str(error),
-        remedy=("Use an explicit unit compatible with the documented field dimension."),
+        remedy=(
+            "Use an explicit unit compatible with the documented field dimension."
+        ),
     )
     return build_validation_report(
         source_name=source_name,
