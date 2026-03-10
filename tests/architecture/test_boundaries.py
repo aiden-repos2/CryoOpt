@@ -21,6 +21,7 @@ LAYER_RULES = {
         {
             "foundation",
             "contracts",
+            "catalogs",
             "domain",
             "io",
             "normalization",
