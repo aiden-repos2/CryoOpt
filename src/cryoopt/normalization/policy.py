@@ -134,7 +134,7 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
             "view_factor_a_to_b enclosure_id evidence"
         )
     ),
-    RadiationSurface: FieldPolicy(_fields("area emissivity")),
+    RadiationSurface: FieldPolicy(_fields("surface_id area emissivity")),
     InlineRadiationRecord: FieldPolicy(
         _fields(
             "source_kind record_id record_version source_conditions temperature_domain"

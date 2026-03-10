@@ -105,6 +105,7 @@ def test_representative_variants_map_without_pydantic_leakage(
     assert isinstance(support, ConductiveSupport)
     assert isinstance(support.material.curve, TabulatedConductivity)
     assert isinstance(radiation, RadiationEnclosure)
+    assert radiation.surface_a.surface_id == "shield-outer"
     assert radiation.surface_a.area_m2 == 0.01
     cable = scenario.system.cable_assemblies[0]
     assert cable.construction.constituents[0].density_kg_m3 == pytest.approx(8000.0)

@@ -33,6 +33,7 @@ class ConductiveSupport(FrozenContract):
 
 
 class RadiationSurface(FrozenContract):
+    surface_id: Identifier
     area: QuantityValue
     emissivity: FiniteFloat = Field(gt=0.0, le=1.0)
 

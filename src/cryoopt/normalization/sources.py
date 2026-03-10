@@ -32,6 +32,7 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
             power_w=source.power.to_si("W"),
             category=source.category,
             origin_kind=origin,
+            source_note=source.source_note,
         )
     if isinstance(source, EmpiricalHeatSourceContract):
         return EmpiricalHeatSource(
@@ -42,6 +43,7 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
             power_w=source.power.to_si("W"),
             category=source.category,
             origin_kind=origin,
+            source_note=source.source_note,
             validity_conditions=tuple(sorted(source.validity_conditions)),
         )
     deposition = tuple(
@@ -63,6 +65,7 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
             model_version=source.model_version,
             deposition=deposition,
             origin_kind=origin,
+            source_note=source.source_note,
             current_a=source.current.to_si("A"),
             resistance_ohm=source.resistance.to_si("ohm"),
             duty_factor=float(source.duty_factor),
@@ -74,6 +77,7 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
             model_version=source.model_version,
             deposition=deposition,
             origin_kind=origin,
+            source_note=source.source_note,
             voltage_v=source.voltage.to_si("V"),
             current_a=source.current.to_si("A"),
             duty_factor=float(source.duty_factor),
@@ -84,5 +88,6 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
         model_version=source.model_version,
         deposition=deposition,
         origin_kind=origin,
+        source_note=source.source_note,
         average_power_w=source.average_power.to_si("W"),
     )

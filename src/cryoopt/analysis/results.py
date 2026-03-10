@@ -29,7 +29,7 @@ class StageCapacityEvaluation:
 @dataclass(frozen=True, slots=True)
 class EvaluatedCable:
     inputs: CableAssembly
-    result: CableEvaluation
+    result: CableEvaluation | None
 
 
 @dataclass(frozen=True, slots=True)

@@ -25,12 +25,31 @@ def conductive_heat_w(
     )
     upper_k = max(hot_temperature_k, cold_temperature_k)
     lower_k = min(hot_temperature_k, cold_temperature_k)
-    if upper_k == lower_k:
-        return 0.0
-    integral = _conductivity_integral(conductivity, lower_k, upper_k)
-    heat_w = path_count * area_m2 * integral / length_m
+    try:
+        integral = _conductivity_integral(conductivity, lower_k, upper_k)
+        if upper_k == lower_k:
+            return 0.0
+        heat_w = path_count * area_m2 * integral / length_m
+    except ModelInputError:
+        raise
+    except (ArithmeticError, ValueError) as error:
+        raise ModelInputError(
+            "CND_PROPERTY_TABLE_INVALID",
+            "conductivity evaluation exceeded the numerical domain",
+            context={
+                "operation": "conductive_heat_w",
+                "failure": type(error).__name__,
+            },
+        ) from error
     if not math.isfinite(heat_w) or heat_w < 0.0:
-        raise ModelInputError("CND_PROPERTY_TABLE_INVALID", "invalid heat result")
+        raise ModelInputError(
+            "CND_PROPERTY_TABLE_INVALID",
+            "conductivity evaluation produced an invalid heat result",
+            context={
+                "operation": "conductive_heat_w",
+                "failure": "nonfinite_or_negative_result",
+            },
+        )
     return heat_w
 
 
@@ -39,16 +58,25 @@ def _conductivity_integral(
 ) -> float:
     if isinstance(curve, ConstantConductivity):
         domain = curve.temperature_range
+        values = (
+            curve.conductivity_w_m_k,
+            domain.minimum_k,
+            domain.maximum_k,
+        )
+        if (
+            not all(math.isfinite(value) for value in values)
+            or curve.conductivity_w_m_k <= 0.0
+            or domain.minimum_k <= 0.0
+            or domain.maximum_k <= domain.minimum_k
+        ):
+            raise ModelInputError(
+                "CND_PROPERTY_TABLE_INVALID",
+                "constant conductivity record is invalid",
+            )
         if lower_k < domain.minimum_k or upper_k > domain.maximum_k:
             raise ModelInputError(
                 "CND_PROPERTY_OUT_OF_DOMAIN",
                 "temperature interval is outside the conductivity domain",
-            )
-        if not math.isfinite(curve.conductivity_w_m_k) or (
-            curve.conductivity_w_m_k <= 0.0
-        ):
-            raise ModelInputError(
-                "CND_PROPERTY_TABLE_INVALID", "conductivity must be positive"
             )
         return curve.conductivity_w_m_k * (upper_k - lower_k)
     return _tabulated_integral(curve, lower_k, upper_k)
@@ -69,8 +97,7 @@ def _tabulated_integral(
             "CND_PROPERTY_TABLE_INVALID", "conductivity knots are invalid"
         )
     if any(
-        right.temperature_k <= left.temperature_k
-        for left, right in pairwise(knots)
+        right.temperature_k <= left.temperature_k for left, right in pairwise(knots)
     ):
         raise ModelInputError(
             "CND_PROPERTY_TABLE_INVALID", "conductivity temperatures must increase"
@@ -103,9 +130,7 @@ def _integrate_power_law(
     lower_k: float,
     upper_k: float,
 ) -> float:
-    exponent = math.log(conductivity_b / conductivity_a) / math.log(
-        knot_b_k / knot_a_k
-    )
+    exponent = math.log(conductivity_b / conductivity_a) / math.log(knot_b_k / knot_a_k)
     conductivity_lower = conductivity_a * math.exp(
         exponent * math.log(lower_k / knot_a_k)
     )

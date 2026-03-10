@@ -79,6 +79,7 @@ class SystemDefinition(FrozenContract):
 
     def _validate_paths(self, node_by_id: dict[str, ThermalNode]) -> None:
         radiation_enclosures: set[str] = set()
+        radiation_surfaces: set[str] = set()
         for path in self.thermal_paths:
             if path.node_a == path.node_b:
                 raise ValueError(f"path {path.path_id} must connect distinct nodes")
@@ -114,6 +115,16 @@ class SystemDefinition(FrozenContract):
                         f"radiation enclosure {path.enclosure_id} is declared twice"
                     )
                 radiation_enclosures.add(path.enclosure_id)
+                surface_ids = (path.surface_a.surface_id, path.surface_b.surface_id)
+                if len(set(surface_ids)) != 2:
+                    raise ValueError(
+                        f"radiation enclosure {path.enclosure_id} must use two surfaces"
+                    )
+                duplicate_surfaces = radiation_surfaces.intersection(surface_ids)
+                if duplicate_surfaces:
+                    names = ", ".join(sorted(duplicate_surfaces))
+                    raise ValueError(f"radiation surfaces declared twice: {names}")
+                radiation_surfaces.update(surface_ids)
 
     def _validate_cables(self, node_by_id: dict[str, ThermalNode]) -> None:
         for cable in self.cable_assemblies:

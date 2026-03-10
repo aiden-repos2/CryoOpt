@@ -1775,9 +1775,17 @@
           "maximum": 1.0,
           "title": "Emissivity",
           "type": "number"
+        },
+        "surface_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Surface Id",
+          "type": "string"
         }
       },
       "required": [
+        "surface_id",
         "area",
         "emissivity"
       ],

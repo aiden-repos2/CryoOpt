@@ -25,6 +25,7 @@ class FixedHeatSource:
     power_w: float
     category: str
     origin_kind: OriginKind
+    source_note: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +37,7 @@ class EmpiricalHeatSource:
     power_w: float
     category: str
     origin_kind: OriginKind
+    source_note: str
     validity_conditions: tuple[str, ...]
 
 
@@ -46,6 +48,7 @@ class DcI2RSource:
     model_version: str
     deposition: tuple[DepositionFraction, ...]
     origin_kind: OriginKind
+    source_note: str
     current_a: float
     resistance_ohm: float
     duty_factor: float
@@ -58,6 +61,7 @@ class DcViSource:
     model_version: str
     deposition: tuple[DepositionFraction, ...]
     origin_kind: OriginKind
+    source_note: str
     voltage_v: float
     current_a: float
     duty_factor: float
@@ -70,6 +74,7 @@ class MeasuredRealPowerSource:
     model_version: str
     deposition: tuple[DepositionFraction, ...]
     origin_kind: OriginKind
+    source_note: str
     average_power_w: float
 
 

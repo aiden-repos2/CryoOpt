@@ -1,9 +1,12 @@
 import json
+import math
+from dataclasses import replace
 from typing import Any
 
 import pytest
 from tests.unit._typed_fixture import variant_document
 
+from cryoopt.analysis.cable_paths import evaluate_cable_paths
 from cryoopt.analysis.thermal_budget import evaluate_components
 from cryoopt.contracts.capacity import AccountingClass
 from cryoopt.contracts.project import SystemProject
@@ -57,6 +60,7 @@ def test_custom_cable_and_all_component_models_share_one_evaluation_path(
         "measured-1-electrical-stage-4k",
     } <= contribution_ids
     cable = result.cables[0].result
+    assert cable is not None
     assert cable.mass_kg == pytest.approx(0.00016)
     assert cable.delay_s == pytest.approx(5.0e-9)
     assert cable.attenuation_db == pytest.approx(0.3)
@@ -85,3 +89,59 @@ def test_incremental_capacity_classification_reaches_each_contribution(
         "support-1": AccountingClass.INCLUDED_IN_SOURCE_BASELINE,
     }
     assert all(item.status is ContributionStatus.VALID for item in result.contributions)
+
+
+def test_cable_kernel_failure_becomes_typed_invalid_contributions(
+    reference_bytes: bytes,
+) -> None:
+    scenario = _scenario(variant_document(reference_bytes))
+    nodes = {node.node_id: node for node in scenario.system.nodes}
+    cable = replace(scenario.system.cable_assemblies[0], count=0)
+
+    contributions, evaluated, diagnostics = evaluate_cable_paths(cable, nodes)
+
+    assert evaluated.result is None
+    assert all(item.status is ContributionStatus.INVALID for item in contributions)
+    assert all(
+        item.diagnostic_codes == ("CBL_COUNT_INVALID",) for item in contributions
+    )
+    assert diagnostics[0].code == "CBL_COUNT_INVALID"
+
+
+def test_multi_intercept_cable_emits_conserved_adjacent_ledgers(
+    reference_bytes: bytes,
+) -> None:
+    document = variant_document(reference_bytes)
+    system = document["scenarios"][0]["system"]
+    system["nodes"].insert(
+        1,
+        {
+            "node_id": "stage-50k",
+            "name": "Synthetic 50 K intercept",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 50.0, "unit": "K"},
+        },
+    )
+    system["cable_assemblies"][0]["anchors"].insert(
+        1,
+        {
+            "node_id": "stage-50k",
+            "path_position": {"value": 0.5, "unit": "m"},
+        },
+    )
+    scenario = _scenario(document)
+    nodes = {node.node_id: node for node in scenario.system.nodes}
+
+    contributions, _, diagnostics = evaluate_cable_paths(
+        scenario.system.cable_assemblies[0], nodes
+    )
+
+    assert tuple(item.endpoint_node_ids for item in contributions) == (
+        ("ambient", "stage-50k"),
+        ("stage-50k", "stage-4k"),
+    )
+    assert all(
+        math.fsum(entry.signed_heat_w for entry in item.ledger_entries) == 0.0
+        for item in contributions
+    )
+    assert diagnostics == ()

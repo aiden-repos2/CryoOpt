@@ -4,7 +4,9 @@ from pydantic import Field, FiniteFloat, model_validator
 
 from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.capacity import AccountingClass
+from cryoopt.contracts.catalog import ConditionText
 from cryoopt.contracts.diagnostics import DiagnosticCode
+from cryoopt.contracts.heat_sources import OriginKind
 from cryoopt.contracts.identifiers import Identifier, ModelId, Sha256Digest, Version
 from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.status import (
@@ -19,6 +21,12 @@ class ResolvedDataReference(FrozenContract):
     record_id: Identifier
     record_version: Version
     content_hash: Sha256Digest
+
+
+class AuthoredSourceReference(FrozenContract):
+    origin_kind: OriginKind
+    source_note: str = Field(min_length=1, max_length=1000)
+    validity_conditions: tuple[ConditionText, ...] = ()
 
 
 class LedgerEntry(FrozenContract):
@@ -49,6 +57,7 @@ class Contribution(FrozenContract):
     model_id: ModelId
     model_version: Version
     data_references: tuple[ResolvedDataReference, ...] = ()
+    authored_source: AuthoredSourceReference | None = None
     endpoint_node_ids: tuple[Identifier, ...] = Field(default=(), max_length=2)
     receiving_stage_id: Identifier | None = None
     heat_current_w: FiniteFloat | None = Field(default=None, ge=0.0)
@@ -61,6 +70,8 @@ class Contribution(FrozenContract):
 
     @model_validator(mode="after")
     def validate_status_payload(self) -> "Contribution":
+        if not self.data_references and self.authored_source is None:
+            raise ValueError("contribution requires data or authored-source provenance")
         has_value = self.heat_current_w is not None and bool(self.ledger_entries)
         if (self.status is ContributionStatus.VALID) != has_value:
             raise ValueError("only valid contributions contain heat and ledger values")

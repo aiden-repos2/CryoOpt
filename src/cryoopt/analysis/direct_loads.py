@@ -4,8 +4,13 @@ import math
 
 from cryoopt.analysis.capacity_accounting import capacity_accounting
 from cryoopt.analysis.model_failures import diagnostic_for
-from cryoopt.contracts.contributions import Contribution, LedgerEntry
+from cryoopt.contracts.contributions import (
+    AuthoredSourceReference,
+    Contribution,
+    LedgerEntry,
+)
 from cryoopt.contracts.diagnostics import Diagnostic
+from cryoopt.contracts.heat_sources import OriginKind as ContractOriginKind
 from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.status import (
     ApplicabilityStatus,
@@ -120,6 +125,7 @@ def _valid_local(
         status=ContributionStatus.VALID,
         model_id=source.model_id,
         model_version=source.model_version,
+        authored_source=_source_reference(source),
         receiving_stage_id=stage_id,
         heat_current_w=heat_w,
         ledger_entries=(LedgerEntry(node_id=stage_id, signed_heat_w=heat_w),),
@@ -147,6 +153,7 @@ def _invalid_local(
         status=ContributionStatus.INVALID,
         model_id=source.model_id,
         model_version=source.model_version,
+        authored_source=_source_reference(source),
         receiving_stage_id=stage_id,
         capacity_accounting=capacity_accounting(
             source.source_id, (nodes[stage_id],)
@@ -154,4 +161,15 @@ def _invalid_local(
         applicability_status=ApplicabilityStatus.APPLICABLE,
         evidence_status=EvidenceStatus.NOT_ASSESSED,
         diagnostic_codes=(code,),
+    )
+
+
+def _source_reference(source: HeatSource) -> AuthoredSourceReference:
+    conditions = (
+        source.validity_conditions if isinstance(source, EmpiricalHeatSource) else ()
+    )
+    return AuthoredSourceReference(
+        origin_kind=ContractOriginKind(source.origin_kind.value),
+        source_note=source.source_note,
+        validity_conditions=conditions,
     )

@@ -4,7 +4,7 @@
 |---|---|
 | Model ID | `SM-NET-001` |
 | Card version | `0.1.0-draft.1` |
-| Planned implementation model version | `1.0.0` |
+| Model version | `1.0.0` |
 | Evidence state | `not_assessed` |
 
 ## Claim and boundary
