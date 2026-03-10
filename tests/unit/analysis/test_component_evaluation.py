@@ -145,3 +145,62 @@ def test_multi_intercept_cable_emits_conserved_adjacent_ledgers(
         for item in contributions
     )
     assert diagnostics == ()
+
+
+def test_reversed_authored_support_endpoints_keep_hot_to_cold_ledger(
+    reference_bytes: bytes,
+) -> None:
+    original = variant_document(reference_bytes, variants=False)
+    reversed_document = variant_document(reference_bytes, variants=False)
+    path = reversed_document["scenarios"][0]["system"]["thermal_paths"][0]
+    path["node_a"], path["node_b"] = path["node_b"], path["node_a"]
+
+    expected = next(
+        item
+        for item in evaluate_components(_scenario(original)).contributions
+        if item.owner_id == "support-1"
+    )
+    actual = next(
+        item
+        for item in evaluate_components(_scenario(reversed_document)).contributions
+        if item.owner_id == "support-1"
+    )
+
+    assert actual.endpoint_node_ids == ("ambient", "stage-4k")
+    assert actual.heat_current_w == expected.heat_current_w
+    assert actual.ledger_entries == expected.ledger_entries
+
+
+def test_swapped_radiation_surfaces_keep_hot_to_cold_ledger(
+    reference_bytes: bytes,
+) -> None:
+    original = variant_document(reference_bytes)
+    swapped_document = variant_document(reference_bytes)
+    path = swapped_document["scenarios"][0]["system"]["thermal_paths"][1]
+    path["node_a"], path["node_b"] = path["node_b"], path["node_a"]
+    path["surface_a"], path["surface_b"] = path["surface_b"], path["surface_a"]
+    path["view_factor_a_to_b"] = 0.25
+
+    expected = next(
+        item
+        for item in evaluate_components(_scenario(original)).contributions
+        if item.owner_id == "radiation-1"
+    )
+    actual = next(
+        item
+        for item in evaluate_components(_scenario(swapped_document)).contributions
+        if item.owner_id == "radiation-1"
+    )
+
+    assert actual.endpoint_node_ids == ("ambient", "stage-4k")
+    assert actual.heat_current_w == pytest.approx(expected.heat_current_w)
+    assert tuple(entry.node_id for entry in actual.ledger_entries) == tuple(
+        entry.node_id for entry in expected.ledger_entries
+    )
+    actual_ledger = tuple(
+        entry.signed_heat_w for entry in actual.ledger_entries
+    )
+    expected_ledger = tuple(
+        entry.signed_heat_w for entry in expected.ledger_entries
+    )
+    assert actual_ledger == pytest.approx(expected_ledger)

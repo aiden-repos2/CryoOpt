@@ -60,6 +60,25 @@ def test_linear_pchip_case_has_expected_interior_value() -> None:
     assert evaluate_capacity_w(curve, 1.5) == pytest.approx(0.5)
 
 
+@pytest.mark.parametrize(
+    "temperature_k",
+    [math.nextafter(1.0, -math.inf), math.nextafter(3.0, math.inf)],
+)
+def test_tabulated_capacity_never_extrapolates(temperature_k: float) -> None:
+    curve = TabulatedCapacity(
+        (
+            CapacityKnot(1.0, 0.0),
+            CapacityKnot(2.0, 1.0),
+            CapacityKnot(3.0, 2.0),
+        )
+    )
+
+    with pytest.raises(ModelInputError) as exc_info:
+        evaluate_capacity_w(curve, temperature_k)
+
+    assert exc_info.value.code == "CAP_TEMPERATURE_OUT_OF_DOMAIN"
+
+
 def test_invalid_capacity_table_is_rejected() -> None:
     curve = TabulatedCapacity(
         (

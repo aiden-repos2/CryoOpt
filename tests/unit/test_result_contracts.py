@@ -69,6 +69,14 @@ def test_contribution_rejects_ambiguous_locations() -> None:
         Contribution.model_validate(payload)
 
 
+def test_contribution_rejects_nonconserved_or_mismatched_ledger() -> None:
+    payload = _contribution(ContributionStatus.VALID).model_dump()
+    payload["ledger_entries"][1]["signed_heat_w"] = 0.0009
+
+    with pytest.raises(ValidationError, match="ledger values must match"):
+        Contribution.model_validate(payload)
+
+
 def test_analysis_context_is_deeply_immutable() -> None:
     normalized = NormalizedProject("project-1", CanonicalObject(()))
     scenario = ScenarioInputs(

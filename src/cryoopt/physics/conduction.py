@@ -72,11 +72,22 @@ def _conductivity_integral(
             raise ModelInputError(
                 "CND_PROPERTY_TABLE_INVALID",
                 "constant conductivity record is invalid",
+                context={
+                    "conductivity_w_m_k": curve.conductivity_w_m_k,
+                    "domain_minimum_k": domain.minimum_k,
+                    "domain_maximum_k": domain.maximum_k,
+                },
             )
         if lower_k < domain.minimum_k or upper_k > domain.maximum_k:
             raise ModelInputError(
                 "CND_PROPERTY_OUT_OF_DOMAIN",
                 "temperature interval is outside the conductivity domain",
+                context={
+                    "requested_minimum_k": lower_k,
+                    "requested_maximum_k": upper_k,
+                    "allowed_minimum_k": domain.minimum_k,
+                    "allowed_maximum_k": domain.maximum_k,
+                },
             )
         return curve.conductivity_w_m_k * (upper_k - lower_k)
     return _tabulated_integral(curve, lower_k, upper_k)
@@ -94,7 +105,9 @@ def _tabulated_integral(
         for knot in knots
     ):
         raise ModelInputError(
-            "CND_PROPERTY_TABLE_INVALID", "conductivity knots are invalid"
+            "CND_PROPERTY_TABLE_INVALID",
+            "conductivity knots are invalid",
+            context={"knot_count": len(knots)},
         )
     if any(
         right.temperature_k <= left.temperature_k for left, right in pairwise(knots)
@@ -106,6 +119,12 @@ def _tabulated_integral(
         raise ModelInputError(
             "CND_PROPERTY_OUT_OF_DOMAIN",
             "temperature interval is outside the conductivity table",
+            context={
+                "requested_minimum_k": lower_k,
+                "requested_maximum_k": upper_k,
+                "allowed_minimum_k": knots[0].temperature_k,
+                "allowed_maximum_k": knots[-1].temperature_k,
+            },
         )
     parts = [
         _integrate_power_law(
@@ -154,9 +173,21 @@ def _validate_inputs(
         raise ModelInputError("CND_NONFINITE_INPUT", "inputs must be finite")
     if temperature_a_k <= 0.0 or temperature_b_k <= 0.0:
         raise ModelInputError(
-            "CND_TEMPERATURE_NONPOSITIVE", "temperatures must be positive"
+            "CND_TEMPERATURE_NONPOSITIVE",
+            "temperatures must be positive",
+            context={
+                "temperature_a_k": temperature_a_k,
+                "temperature_b_k": temperature_b_k,
+                "allowed_minimum_k": 0.0,
+            },
         )
     if length_m <= 0.0 or area_m2 <= 0.0 or path_count <= 0:
         raise ModelInputError(
-            "CND_GEOMETRY_NONPOSITIVE", "geometry and path count must be positive"
+            "CND_GEOMETRY_NONPOSITIVE",
+            "geometry and path count must be positive",
+            context={
+                "length_m": length_m,
+                "area_m2": area_m2,
+                "path_count": path_count,
+            },
         )

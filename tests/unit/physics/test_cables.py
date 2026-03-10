@@ -13,6 +13,7 @@ from cryoopt.domain.cables import (
 from cryoopt.domain.curves import ConstantConductivity, TemperatureRange
 from cryoopt.domain.records import MaterialRecord
 from cryoopt.physics.cables import evaluate_cable
+from cryoopt.physics.conduction import conductive_heat_w
 from cryoopt.physics.errors import ModelInputError
 
 
@@ -96,6 +97,30 @@ def test_cable_segments_intercepts_and_aggregate_metrics() -> None:
     assert result.rf_power is not None
     assert result.rf_power.input_power_w == pytest.approx(1.0e-3)
     assert result.diagnostic_codes == ()
+
+
+def test_single_homogeneous_cable_segment_matches_conduction_kernel() -> None:
+    cable = _cable()
+    constituent = replace(cable.construction.constituents[0], multiplicity=1)
+    single_segment = replace(
+        cable,
+        count=1,
+        construction=replace(cable.construction, constituents=(constituent,)),
+        anchors=(cable.anchors[0], cable.anchors[-1]),
+    )
+
+    result = evaluate_cable(single_segment, {"ambient": 300.0, "stage-4k": 4.0})
+    expected = conductive_heat_w(
+        300.0,
+        4.0,
+        1.0,
+        constituent.cross_section_m2,
+        1,
+        constituent.material.curve,
+    )
+
+    assert len(result.segments) == 1
+    assert result.segments[0].heat_current_w == pytest.approx(expected)
 
 
 def test_optional_metrics_can_be_unavailable_without_losing_thermal_results() -> None:

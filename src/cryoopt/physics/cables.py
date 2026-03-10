@@ -159,12 +159,22 @@ def _validate_topology(
     cable: CableAssembly, temperatures: Mapping[str, float]
 ) -> None:
     if cable.count <= 0 or len(cable.anchors) < 2:
-        raise ModelInputError("CBL_COUNT_INVALID", "cable topology is incomplete")
+        raise ModelInputError(
+            "CBL_COUNT_INVALID",
+            "cable topology is incomplete",
+            context={
+                "supplied_count": cable.count,
+                "anchor_count": len(cable.anchors),
+                "required_anchor_minimum": 2,
+            },
+        )
     try:
         values = tuple(temperatures[anchor.node_id] for anchor in cable.anchors)
     except KeyError as exc:
         raise ModelInputError(
-            "CBL_ANCHOR_UNKNOWN", f"unknown cable anchor: {exc.args[0]}"
+            "CBL_ANCHOR_UNKNOWN",
+            f"unknown cable anchor: {exc.args[0]}",
+            context={"unknown_node_id": str(exc.args[0])},
         ) from exc
     positions = tuple(anchor.path_position_m for anchor in cable.anchors)
     if any(right <= left for left, right in pairwise(positions)) or any(
@@ -173,4 +183,5 @@ def _validate_topology(
         raise ModelInputError(
             "CBL_ANCHOR_ORDER_INVALID",
             "positions must increase while temperatures decrease",
+            context={"anchor_count": len(cable.anchors)},
         )
