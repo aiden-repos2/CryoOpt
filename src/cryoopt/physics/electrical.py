@@ -29,7 +29,13 @@ def electrical_power_w(
             or source.resistance_ohm < 0.0
         ):
             raise ModelInputError(
-                "ELC_INPUT_OUT_OF_RANGE", "I2R inputs are outside their domains"
+                "ELC_INPUT_OUT_OF_RANGE",
+                "I2R inputs are outside their domains",
+                context={
+                    "current_a": source.current_a,
+                    "resistance_ohm": source.resistance_ohm,
+                    "duty_factor": source.duty_factor,
+                },
             )
         try:
             value = source.duty_factor * source.current_a**2 * source.resistance_ohm
@@ -44,7 +50,13 @@ def electrical_power_w(
             or source.current_a < 0.0
         ):
             raise ModelInputError(
-                "ELC_INPUT_OUT_OF_RANGE", "VI inputs are outside their domains"
+                "ELC_INPUT_OUT_OF_RANGE",
+                "VI inputs are outside their domains",
+                context={
+                    "voltage_v": source.voltage_v,
+                    "current_a": source.current_a,
+                    "duty_factor": source.duty_factor,
+                },
             )
         value = source.duty_factor * source.voltage_v * source.current_a
     else:
@@ -52,7 +64,9 @@ def electrical_power_w(
         _validate_finite(source.average_power_w)
         if source.average_power_w < 0.0:
             raise ModelInputError(
-                "ELC_INPUT_OUT_OF_RANGE", "measured power cannot be negative"
+                "ELC_INPUT_OUT_OF_RANGE",
+                "measured power cannot be negative",
+                context={"average_power_w": source.average_power_w},
             )
         value = source.average_power_w
     if not math.isfinite(value):
@@ -65,7 +79,14 @@ def rf_power_metrics(attenuation_db: float, input_power_w: float) -> RfPowerMetr
     if not math.isfinite(attenuation_db) or not math.isfinite(input_power_w):
         raise ModelInputError("ELC_NONFINITE_INPUT", "RF inputs must be finite")
     if attenuation_db < 0.0 or input_power_w < 0.0:
-        raise ModelInputError("ELC_INPUT_OUT_OF_RANGE", "RF inputs cannot be negative")
+        raise ModelInputError(
+            "ELC_INPUT_OUT_OF_RANGE",
+            "RF inputs cannot be negative",
+            context={
+                "attenuation_db": attenuation_db,
+                "input_power_w": input_power_w,
+            },
+        )
     exponent = attenuation_db * math.log(10.0) / 10.0
     output_w = input_power_w * math.exp(-exponent)
     lost_w = input_power_w * -math.expm1(-exponent)

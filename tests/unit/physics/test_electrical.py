@@ -37,6 +37,13 @@ def test_zero_rf_attenuation_preserves_all_input_power() -> None:
     assert result.lost_power_w == 0.0
 
 
+def test_known_rf_attenuation_matches_decibel_definition() -> None:
+    result = rf_power_metrics(20.0, 0.25)
+
+    assert result.output_power_w == pytest.approx(0.25 * 10.0**-2)
+    assert result.lost_power_w == pytest.approx(0.25 - result.output_power_w)
+
+
 def test_rf_small_loss_uses_cancellation_resistant_limit() -> None:
     attenuation_db = 1.0e-14
     input_power_w = 1.0

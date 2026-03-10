@@ -15,7 +15,9 @@ def evaluate_capacity_w(curve: CapacityCurve, temperature_k: float) -> float:
         raise ModelInputError("CAP_NONFINITE_INPUT", "temperature must be finite")
     if temperature_k <= 0.0:
         raise ModelInputError(
-            "CAP_TEMPERATURE_NONPOSITIVE", "temperature must be positive"
+            "CAP_TEMPERATURE_NONPOSITIVE",
+            "temperature must be positive",
+            context={"supplied_temperature_k": temperature_k, "allowed_minimum_k": 0.0},
         )
     if isinstance(curve, ConstantCapacity):
         if not curve.temperature_range.minimum_k <= temperature_k <= (
@@ -24,18 +26,31 @@ def evaluate_capacity_w(curve: CapacityCurve, temperature_k: float) -> float:
             raise ModelInputError(
                 "CAP_TEMPERATURE_OUT_OF_DOMAIN",
                 "temperature is outside the capacity domain",
+                context={
+                    "supplied_temperature_k": temperature_k,
+                    "allowed_minimum_k": curve.temperature_range.minimum_k,
+                    "allowed_maximum_k": curve.temperature_range.maximum_k,
+                },
             )
         value = curve.capacity_w
     else:
         value = _evaluate_table(curve, temperature_k)
     if not math.isfinite(value) or value < 0.0:
-        raise ModelInputError("CAP_RESULT_INVALID", "capacity result is invalid")
+        raise ModelInputError(
+            "CAP_RESULT_INVALID",
+            "capacity result is invalid",
+            context={"supplied_temperature_k": temperature_k},
+        )
     return value
 
 
 def _evaluate_table(curve: TabulatedCapacity, temperature_k: float) -> float:
     if len(curve.knots) < 2:
-        raise ModelInputError("CAP_TABLE_INVALID", "capacity needs two knots")
+        raise ModelInputError(
+            "CAP_TABLE_INVALID",
+            "capacity needs two knots",
+            context={"knot_count": len(curve.knots), "required_minimum": 2},
+        )
     temperatures = tuple(knot.temperature_k for knot in curve.knots)
     capacities = tuple(knot.capacity_w for knot in curve.knots)
     if any(
@@ -51,6 +66,11 @@ def _evaluate_table(curve: TabulatedCapacity, temperature_k: float) -> float:
         raise ModelInputError(
             "CAP_TEMPERATURE_OUT_OF_DOMAIN",
             "temperature is outside the capacity table",
+            context={
+                "supplied_temperature_k": temperature_k,
+                "allowed_minimum_k": temperatures[0],
+                "allowed_maximum_k": temperatures[-1],
+            },
         )
     interpolator = PchipInterpolator(temperatures, capacities, extrapolate=False)
     return float(interpolator(temperature_k))

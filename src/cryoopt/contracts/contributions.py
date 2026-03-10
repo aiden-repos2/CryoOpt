@@ -101,4 +101,19 @@ class Contribution(FrozenContract):
             )
             if set(ledger_nodes) != expected_nodes:
                 raise ValueError("valid ledger nodes must match contribution location")
+            assert self.heat_current_w is not None
+            ledger = {
+                entry.node_id: entry.signed_heat_w for entry in self.ledger_entries
+            }
+            if self.endpoint_node_ids:
+                hot_id, cold_id = self.endpoint_node_ids
+                expected_ledger = {
+                    hot_id: -self.heat_current_w,
+                    cold_id: self.heat_current_w,
+                }
+            else:
+                assert self.receiving_stage_id is not None
+                expected_ledger = {self.receiving_stage_id: self.heat_current_w}
+            if ledger != expected_ledger:
+                raise ValueError("ledger values must match the contribution heat")
         return self
