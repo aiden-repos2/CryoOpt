@@ -93,7 +93,10 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
         _fields("node_id role temperature capacity"), _fields("name source_note")
     ),
     CapacitySelection: FieldPolicy(
-        _fields("model_id model_version record contribution_accounting")
+        _fields(
+            "model_id model_version operating_configuration_id record "
+            "contribution_accounting"
+        )
     ),
     InlineCapacityRecord: FieldPolicy(
         _fields(

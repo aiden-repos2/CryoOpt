@@ -11,7 +11,7 @@ from cryoopt.analysis.thermal_budget import evaluate_components
 from cryoopt.contracts.capacity import AccountingClass
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.provenance import EvidenceStatus
-from cryoopt.contracts.status import ContributionStatus
+from cryoopt.contracts.status import ApplicabilityStatus, ContributionStatus
 from cryoopt.domain.system import ScenarioInputs
 from cryoopt.normalization.inputs import normalize_project_inputs
 
@@ -89,6 +89,25 @@ def test_incremental_capacity_classification_reaches_each_contribution(
         "support-1": AccountingClass.INCLUDED_IN_SOURCE_BASELINE,
     }
     assert all(item.status is ContributionStatus.VALID for item in result.contributions)
+
+
+def test_capacity_configuration_mismatch_is_labeled_screening_only(
+    reference_bytes: bytes,
+) -> None:
+    document = json.loads(reference_bytes)
+    capacity = document["scenarios"][0]["system"]["nodes"][1]["capacity"]
+    capacity["operating_configuration_id"] = "alternate-test-configuration"
+
+    result = evaluate_components(_scenario(document))
+
+    evaluated = result.capacities[0]
+    assert evaluated.capacity_w == pytest.approx(0.005)
+    assert evaluated.applicability_status is ApplicabilityStatus.SCREENING_ONLY
+    assert evaluated.diagnostic_codes == ("CAPACITY_SCREENING_ONLY",)
+    assert result.diagnostics[0].context == {
+        "operating_configuration_id": "alternate-test-configuration",
+        "baseline_configuration_id": "synthetic-total-lift-v1",
+    }
 
 
 def test_cable_kernel_failure_becomes_typed_invalid_contributions(

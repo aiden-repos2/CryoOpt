@@ -32,6 +32,7 @@ class CapacityRecord:
 class CapacitySelection:
     model_id: str
     model_version: str
+    operating_configuration_id: str
     record: CapacityRecord
     contribution_accounting: tuple[tuple[str, AccountingClass], ...]
 

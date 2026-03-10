@@ -314,6 +314,13 @@
           "title": "Model Version",
           "type": "string"
         },
+        "operating_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Operating Configuration Id",
+          "type": "string"
+        },
         "record": {
           "discriminator": {
             "mapping": {
@@ -336,6 +343,7 @@
       "required": [
         "model_id",
         "model_version",
+        "operating_configuration_id",
         "record"
       ],
       "title": "CapacitySelection",

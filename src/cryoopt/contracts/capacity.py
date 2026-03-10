@@ -85,6 +85,7 @@ CapacityRecord = Annotated[
 class CapacitySelection(FrozenContract):
     model_id: Literal["SM-CAP-001"]
     model_version: Version
+    operating_configuration_id: Identifier
     record: CapacityRecord
     contribution_accounting: FrozenMapping[Identifier, AccountingClass] = Field(
         default_factory=dict
