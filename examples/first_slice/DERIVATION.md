@@ -1,6 +1,7 @@
-# FX-G0-001 Independent Derivation
+# GLD-001 / FX-G0-001 Independent Derivation
 
 **Derivation revision:** 1
+**Golden fixture ID:** `GLD-001`
 **Governing model lineages:** `SM-NET-001`, `SM-CND-001`, `SM-FIX-001`,
 `SM-CAP-001`, `SM-BAL-001`
 **Card version:** `0.1.0-draft.1` for each lineage
