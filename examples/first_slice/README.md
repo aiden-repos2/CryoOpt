@@ -1,8 +1,8 @@
 # Heat load and reserve at 4 K
 
-**Fixture ID:** `FX-G0-001`
+**Golden fixture ID:** `GLD-001`
 **Revision:** 1
-**Purpose:** independent pre-implementation oracle for the first single-stage system
+**Purpose:** check the heat balance of a single stage by hand
 **Data class:** deliberately synthetic engineering data
 
 A support conducts 2.96 mW from room temperature to the 4 K stage.
