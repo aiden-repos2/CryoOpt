@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-002-cable-intercepts",
+  "metadata": {
+    "title": "GLD-002 synthetic ideal-intercept cable",
+    "description": "Hand-calculable 300 K to 100 mK cable with 50 K and 4 K ideal intercepts.",
+    "authors": [],
+    "tags": ["cable", "golden", "synthetic"],
+    "source_note": "All values were constructed for the GLD-002 analytical fixture."
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "ideal-intercepts",
+      "name": "Ideal cable intercepts",
+      "description": "One two-constituent cable anchored at 300 K, 50 K, 4 K, and 100 mK.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Ambient boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-50k",
+            "name": "50 K intercept",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 50.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-002-50k-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-002-50k-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-002.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-002-50k-config",
+                "held_constant_conditions": ["independent synthetic stage capacity"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.002, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 49.0, "unit": "K"},
+                    "maximum": {"value": 51.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "4 K intercept",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-002-4k-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-002-4k-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-002.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-002-4k-config",
+                "held_constant_conditions": ["independent synthetic stage capacity"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.0004, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "stage-100mk",
+            "name": "100 mK intercept",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 0.1, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-002-100mk-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-002-100mk-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-002.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-002-100mk-config",
+                "held_constant_conditions": ["independent synthetic stage capacity"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.00003, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 0.09, "unit": "K"},
+                    "maximum": {"value": 0.11, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [
+          {
+            "cable_id": "intercept-cable",
+            "model_id": "SM-CBL-001",
+            "model_version": "1.0.0",
+            "count": 2,
+            "construction": {
+              "source_kind": "inline",
+              "record_id": "gld-002-cable-construction",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic two-constituent cable for GLD-002.",
+              "source_conditions": ["constant properties across 0.1 K to 300 K"],
+              "subject": "synthetic ideal-intercept cable",
+              "constituents": [
+                {
+                  "constituent_id": "core",
+                  "multiplicity": 1,
+                  "cross_section": {"value": 0.000001, "unit": "m^2"},
+                  "material": {
+                    "source_kind": "inline",
+                    "record_id": "gld-002-core-material",
+                    "record_version": "1.0.0",
+                    "origin_note": "Synthetic constant conductivity for GLD-002.",
+                    "source_conditions": ["analytical fixture only"],
+                    "subject": "synthetic cable core",
+                    "material_grade": "not a real material",
+                    "conductivity_model": {
+                      "model_kind": "constant",
+                      "conductivity": {"value": 1.0, "unit": "W/(m*K)"},
+                      "temperature_domain": {
+                        "minimum": {"value": 0.1, "unit": "K"},
+                        "maximum": {"value": 300.0, "unit": "K"}
+                      }
+                    }
+                  },
+                  "density": {"value": 1000.0, "unit": "kg/m^3"}
+                },
+                {
+                  "constituent_id": "shield",
+                  "multiplicity": 2,
+                  "cross_section": {"value": 0.0000005, "unit": "m^2"},
+                  "material": {
+                    "source_kind": "inline",
+                    "record_id": "gld-002-shield-material",
+                    "record_version": "1.0.0",
+                    "origin_note": "Synthetic constant conductivity for GLD-002.",
+                    "source_conditions": ["analytical fixture only"],
+                    "subject": "synthetic cable shield",
+                    "material_grade": "not a real material",
+                    "conductivity_model": {
+                      "model_kind": "constant",
+                      "conductivity": {"value": 2.0, "unit": "W/(m*K)"},
+                      "temperature_domain": {
+                        "minimum": {"value": 0.1, "unit": "K"},
+                        "maximum": {"value": 300.0, "unit": "K"}
+                      }
+                    }
+                  },
+                  "density": {"value": 2000.0, "unit": "kg/m^3"}
+                }
+              ],
+              "phase_velocity": {"value": 150000000.0, "unit": "m/s"}
+            },
+            "anchors": [
+              {"node_id": "ambient", "path_position": {"value": 0.0, "unit": "m"}},
+              {"node_id": "stage-50k", "path_position": {"value": 1.0, "unit": "m"}},
+              {"node_id": "stage-4k", "path_position": {"value": 2.0, "unit": "m"}},
+              {"node_id": "stage-100mk", "path_position": {"value": 3.0, "unit": "m"}}
+            ],
+            "connector_notes": ["no connectors in the analytical fixture"],
+            "omissions": ["contact resistance and imperfect thermalization"],
+            "thermalization_assumptions": ["each anchor is an ideal intercept at its node temperature"]
+          }
+        ],
+        "heat_sources": []
+      },
+      "analysis_settings": {
+        "reserve_threshold": null,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": [
+        "steady state",
+        "prescribed isothermal nodes",
+        "ideal cable thermalization at every anchor"
+      ],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CBL-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

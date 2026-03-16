@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-003-nested-radiation",
+  "metadata": {
+    "title": "GLD-003 nested synthetic radiation shields",
+    "description": "Two black, equal-area enclosures at prescribed temperatures.",
+    "authors": [],
+    "tags": ["golden", "radiation", "synthetic"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "nested-shields",
+      "name": "Nested shields",
+      "description": "A 300 K boundary radiates to 100 K and 10 K refrigerated shields.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Synthetic ambient boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-warm",
+            "name": "Synthetic 100 K shield",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 100.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "nested-radiation-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "warm-shield-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-003 only.",
+                "source_conditions": ["analytical golden fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "nested-radiation-v1",
+                "held_constant_conditions": ["prescribed 100 K shield temperature"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 500.0, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 99.0, "unit": "K"},
+                    "maximum": {"value": 101.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "stage-cold",
+            "name": "Synthetic 10 K shield",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 10.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "nested-radiation-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "cold-shield-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-003 only.",
+                "source_conditions": ["analytical golden fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "nested-radiation-v1",
+                "held_constant_conditions": ["prescribed 10 K shield temperature"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 10.0, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 9.0, "unit": "K"},
+                    "maximum": {"value": 11.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "radiation_enclosure",
+            "path_id": "rad-warm-cold",
+            "node_a": "stage-warm",
+            "node_b": "stage-cold",
+            "model_id": "SM-RAD-001",
+            "model_version": "1.0.0",
+            "surface_a": {
+              "surface_id": "warm-inner",
+              "area": {"value": 1.0, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "surface_b": {
+              "surface_id": "cold-outer",
+              "area": {"value": 1.0, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "view_factor_a_to_b": 1.0,
+            "enclosure_id": "warm-cold-enclosure",
+            "evidence": {
+              "source_kind": "inline",
+              "record_id": "warm-cold-radiation-evidence",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic black-surface enclosure for GLD-003.",
+              "source_conditions": ["diffuse black surfaces", "view factor one"],
+              "subject": "Synthetic warm-to-cold shield exchange",
+              "temperature_domain": {
+                "minimum": {"value": 10.0, "unit": "K"},
+                "maximum": {"value": 100.0, "unit": "K"}
+              },
+              "geometry_description": "Two nested equal-area surfaces with unit view factor."
+            }
+          },
+          {
+            "kind": "radiation_enclosure",
+            "path_id": "rad-ambient-warm",
+            "node_a": "ambient",
+            "node_b": "stage-warm",
+            "model_id": "SM-RAD-001",
+            "model_version": "1.0.0",
+            "surface_a": {
+              "surface_id": "ambient-inner",
+              "area": {"value": 1.0, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "surface_b": {
+              "surface_id": "warm-outer",
+              "area": {"value": 1.0, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "view_factor_a_to_b": 1.0,
+            "enclosure_id": "ambient-warm-enclosure",
+            "evidence": {
+              "source_kind": "inline",
+              "record_id": "ambient-warm-radiation-evidence",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic black-surface enclosure for GLD-003.",
+              "source_conditions": ["diffuse black surfaces", "view factor one"],
+              "subject": "Synthetic ambient-to-warm shield exchange",
+              "temperature_domain": {
+                "minimum": {"value": 100.0, "unit": "K"},
+                "maximum": {"value": 300.0, "unit": "K"}
+              },
+              "geometry_description": "Two nested equal-area surfaces with unit view factor."
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": []
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.1,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["This is an analytical fixture, not a physical design claim."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-NET-001": "1.0.0",
+      "SM-RAD-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

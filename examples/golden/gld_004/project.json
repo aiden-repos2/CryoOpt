@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-004-mixed-nominal",
+  "metadata": {
+    "title": "GLD-004 mixed nominal thermal budget",
+    "description": "Synthetic support, cable, radiation, payload, and electrical loads at one refrigerated stage.",
+    "authors": [],
+    "tags": ["golden", "synthetic", "unreviewed"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "nominal",
+      "name": "Mixed nominal case",
+      "description": "A hand-calculable end-to-end stage budget.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient-10k",
+            "name": "Synthetic 10 K boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 10.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-004-total-lift-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-004-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for GLD-004 only.",
+                "source_conditions": ["analytical fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-004-total-lift-v1",
+                "held_constant_conditions": ["all fixture conditions held constant"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.00025, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "support-nominal",
+            "node_a": "ambient-10k",
+            "node_b": "stage-4k",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-004-support-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic constant-conductivity support.",
+              "source_conditions": ["GLD-004 analytical fixture"],
+              "subject": "Synthetic support material",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "constant",
+                "conductivity": {"value": 0.1, "unit": "W/(m*K)"},
+                "temperature_domain": {
+                  "minimum": {"value": 4.0, "unit": "K"},
+                  "maximum": {"value": 10.0, "unit": "K"}
+                }
+              }
+            }
+          },
+          {
+            "kind": "radiation_enclosure",
+            "path_id": "radiation-nominal",
+            "node_a": "ambient-10k",
+            "node_b": "stage-4k",
+            "model_id": "SM-RAD-001",
+            "model_version": "1.0.0",
+            "surface_a": {
+              "surface_id": "radiation-warm-surface",
+              "area": {"value": 0.01, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "surface_b": {
+              "surface_id": "radiation-cold-surface",
+              "area": {"value": 0.01, "unit": "m^2"},
+              "emissivity": 1.0
+            },
+            "view_factor_a_to_b": 1.0,
+            "enclosure_id": "gld-004-radiation-enclosure",
+            "evidence": {
+              "source_kind": "inline",
+              "record_id": "gld-004-radiation-evidence",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic black-surface geometry.",
+              "source_conditions": ["GLD-004 analytical fixture"],
+              "subject": "Synthetic black enclosure",
+              "temperature_domain": {
+                "minimum": {"value": 4.0, "unit": "K"},
+                "maximum": {"value": 10.0, "unit": "K"}
+              },
+              "geometry_description": "Equal-area black surfaces with unit view factor."
+            }
+          }
+        ],
+        "cable_assemblies": [
+          {
+            "cable_id": "cable-nominal",
+            "model_id": "SM-CBL-001",
+            "model_version": "1.0.0",
+            "count": 2,
+            "construction": {
+              "source_kind": "inline",
+              "record_id": "gld-004-cable-construction",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic researcher-defined cable construction.",
+              "source_conditions": ["GLD-004 analytical fixture"],
+              "subject": "Synthetic one-constituent cable",
+              "constituents": [
+                {
+                  "constituent_id": "conductor",
+                  "multiplicity": 1,
+                  "cross_section": {"value": 0.000001, "unit": "m^2"},
+                  "material": {
+                    "source_kind": "inline",
+                    "record_id": "gld-004-cable-material",
+                    "record_version": "1.0.0",
+                    "origin_note": "Synthetic cable material.",
+                    "source_conditions": ["GLD-004 analytical fixture"],
+                    "subject": "Synthetic cable conductor",
+                    "material_grade": "not a real material",
+                    "conductivity_model": {
+                      "model_kind": "constant",
+                      "conductivity": {"value": 0.2, "unit": "W/(m*K)"},
+                      "temperature_domain": {
+                        "minimum": {"value": 4.0, "unit": "K"},
+                        "maximum": {"value": 10.0, "unit": "K"}
+                      }
+                    }
+                  },
+                  "density": {"value": 1000.0, "unit": "kg/m^3"}
+                }
+              ],
+              "phase_velocity": {"value": 200000000.0, "unit": "m/s"}
+            },
+            "anchors": [
+              {
+                "node_id": "ambient-10k",
+                "path_position": {"value": 0.0, "unit": "m"}
+              },
+              {
+                "node_id": "stage-4k",
+                "path_position": {"value": 2.0, "unit": "m"}
+              }
+            ],
+            "thermalization_assumptions": ["ideal thermalization at both anchors"]
+          }
+        ],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "payload-fixed",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.0001, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic payload for GLD-004."
+          },
+          {
+            "kind": "dc_i2r",
+            "source_id": "control-i2r",
+            "model_id": "SM-ELC-001",
+            "model_version": "1.0.0",
+            "deposition": [{"stage_id": "stage-4k", "fraction": 1.0}],
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic duty-averaged control dissipation.",
+            "current": {"value": 0.01, "unit": "A"},
+            "resistance": {"value": 0.4, "unit": "ohm"},
+            "duty_factor": 0.5
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.2,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": [
+        "All properties and capacity values are synthetic.",
+        "No physical product-performance claim is made."
+      ],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CBL-001": "1.0.0",
+      "SM-CND-001": "1.0.0",
+      "SM-ELC-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0",
+      "SM-RAD-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}
