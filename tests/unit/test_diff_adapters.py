@@ -1,0 +1,147 @@
+from datetime import UTC, datetime
+
+from tests.unit.diff_support import basis, scenario
+
+from cryoopt.analysis.diff_adapters import (
+    comparable_from_analysis_run,
+    comparable_from_thermal_budget,
+)
+from cryoopt.analysis.diff_models import CatalogManifestBasis
+from cryoopt.analysis.results import (
+    BalanceEvaluation,
+    ComponentEvaluation,
+    ThermalBudgetEvaluation,
+)
+from cryoopt.contracts.project import (
+    ModelPolicy,
+    NumericalPolicyReference,
+    SystemProject,
+)
+from cryoopt.contracts.provenance import EvidenceStatus
+from cryoopt.contracts.run import (
+    AnalysisRun,
+    EngineIdentity,
+    RunEnvironment,
+    RunInput,
+    RunNumericalPolicy,
+    RunStatus,
+)
+from cryoopt.contracts.status import (
+    ApplicabilityStatus,
+    CalculationStatus,
+    FeasibilityStatus,
+)
+
+
+def test_thermal_budget_adapter_requires_explicit_context() -> None:
+    source = scenario("source")
+    components = ComponentEvaluation((), (), (), ())
+    balances = BalanceEvaluation(
+        source.stage_balances,
+        source.system_balance,
+        (),
+    )
+    result = ThermalBudgetEvaluation(components, balances, ())
+
+    comparable = comparable_from_thermal_budget(
+        scenario_id="scenario-a",
+        basis=basis(),
+        result=result,
+        source_result_fingerprint=f"sha256:{'7' * 64}",
+    )
+
+    assert comparable.scenario_id == "scenario-a"
+    assert comparable.stage_balances is not result.balances.stage_balances
+    assert comparable.stage_balances == result.balances.stage_balances
+    assert comparable.source_result_fingerprint == f"sha256:{'7' * 64}"
+
+
+def test_diff_basis_canonicalizes_mapping_like_fields() -> None:
+    diff_basis = basis(
+        model_versions=(
+            ("SM-CAP-001", "1.0.0"),
+            ("SM-BAL-001", "1.0.0"),
+        ),
+        catalog_manifests=(
+            CatalogManifestBasis("materials", "1.0.0", f"sha256:{'8' * 64}"),
+            CatalogManifestBasis("cables", "1.0.0", f"sha256:{'9' * 64}"),
+        ),
+    )
+
+    assert diff_basis.model_versions[0][0] == "SM-BAL-001"
+    assert diff_basis.catalog_manifests[0].catalog_id == "cables"
+
+
+def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
+    source = scenario("scenario-a")
+    project = _source_project()
+    run_input = RunInput.model_construct(
+        project_id="project-1",
+        scenario_id="scenario-a",
+        source_artifact_hash=f"sha256:{'1' * 64}",
+        source_project_snapshot=project,
+        input_fingerprint=f"sha256:{'2' * 64}",
+        fingerprint_policy="cryoopt-input-v1",
+        normalized_snapshot={},
+    )
+    run = AnalysisRun.model_construct(
+        run_schema_version=1,
+        run_id="run-1",
+        created_at_utc=datetime.now(UTC),
+        engine=EngineIdentity(package_version="0.1.0", build_id="build-1"),
+        input=run_input,
+        catalog_snapshot=(),
+        evidence_snapshot=(),
+        numerical_policy=RunNumericalPolicy(
+            policy_id="NUM-001",
+            policy_version=1,
+            physical_constants_version="1.0.0",
+        ),
+        contributions=(),
+        stage_balances=source.stage_balances,
+        system_balance=source.system_balance,
+        diagnostics=(),
+        status=RunStatus(
+            calculation_status=CalculationStatus.COMPLETE,
+            applicability_status=ApplicabilityStatus.APPLICABLE,
+            evidence_status=EvidenceStatus.UNREVIEWED,
+            feasibility_status=FeasibilityStatus.FEASIBLE,
+        ),
+        result_fingerprint=f"sha256:{'7' * 64}",
+        result_fingerprint_policy="cryoopt-result-v1",
+        environment=RunEnvironment(python_version="3.12", platform="test"),
+        artifact_hash=None,
+    )
+    from_run = comparable_from_analysis_run(run)
+    budget = ThermalBudgetEvaluation(
+        ComponentEvaluation((), (), (), ()),
+        BalanceEvaluation(source.stage_balances, source.system_balance, ()),
+        (),
+    )
+    explicit = comparable_from_thermal_budget(
+        scenario_id="scenario-a",
+        basis=from_run.basis,
+        result=budget,
+        source_result_fingerprint=f"sha256:{'7' * 64}",
+    )
+
+    assert from_run == explicit
+
+
+def _source_project() -> SystemProject:
+    policy = ModelPolicy(
+        numerical_policy=NumericalPolicyReference(policy_id="NUM-001", version=1),
+        physical_constants_version="1.0.0",
+        model_versions={"SM-BAL-001": "1.0.0"},
+    )
+    return SystemProject.model_construct(
+        schema_version=1,
+        project_id="project-1",
+        metadata=None,
+        catalog_manifests=(),
+        scenarios=(),
+        model_policy=policy,
+        migration_history=(),
+        display_preferences={},
+        extensions={},
+    )
