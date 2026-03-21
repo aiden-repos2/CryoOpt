@@ -1,0 +1,55 @@
+{
+  "manifest": {
+    "catalog_id": "gld-009-capacity-catalog",
+    "catalog_version": "1.0.0",
+    "content_hash": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "source_kind": "user_snapshot",
+    "resource_path": "catalog.json",
+    "expected_evidence_status": "unreviewed",
+    "expected_licensing_status": "user_supplied"
+  },
+  "records": [
+    {
+      "review_decision": "approved",
+      "record": {
+        "source_kind": "inline",
+        "record_id": "gld-009-approved-capacity",
+        "record_version": "1.0.0",
+        "origin_note": "Synthetic unreviewed catalog capacity for GLD-009.",
+        "source_conditions": ["synthetic catalog applicability fixture only"],
+        "capacity_basis": "total_heat_lift",
+        "baseline_configuration_id": "gld-009-reference-config",
+        "held_constant_conditions": ["synthetic independent 4 K stage"],
+        "capacity_model": {
+          "model_kind": "constant",
+          "capacity": {"value": 0.005, "unit": "W"},
+          "temperature_domain": {
+            "minimum": {"value": 3.5, "unit": "K"},
+            "maximum": {"value": 4.5, "unit": "K"}
+          }
+        }
+      }
+    },
+    {
+      "review_decision": "quarantined",
+      "record": {
+        "source_kind": "inline",
+        "record_id": "gld-009-quarantined-capacity",
+        "record_version": "1.0.0",
+        "origin_note": "Synthetic quarantined catalog capacity for GLD-009.",
+        "source_conditions": ["synthetic blocked-resource fixture only"],
+        "capacity_basis": "total_heat_lift",
+        "baseline_configuration_id": "gld-009-reference-config",
+        "held_constant_conditions": ["synthetic independent 4 K stage"],
+        "capacity_model": {
+          "model_kind": "constant",
+          "capacity": {"value": 0.005, "unit": "W"},
+          "temperature_domain": {
+            "minimum": {"value": 3.5, "unit": "K"},
+            "maximum": {"value": 4.5, "unit": "K"}
+          }
+        }
+      }
+    }
+  ]
+}

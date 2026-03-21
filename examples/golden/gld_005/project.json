@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-005-overload",
+  "metadata": {
+    "title": "GLD-005 deterministic overload",
+    "description": "One overloaded stage and one healthy stage with exact fixed loads.",
+    "authors": [],
+    "tags": ["golden", "overload", "synthetic"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "overloaded",
+      "name": "Overloaded stage",
+      "description": "The cold stage receives 12 W against 10 W capacity.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Synthetic boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-warm",
+            "name": "Healthy synthetic stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 50.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "overload-fixture-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "warm-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-005 only.",
+                "source_conditions": ["analytical golden fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "overload-fixture-v1",
+                "held_constant_conditions": ["prescribed 50 K stage temperature"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 10.0, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 49.0, "unit": "K"},
+                    "maximum": {"value": 51.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "stage-cold",
+            "name": "Overloaded synthetic stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "overload-fixture-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "cold-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-005 only.",
+                "source_conditions": ["analytical golden fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "overload-fixture-v1",
+                "held_constant_conditions": ["prescribed 4 K stage temperature"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 10.0, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.0, "unit": "K"},
+                    "maximum": {"value": 5.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "warm-load",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-warm",
+            "power": {"value": 5.0, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic healthy-stage load for GLD-005."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "cold-load-b",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-cold",
+            "power": {"value": 5.0, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Second synthetic cold-stage load for GLD-005."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "cold-load-a",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-cold",
+            "power": {"value": 7.0, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "First synthetic cold-stage load for GLD-005."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.25,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["This is an analytical fixture, not a physical design claim."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

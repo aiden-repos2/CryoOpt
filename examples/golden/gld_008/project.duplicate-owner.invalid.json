@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-008-double-counting",
+  "metadata": {
+    "title": "GLD-008 duplicate-owner rejection",
+    "description": "The same explicitly owned physical load is entered twice.",
+    "authors": [],
+    "tags": ["double-counting", "golden", "invalid", "synthetic"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "duplicate-owner",
+      "name": "Duplicate owner",
+      "description": "Two identical 3 W entries claim the payload-load owner ID.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Synthetic boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-test",
+            "name": "Synthetic test stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "ownership-control-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "test-stage-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic constant capacity for GLD-008 only.",
+                "source_conditions": ["analytical ownership fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "ownership-control-v1",
+                "held_constant_conditions": ["prescribed 4 K stage temperature"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 10.0, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.0, "unit": "K"},
+                    "maximum": {"value": 5.0, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "payload-load",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-test",
+            "power": {"value": 3.0, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic payload load for GLD-008."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "payload-load",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-test",
+            "power": {"value": 3.0, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic payload load for GLD-008."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.2,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["This duplicate must be rejected before analysis."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

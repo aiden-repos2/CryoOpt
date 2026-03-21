@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-006-invalid-capacity",
+  "metadata": {
+    "title": "GLD-006 invalid capacity domain",
+    "description": "The 4 K stage is 0.1 K below the authored capacity domain.",
+    "authors": [],
+    "tags": ["domain", "invalid", "synthetic"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "capacity-outside",
+      "name": "Capacity one step outside",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "boundary-test",
+            "name": "10 K boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 10.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-test",
+            "name": "4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-006-invalid-cap-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-006-outside-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic domain beginning one 0.1 K step above the stage.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-006-invalid-cap-config",
+                "held_constant_conditions": ["synthetic independent stage"],
+                "capacity_model": {
+                  "model_kind": "pchip_table",
+                  "knots": [
+                    {
+                      "temperature": {"value": 4.1, "unit": "K"},
+                      "capacity": {"value": 0.001, "unit": "W"}
+                    },
+                    {
+                      "temperature": {"value": 10.0, "unit": "K"},
+                      "capacity": {"value": 0.002, "unit": "W"}
+                    }
+                  ]
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "valid-support",
+            "node_a": "boundary-test",
+            "node_b": "stage-test",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-006-valid-invalid-case-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic valid material paired with invalid capacity domain.",
+              "source_conditions": ["analytical fixture only"],
+              "subject": "synthetic valid support",
+              "conductivity_model": {
+                "model_kind": "log_log_table",
+                "knots": [
+                  {
+                    "temperature": {"value": 4.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  },
+                  {
+                    "temperature": {"value": 10.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": []
+      },
+      "analysis_settings": {},
+      "assumption_notes": ["deliberately invalid authored domain"],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CND-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

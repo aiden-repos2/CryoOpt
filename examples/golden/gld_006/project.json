@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-006-curve-domains",
+  "metadata": {
+    "title": "GLD-006 curve-domain endpoints",
+    "description": "Synthetic conductivity and capacity evaluations at inclusive curve endpoints.",
+    "authors": [],
+    "tags": ["domain", "golden", "synthetic"],
+    "source_note": "All values were constructed for the GLD-006 analytical fixture."
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "lower-endpoint",
+      "name": "Lower capacity endpoint",
+      "description": "The stage is at the lower capacity knot and the support spans both conductivity knots.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "boundary-lower",
+            "name": "10 K boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 10.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-lower",
+            "name": "4 K lower-endpoint stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-006-lower-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-006-lower-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic PCHIP endpoint record for GLD-006.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-006-lower-config",
+                "held_constant_conditions": ["synthetic independent stage"],
+                "capacity_model": {
+                  "model_kind": "pchip_table",
+                  "knots": [
+                    {
+                      "temperature": {"value": 4.0, "unit": "K"},
+                      "capacity": {"value": 0.001, "unit": "W"}
+                    },
+                    {
+                      "temperature": {"value": 10.0, "unit": "K"},
+                      "capacity": {"value": 0.002, "unit": "W"}
+                    }
+                  ]
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "lower-support",
+            "node_a": "boundary-lower",
+            "node_b": "stage-lower",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-006-lower-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic constant-valued log-log table for GLD-006.",
+              "source_conditions": ["analytical fixture only"],
+              "subject": "synthetic lower-endpoint support",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "log_log_table",
+                "knots": [
+                  {
+                    "temperature": {"value": 4.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  },
+                  {
+                    "temperature": {"value": 10.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": []
+      },
+      "analysis_settings": {
+        "reserve_threshold": null,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["synthetic exact-endpoint evaluation"],
+      "extensions": {}
+    },
+    {
+      "scenario_id": "upper-endpoint",
+      "name": "Upper capacity endpoint",
+      "description": "The stage is at the upper capacity knot and the support spans both conductivity knots.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "boundary-upper",
+            "name": "20 K boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 20.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-upper",
+            "name": "10 K upper-endpoint stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 10.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-006-upper-config",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-006-upper-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic PCHIP endpoint record for GLD-006.",
+                "source_conditions": ["analytical fixture only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-006-upper-config",
+                "held_constant_conditions": ["synthetic independent stage"],
+                "capacity_model": {
+                  "model_kind": "pchip_table",
+                  "knots": [
+                    {
+                      "temperature": {"value": 4.0, "unit": "K"},
+                      "capacity": {"value": 0.001, "unit": "W"}
+                    },
+                    {
+                      "temperature": {"value": 10.0, "unit": "K"},
+                      "capacity": {"value": 0.002, "unit": "W"}
+                    }
+                  ]
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "upper-support",
+            "node_a": "boundary-upper",
+            "node_b": "stage-upper",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-006-upper-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic constant-valued log-log table for GLD-006.",
+              "source_conditions": ["analytical fixture only"],
+              "subject": "synthetic upper-endpoint support",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "log_log_table",
+                "knots": [
+                  {
+                    "temperature": {"value": 10.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  },
+                  {
+                    "temperature": {"value": 20.0, "unit": "K"},
+                    "conductivity": {"value": 0.5, "unit": "W/(m*K)"}
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": []
+      },
+      "analysis_settings": {
+        "reserve_threshold": null,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["synthetic exact-endpoint evaluation"],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CND-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}
