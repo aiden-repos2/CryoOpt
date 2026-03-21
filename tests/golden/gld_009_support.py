@@ -17,6 +17,7 @@ from cryoopt.contracts.provenance import ReviewDecision
 ROOT = Path(__file__).parents[2]
 PROJECT = ROOT / "examples/golden/gld_009/project.json"
 CATALOG = ROOT / "examples/golden/gld_009/catalog.json"
+CATALOG_HASH = f"sha256:{'9' * 64}"
 RECORD_PATH = (
     "/scenarios/applicable-control/system/nodes/stage-4k/capacity/record"
 )
