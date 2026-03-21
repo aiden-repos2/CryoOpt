@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-007-unit-equivalence",
+  "metadata": {
+    "title": "GLD-007 equivalent authored units",
+    "description": "Two synthetic scenarios with identical canonical scientific inputs.",
+    "authors": [],
+    "tags": ["golden", "synthetic", "unreviewed"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "si-input",
+      "name": "SI input",
+      "description": "Quantities authored in canonical SI units.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Ambient boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-007-total-lift-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-007-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for unit equivalence.",
+                "source_conditions": ["analytical fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-007-total-lift-v1",
+                "held_constant_conditions": ["all fixture conditions held constant"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.005, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "support-1",
+            "node_a": "ambient",
+            "node_b": "stage-4k",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 1.0, "unit": "m"},
+            "area": {"value": 0.0001, "unit": "m^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-007-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic support material.",
+              "source_conditions": ["analytical fixture"],
+              "subject": "Synthetic constant-k support",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "constant",
+                "conductivity": {"value": 0.1, "unit": "W/(m*K)"},
+                "temperature_domain": {
+                  "minimum": {"value": 4.0, "unit": "K"},
+                  "maximum": {"value": 300.0, "unit": "K"}
+                }
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "payload-1",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.00104, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic payload for unit equivalence."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.15,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    },
+    {
+      "scenario_id": "alternate-unit-input",
+      "name": "Alternate-unit input",
+      "description": "The same quantities authored in alternate supported units.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Ambient boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300000.0, "unit": "mK"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4000.0, "unit": "mK"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-007-total-lift-v1",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-007-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for unit equivalence.",
+                "source_conditions": ["analytical fixture"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-007-total-lift-v1",
+                "held_constant_conditions": ["all fixture conditions held constant"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 5.0, "unit": "mW"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3500.0, "unit": "mK"},
+                    "maximum": {"value": 4500.0, "unit": "mK"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [
+          {
+            "kind": "conductive_support",
+            "path_id": "support-1",
+            "node_a": "ambient",
+            "node_b": "stage-4k",
+            "model_id": "SM-CND-001",
+            "model_version": "1.0.0",
+            "count": 1,
+            "length": {"value": 100.0, "unit": "cm"},
+            "area": {"value": 1.0, "unit": "cm^2"},
+            "material": {
+              "source_kind": "inline",
+              "record_id": "gld-007-material",
+              "record_version": "1.0.0",
+              "origin_note": "Synthetic support material.",
+              "source_conditions": ["analytical fixture"],
+              "subject": "Synthetic constant-k support",
+              "material_grade": "not a real material",
+              "conductivity_model": {
+                "model_kind": "constant",
+                "conductivity": {"value": 100.0, "unit": "mW/(m*K)"},
+                "temperature_domain": {
+                  "minimum": {"value": 4000.0, "unit": "mK"},
+                  "maximum": {"value": 300000.0, "unit": "mK"}
+                }
+              }
+            }
+          }
+        ],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "payload-1",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 1.04, "unit": "mW"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic payload for unit equivalence."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.15,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-CND-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}
