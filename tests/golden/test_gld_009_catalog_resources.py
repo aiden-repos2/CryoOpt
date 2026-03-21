@@ -2,6 +2,7 @@ from copy import deepcopy
 
 import pytest
 from tests.golden.gld_009_support import (
+    CATALOG_HASH,
     PROJECT,
     RECORD_PATH,
     blocked_bytes,
@@ -114,6 +115,7 @@ def test_gld_009_approved_catalog_resolves_with_stable_trace() -> None:
     assert all(
         item.catalog_id == "gld-009-capacity-catalog"
         and item.catalog_version == "1.0.0"
+        and item.catalog_content_hash == CATALOG_HASH
         and item.record_id == "gld-009-approved-capacity"
         and item.record_version == "1.0.0"
         and item.record_type == "capacity"

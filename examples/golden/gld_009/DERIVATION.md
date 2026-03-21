@@ -12,6 +12,10 @@ The project is schema-valid: its manifest and exact capacity references are
 declared, versioned, and type-compatible. Catalog usability remains a separate
 resource decision.
 
+This fixture asserts the exact synthetic manifest hash carried through the
+resolution trace. It does not verify catalog resource bytes against that token;
+The catalog loader handles resource loading and hash verification before registry injection.
+
 Without a registry, validation must return:
 
 ```text

@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "project_id": "gld-010-capacity-basis",
+  "metadata": {
+    "title": "GLD-010 capacity-basis accounting",
+    "description": "Synthetic total-heat-lift and incremental-load accounting oracle.",
+    "authors": [],
+    "tags": ["golden", "synthetic", "capacity-basis"]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "total-a-reference",
+      "name": "Total heat lift reference",
+      "description": "Rates the full 5 mW stage ledger against 6 mW total lift.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Disconnected accounting boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-010-total",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-010-total-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for analytical fixture GLD-010.",
+                "source_conditions": ["synthetic accounting oracle only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-010-total",
+                "held_constant_conditions": ["all declared loads included"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.006, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "baseline-parasitic",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.003, "unit": "W"},
+            "category": "baseline",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic source-baseline load for GLD-010."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "payload",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.002, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic external payload for GLD-010."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.1,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    },
+    {
+      "scenario_id": "total-b-payload-plus",
+      "name": "Total heat lift payload increase",
+      "description": "Rates the full 5.5 mW stage ledger against 6 mW total lift.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Disconnected accounting boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-010-total",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-010-total-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for analytical fixture GLD-010.",
+                "source_conditions": ["synthetic accounting oracle only"],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "gld-010-total",
+                "held_constant_conditions": ["all declared loads included"],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.006, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "baseline-parasitic",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.003, "unit": "W"},
+            "category": "baseline",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic source-baseline load for GLD-010."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "payload",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.0025, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic external payload for GLD-010."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.1,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    },
+    {
+      "scenario_id": "incremental-a-reference",
+      "name": "Incremental external load reference",
+      "description": "Rates only the 2 mW payload against 3 mW incremental lift.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Disconnected accounting boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-010-incremental",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-010-incremental-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for analytical fixture GLD-010.",
+                "source_conditions": ["synthetic accounting oracle only"],
+                "capacity_basis": "incremental_external_load",
+                "baseline_configuration_id": "gld-010-incremental",
+                "held_constant_conditions": [
+                  "3 mW baseline-parasitic load included in source baseline"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.003, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {
+                "baseline-parasitic": "included_in_source_baseline",
+                "payload": "incremental_external"
+              }
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "baseline-parasitic",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.003, "unit": "W"},
+            "category": "baseline",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic source-baseline load for GLD-010."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "payload",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.002, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic external payload for GLD-010."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.1,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    },
+    {
+      "scenario_id": "incremental-b-payload-plus",
+      "name": "Incremental external load increase",
+      "description": "Rates only the 2.5 mW payload against 3 mW incremental lift.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Disconnected accounting boundary",
+            "role": "boundary_reservoir",
+            "temperature": {"value": 300.0, "unit": "K"}
+          },
+          {
+            "node_id": "stage-4k",
+            "name": "Synthetic 4 K stage",
+            "role": "refrigerated_stage",
+            "temperature": {"value": 4.0, "unit": "K"},
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "gld-010-incremental",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "gld-010-incremental-capacity",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic capacity for analytical fixture GLD-010.",
+                "source_conditions": ["synthetic accounting oracle only"],
+                "capacity_basis": "incremental_external_load",
+                "baseline_configuration_id": "gld-010-incremental",
+                "held_constant_conditions": [
+                  "3 mW baseline-parasitic load included in source baseline"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {"value": 0.003, "unit": "W"},
+                  "temperature_domain": {
+                    "minimum": {"value": 3.5, "unit": "K"},
+                    "maximum": {"value": 4.5, "unit": "K"}
+                  }
+                }
+              },
+              "contribution_accounting": {
+                "baseline-parasitic": "included_in_source_baseline",
+                "payload": "incremental_external"
+              }
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "baseline-parasitic",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.003, "unit": "W"},
+            "category": "baseline",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic source-baseline load for GLD-010."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "payload",
+            "model_id": "SM-FIX-001",
+            "model_version": "1.0.0",
+            "receiving_stage_id": "stage-4k",
+            "power": {"value": 0.0025, "unit": "W"},
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic external payload for GLD-010."
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.1,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": ["No physical performance claim is made."],
+      "extensions": {}
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {"policy_id": "NUM-001", "version": 1},
+    "physical_constants_version": "0.1.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

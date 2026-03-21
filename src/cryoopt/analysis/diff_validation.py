@@ -4,6 +4,7 @@ from dataclasses import fields
 
 from cryoopt.analysis.diff_diagnostics import diff_diagnostic
 from cryoopt.analysis.diff_models import (
+    ComparableScenario,
     DiffBasis,
     ScenarioOutcome,
 )
@@ -53,6 +54,8 @@ def validate_diff_request(
     baseline = baseline_matches[0]
     for outcome in outcomes:
         mismatch = differing_basis_fields(baseline.basis, outcome.basis)
+        if not mismatch:
+            mismatch = _differing_capacity_basis_fields(baseline, outcome)
         if mismatch:
             diagnostics.append(
                 diff_diagnostic(
@@ -75,6 +78,28 @@ def differing_basis_fields(
         for field in fields(DiffBasis)
         if getattr(baseline, field.name) != getattr(candidate, field.name)
     )
+
+
+def _differing_capacity_basis_fields(
+    baseline: ScenarioOutcome, candidate: ScenarioOutcome
+) -> tuple[str, ...]:
+    if not isinstance(baseline, ComparableScenario) or not isinstance(
+        candidate, ComparableScenario
+    ):
+        return ()
+    baseline_stages = {item.stage_id: item for item in baseline.stage_balances}
+    candidate_stages = {item.stage_id: item for item in candidate.stage_balances}
+    labels = []
+    for stage_id in sorted(baseline_stages.keys() & candidate_stages.keys()):
+        baseline_basis = baseline_stages[stage_id].capacity_basis
+        candidate_basis = candidate_stages[stage_id].capacity_basis
+        if (
+            baseline_basis is not None
+            and candidate_basis is not None
+            and baseline_basis is not candidate_basis
+        ):
+            labels.append(f"capacity_basis[{stage_id}]")
+    return tuple(labels)
 
 
 def _duplicates(values: tuple[str, ...]) -> tuple[str, ...]:

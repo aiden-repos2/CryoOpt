@@ -27,5 +27,7 @@ capacity and margin remain visible, but feasibility, reserve metrics, and
 bottleneck rank are withheld.
 
 The catalog content hash is an opaque synthetic fixture pin, not a publication
-or evidence claim. See `DERIVATION.md` for the exact expected diagnostics and
-calculation results.
+or evidence claim. This case checks exact manifest/trace metadata equality; it
+does not claim resource-byte or canonical-payload hash verification, which
+belongs to the catalog-loading boundary. See `DERIVATION.md` for the exact
+expected diagnostics and calculation results.
