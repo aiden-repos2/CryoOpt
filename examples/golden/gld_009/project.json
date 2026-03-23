@@ -11,7 +11,7 @@
     {
       "catalog_id": "gld-009-capacity-catalog",
       "catalog_version": "1.0.0",
-      "content_hash": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "content_hash": "sha256:26507617a76557bace0a619ec486c5395d56f07981233ac04c75595ba15aae2c",
       "source_kind": "user_snapshot",
       "resource_path": "catalog.json",
       "expected_evidence_status": "unreviewed",
