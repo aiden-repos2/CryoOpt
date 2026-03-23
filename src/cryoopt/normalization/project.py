@@ -4,10 +4,21 @@ from collections.abc import Mapping, Sequence
 from enum import Enum
 
 from cryoopt.contracts.base import FrozenContract
-from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.catalog import CatalogManifestReference
+from cryoopt.contracts.model_selections import (
+    SYSTEM_MODEL_IDS,
+    selected_model_versions,
+)
+from cryoopt.contracts.project import ModelPolicy, Scenario, SystemProject
 from cryoopt.contracts.quantities import QuantityValue
+from cryoopt.contracts.record_references import record_references
 from cryoopt.contracts.thermal_paths import ConductiveSupport
-from cryoopt.domain.project import CanonicalObject, CanonicalValue, NormalizedProject
+from cryoopt.domain.project import (
+    CanonicalObject,
+    CanonicalValue,
+    NormalizedProject,
+    NormalizedScenario,
+)
 from cryoopt.json_types import JsonValue
 from cryoopt.normalization.inputs import normalize_project_inputs
 from cryoopt.normalization.policy import field_policy
@@ -34,12 +45,93 @@ def normalize_project(project: SystemProject) -> NormalizedProject:
     return NormalizedProject(project_id=project.project_id, scientific_content=content)
 
 
+def normalize_scenario_snapshot(
+    source_project: SystemProject,
+    calculation_project: SystemProject,
+    scenario_id: str,
+) -> NormalizedScenario:
+    """Normalize one resolved scenario with its applicable source pins."""
+    if source_project.project_id != calculation_project.project_id:
+        raise ValueError("source and calculation project IDs do not match")
+    source_scenario = _select_scenario(source_project, scenario_id, "source")
+    calculation_scenario = _select_scenario(
+        calculation_project, scenario_id, "calculation"
+    )
+    if tuple(record_references(calculation_scenario.system)):
+        raise ValueError("calculation scenario contains unresolved catalog references")
+    manifests = _applicable_manifests(source_project, source_scenario)
+    model_policy = _applicable_model_policy(source_project, source_scenario)
+    content = CanonicalObject(
+        tuple(
+            sorted(
+                (
+                    ("catalog_manifests", _normalize_value(manifests)),
+                    ("model_policy", _normalize_model(model_policy)),
+                    ("project_id", source_project.project_id),
+                    ("scenario", _normalize_model(calculation_scenario)),
+                )
+            )
+        )
+    )
+    return NormalizedScenario(
+        project_id=source_project.project_id,
+        scenario_id=scenario_id,
+        scientific_content=content,
+    )
+
+
 def canonical_json_value(value: CanonicalValue) -> JsonValue:
     if isinstance(value, CanonicalObject):
         return {key: canonical_json_value(item) for key, item in value.items}
     if isinstance(value, tuple):
         return [canonical_json_value(item) for item in value]
     return value
+
+
+def _select_scenario(
+    project: SystemProject, scenario_id: str, project_role: str
+) -> Scenario:
+    matches = tuple(
+        scenario
+        for scenario in project.scenarios
+        if scenario.scenario_id == scenario_id
+    )
+    if not matches:
+        raise ValueError(f"{project_role} scenario {scenario_id!r} was not found")
+    if len(matches) != 1:
+        raise ValueError(f"{project_role} scenario {scenario_id!r} is duplicated")
+    return matches[0]
+
+
+def _applicable_manifests(
+    source_project: SystemProject, source_scenario: Scenario
+) -> tuple[CatalogManifestReference, ...]:
+    referenced_ids = {
+        reference.catalog_id
+        for reference in record_references(source_scenario.system)
+    }
+    manifests = {
+        manifest.catalog_id: manifest for manifest in source_project.catalog_manifests
+    }
+    missing = sorted(referenced_ids - manifests.keys())
+    if missing:
+        raise ValueError(f"selected scenario references undeclared catalogs: {missing}")
+    return tuple(manifests[catalog_id] for catalog_id in sorted(referenced_ids))
+
+
+def _applicable_model_policy(
+    source_project: SystemProject, source_scenario: Scenario
+) -> ModelPolicy:
+    model_ids = set(SYSTEM_MODEL_IDS)
+    model_ids.update(
+        model_id for model_id, _ in selected_model_versions(source_scenario.system)
+    )
+    pinned_versions = source_project.model_policy.model_versions
+    missing = sorted(model_ids - pinned_versions.keys())
+    if missing:
+        raise ValueError(f"selected scenario models are not pinned: {missing}")
+    versions = {model_id: pinned_versions[model_id] for model_id in sorted(model_ids)}
+    return source_project.model_policy.model_copy(update={"model_versions": versions})
 
 
 def _normalize_model(model: FrozenContract) -> CanonicalObject:

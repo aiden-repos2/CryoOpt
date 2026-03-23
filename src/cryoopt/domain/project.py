@@ -15,3 +15,10 @@ class CanonicalObject:
 class NormalizedProject:
     project_id: str
     scientific_content: CanonicalObject
+
+
+@dataclass(frozen=True, slots=True)
+class NormalizedScenario:
+    project_id: str
+    scenario_id: str
+    scientific_content: CanonicalObject
