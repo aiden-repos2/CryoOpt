@@ -20,6 +20,14 @@ def test_metadata_does_not_change_scientific_identity(reference_bytes: bytes) ->
     assert _validate(original) == _validate(changed)
 
 
+def test_reference_project_retains_existing_digest(reference_bytes: bytes) -> None:
+    document = json.loads(reference_bytes)
+
+    assert _validate(document) == (
+        "sha256:5e1a7410abcbcca0e142fe210f4e236d1b29c26a7b634a760588b5474b5bea29"
+    )
+
+
 def test_equivalent_units_have_same_identity(reference_bytes: bytes) -> None:
     original = json.loads(reference_bytes)
     changed = json.loads(reference_bytes)
