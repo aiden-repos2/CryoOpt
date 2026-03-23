@@ -5,6 +5,7 @@ discovered after a record resolves.
 
 - `catalog.json` is a synthetic user-supplied snapshot. Its manifest is
   `unreviewed`; a permitted entry means only that the registry permits its use.
+  Every entry carries an explicit record-type discriminator.
 - The project references the permitted capacity record in two scenarios. The
   applicable control matches its baseline configuration. The second scenario
   deliberately uses a different operating configuration.
@@ -26,8 +27,6 @@ must never enter analysis. A configuration mismatch is different: its numeric
 capacity and margin remain visible, but feasibility, reserve metrics, and
 bottleneck rank are withheld.
 
-The catalog content hash is an opaque synthetic fixture pin, not a publication
-or evidence claim. This case checks exact manifest/trace metadata equality; it
-does not claim resource-byte or canonical-payload hash verification, which
-belongs to the catalog-loading boundary. See `DERIVATION.md` for the exact
-expected diagnostics and calculation results.
+Before analysis, CryoOpt checks the catalog path, contents and source records
+against the project manifest. See
+`DERIVATION.md` for the exact policy, diagnostics, and calculation results.

@@ -2,6 +2,7 @@ from copy import deepcopy
 
 import pytest
 from tests.golden.gld_009_support import (
+    CATALOG,
     CATALOG_HASH,
     PROJECT,
     RECORD_PATH,
@@ -18,7 +19,20 @@ from cryoopt.contracts.diagnostics import Severity
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.provenance import ReviewDecision
 from cryoopt.contracts.validation import ValidationStatus
+from cryoopt.io.catalog_json import catalog_content_hash, load_catalog_json
 from cryoopt.version import FINGERPRINT_POLICY
+
+
+def test_gld_009_catalog_payload_has_the_declared_canonical_hash() -> None:
+    document = load_catalog_json(CATALOG.read_bytes())
+    records = document["records"]
+
+    assert catalog_content_hash(document) == CATALOG_HASH
+    assert isinstance(records, list)
+    assert tuple(item["record_type"] for item in records if isinstance(item, dict)) == (
+        "capacity",
+        "capacity",
+    )
 
 
 def test_gld_009_missing_registry_is_a_typed_resource_error() -> None:

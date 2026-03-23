@@ -4,20 +4,16 @@ from typing import Any, cast
 
 import pytest
 
-from cryoopt.catalogs import (
-    CatalogRecordEntry,
-    CatalogRegistry,
-    CatalogSnapshot,
-)
-from cryoopt.contracts.capacity import InlineCapacityRecord
-from cryoopt.contracts.catalog import CatalogManifestReference
+from cryoopt.application.catalog_resources import load_project_catalogs
+from cryoopt.catalogs.registry import CatalogRegistry
 from cryoopt.contracts.project import SystemProject
-from cryoopt.contracts.provenance import ReviewDecision
 
 ROOT = Path(__file__).parents[2]
 PROJECT = ROOT / "examples/golden/gld_009/project.json"
 CATALOG = ROOT / "examples/golden/gld_009/catalog.json"
-CATALOG_HASH = f"sha256:{'9' * 64}"
+CATALOG_HASH = (
+    "sha256:26507617a76557bace0a619ec486c5395d56f07981233ac04c75595ba15aae2c"
+)
 RECORD_PATH = (
     "/scenarios/applicable-control/system/nodes/stage-4k/capacity/record"
 )
@@ -32,21 +28,8 @@ def document() -> dict[str, Any]:
 
 
 def registry() -> CatalogRegistry:
-    payload = cast(dict[str, Any], json.loads(CATALOG.read_bytes()))
-    manifest = CatalogManifestReference.model_validate_json(
-        json.dumps(payload["manifest"]), strict=True
-    )
-    record_documents = cast(list[dict[str, Any]], payload["records"])
-    records = tuple(
-        CatalogRecordEntry(
-            InlineCapacityRecord.model_validate_json(
-                json.dumps(item["record"]), strict=True
-            ),
-            ReviewDecision(cast(str, item["review_decision"])),
-        )
-        for item in record_documents
-    )
-    return CatalogRegistry((CatalogSnapshot(manifest, records),))
+    project = SystemProject.model_validate_json(PROJECT.read_bytes(), strict=True)
+    return load_project_catalogs(PROJECT, project)
 
 
 def blocked_bytes() -> bytes:

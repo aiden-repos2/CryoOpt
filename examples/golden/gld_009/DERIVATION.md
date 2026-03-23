@@ -9,12 +9,21 @@
 ## 1. Resource and schema boundary
 
 The project is schema-valid: its manifest and exact capacity references are
-declared, versioned, and type-compatible. Catalog usability remains a separate
-resource decision.
+declared, versioned, and type-compatible. Each catalog entry explicitly declares
+`record_type: capacity`; the strict discriminated union rejects a tag that does
+not match the inline record payload.
 
-This fixture asserts the exact synthetic manifest hash carried through the
-resolution trace. It does not verify catalog resource bytes against that token;
-The catalog loader handles resource loading and hash verification before registry injection.
+CryoOpt checks the catalog contents against the checksum recorded in the
+project. It sorts object keys, keeps the order of records, normalizes
+Unicode to NFC and uses the exact bits of each finite binary64 number.
+Both signs of zero have the same encoding. The checksum excludes only
+`manifest.content_hash` itself.
+
+GLD-009 now loads `catalog.json` from the directory containing `project.json`,
+verifies that payload hash, requires an exact manifest match, and only then
+constructs the immutable registry. The boundary uses bounded strict UTF-8 JSON,
+rejects duplicate keys and nonfinite numbers, and rejects a resolved path or
+symlink outside the project directory. It performs no network lookup.
 
 Without a registry, validation must return:
 
