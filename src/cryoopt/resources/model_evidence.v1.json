@@ -1,0 +1,65 @@
+{
+  "resource_schema_version": 1,
+  "source_manifest_id": "EV-G0-DRAFT-001",
+  "source_manifest_version": "0.1.0-draft.1",
+  "evidence_status": "not_assessed",
+  "review_decision": "pending",
+  "models": [
+    {
+      "model_id": "SM-BAL-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:ab3d92ea203e91b83860169631f2639f30e2806adb6aa382d30550a4a04c7281"
+    },
+    {
+      "model_id": "SM-CAP-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:360109698c7f6391d56429c7dff957f1586ad8d1bece8b6ba6679f3385b97aac"
+    },
+    {
+      "model_id": "SM-CBL-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:dfbd5a40af94ba3dd7d9870bab3f168a2c6164347f79a61e3bd0002e54cb7892"
+    },
+    {
+      "model_id": "SM-CND-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:01dcbf8e3479f0221aaf8d25dabe20678d81fca1a3cd1fb1d1dd80cf7d13618b"
+    },
+    {
+      "model_id": "SM-ELC-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:e21144851149089670c8095831188c413aba0e457254982dbb4ba23c5af3af3a"
+    },
+    {
+      "model_id": "SM-FIX-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:45466733a0018b0cf9fbae2aa0be87693eef88f13559ff8d6cb50dc34e805d1c"
+    },
+    {
+      "model_id": "SM-NET-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:33f8cca14ca53177f9179a21354a6c4317c0aa52a1f5169211dc246031bfef74"
+    },
+    {
+      "model_id": "SM-RAD-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
+      "card_hash": "sha256:5927d32ef755fc4e5bade8ea05f72c3cde594cc6bc491c375afc6cf925eb44c9"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 """Versioned non-physical limits used by schema validation."""
 
 MAX_PROJECT_BYTES = 10 * 1024 * 1024
+MAX_RUN_BYTES = 50 * 1024 * 1024
 MAX_PROJECT_DEPTH = 32
 MAX_SCENARIOS = 100
 MAX_NODES_PER_SCENARIO = 100
