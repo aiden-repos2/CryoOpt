@@ -4,6 +4,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import pairwise
+from typing import Literal
 
 from cryoopt.constants import SPEED_OF_LIGHT_M_S
 from cryoopt.domain.cables import CableAnchor, CableAssembly
@@ -28,7 +29,7 @@ class CableEvaluation:
     mass_kg: float | None
     delay_s: float | None
     attenuation_db: float | None
-    attenuation_basis: str | None
+    attenuation_basis: Literal["reference_condition_estimate"] | None
     rf_power: RfPowerMetrics | None
     diagnostic_codes: tuple[str, ...]
 
