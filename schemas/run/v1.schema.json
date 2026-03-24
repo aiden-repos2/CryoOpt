@@ -253,6 +253,83 @@
       "title": "CableAssembly",
       "type": "object"
     },
+    "CableAssemblyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "cable_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Cable Id",
+          "type": "string"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        },
+        "contribution_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Contribution Ids",
+          "type": "array"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "model_id": {
+          "const": "SM-CBL-001",
+          "default": "SM-CBL-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "trade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CableTradeResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cable_id",
+        "model_version",
+        "contribution_ids",
+        "calculation_status",
+        "applicability_status",
+        "evidence_status",
+        "trade"
+      ],
+      "title": "CableAssemblyResult",
+      "type": "object"
+    },
     "CableConstituent": {
       "additionalProperties": false,
       "properties": {
@@ -404,6 +481,115 @@
         }
       },
       "title": "CableTradeMetrics",
+      "type": "object"
+    },
+    "CableTradeResult": {
+      "additionalProperties": false,
+      "properties": {
+        "attenuation_basis": {
+          "anyOf": [
+            {
+              "const": "reference_condition_estimate",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attenuation Basis"
+        },
+        "attenuation_db": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attenuation Db"
+        },
+        "delay_s": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delay S"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "input_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Power W"
+        },
+        "lost_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lost Power W"
+        },
+        "mass_kg": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mass Kg"
+        },
+        "output_power_w": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Power W"
+        }
+      },
+      "title": "CableTradeResult",
       "type": "object"
     },
     "CalculationStatus": {
@@ -2532,10 +2718,14 @@
           "title": "Locale"
         },
         "platform": {
+          "maxLength": 300,
+          "minLength": 1,
           "title": "Platform",
           "type": "string"
         },
         "python_version": {
+          "maxLength": 100,
+          "minLength": 1,
           "title": "Python Version",
           "type": "string"
         }
@@ -2561,8 +2751,22 @@
           "title": "Input Fingerprint",
           "type": "string"
         },
+        "normalized_project_snapshot": {
+          "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___2"
+        },
         "normalized_snapshot": {
           "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___2"
+        },
+        "project_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Project Fingerprint",
+          "type": "string"
+        },
+        "project_fingerprint_policy": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Project Fingerprint Policy",
+          "type": "string"
         },
         "project_id": {
           "maxLength": 128,
@@ -2592,8 +2796,11 @@
         "scenario_id",
         "source_artifact_hash",
         "source_project_snapshot",
+        "project_fingerprint",
+        "project_fingerprint_policy",
         "input_fingerprint",
         "fingerprint_policy",
+        "normalized_project_snapshot",
         "normalized_snapshot"
       ],
       "title": "RunInput",
@@ -3383,20 +3590,26 @@
     "pydantic__types__JsonValue": {}
   },
   "additionalProperties": false,
-  "description": "Structural draft envelope; it does not establish scientific admissibility.",
+  "description": "Results for one scenario and the inputs used to calculate them.",
   "properties": {
     "artifact_hash": {
-      "anyOf": [
-        {
-          "pattern": "^sha256:[0-9a-f]{64}$",
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Checksum"
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checksum",
+      "type": "string"
+    },
+    "artifact_hash_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Checksum policy",
+      "type": "string"
+    },
+    "cable_results": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CableAssemblyResult"
+      },
+      "title": "Cable Results",
+      "type": "array"
     },
     "catalog_snapshot": {
       "default": [],
@@ -3486,6 +3699,7 @@
     }
   },
   "required": [
+    "artifact_hash",
     "run_id",
     "created_at_utc",
     "engine",
@@ -3498,7 +3712,8 @@
     "status",
     "result_fingerprint",
     "result_fingerprint_policy",
-    "environment"
+    "environment",
+    "artifact_hash_policy"
   ],
   "title": "AnalysisRun",
   "type": "object"

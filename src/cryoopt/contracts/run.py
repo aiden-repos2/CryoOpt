@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 
 from cryoopt.contracts.balances import StageBalance, SystemBalance
 from cryoopt.contracts.base import CheckedRecord, FrozenContract
+from cryoopt.contracts.cable_results import CableAssemblyResult
 from cryoopt.contracts.catalog import LicensingStatus
 from cryoopt.contracts.contributions import Contribution
 from cryoopt.contracts.diagnostics import Diagnostic
@@ -38,8 +39,11 @@ class RunInput(FrozenContract):
     scenario_id: Identifier
     source_artifact_hash: Sha256Digest = Field(title="Source checksum")
     source_project_snapshot: SystemProject
+    project_fingerprint: Sha256Digest
+    project_fingerprint_policy: str = Field(min_length=1, max_length=100)
     input_fingerprint: Sha256Digest
     fingerprint_policy: str = Field(min_length=1, max_length=100)
+    normalized_project_snapshot: FrozenMapping[str, JsonValue]
     normalized_snapshot: FrozenMapping[str, JsonValue]
 
     @property
@@ -79,14 +83,14 @@ class RunStatus(FrozenContract):
 
 
 class RunEnvironment(FrozenContract):
-    python_version: str
-    platform: str
+    python_version: str = Field(min_length=1, max_length=100)
+    platform: str = Field(min_length=1, max_length=300)
     dependencies: tuple[str, ...] = ()
     locale: str | None = None
 
 
 class AnalysisRun(CheckedRecord):
-    """Structural draft envelope; it does not establish scientific admissibility."""
+    """Results for one scenario and the inputs used to calculate them."""
 
     run_schema_version: Literal[1] = 1
     run_id: Identifier
@@ -97,6 +101,7 @@ class AnalysisRun(CheckedRecord):
     evidence_snapshot: tuple[ModelEvidenceSnapshot, ...] = Field(min_length=1)
     numerical_policy: RunNumericalPolicy
     contributions: tuple[Contribution, ...]
+    cable_results: tuple[CableAssemblyResult, ...] = ()
     stage_balances: tuple[StageBalance, ...] = Field(min_length=1)
     system_balance: SystemBalance
     diagnostics: tuple[Diagnostic, ...] = ()
@@ -104,9 +109,15 @@ class AnalysisRun(CheckedRecord):
     result_fingerprint: Sha256Digest
     result_fingerprint_policy: str = Field(min_length=1, max_length=100)
     environment: RunEnvironment
+    artifact_hash_policy: str = Field(
+        title="Checksum policy", min_length=1, max_length=100
+    )
 
     @model_validator(mode="after")
-    def require_utc_timestamp(self) -> "AnalysisRun":
+    def validate_run(self) -> "AnalysisRun":
         if self.created_at_utc.utcoffset() != UTC.utcoffset(self.created_at_utc):
             raise ValueError("analysis-run timestamp must use UTC")
+        from cryoopt.contracts.run_validation import validate_analysis_run
+
+        validate_analysis_run(self)
         return self
