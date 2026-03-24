@@ -45,7 +45,13 @@ def to_si(value: float, unit: str, target_unit: str) -> float:
     try:
         zero = UNIT_REGISTRY.Quantity(0.0, unit).to(target_unit).magnitude
         one = UNIT_REGISTRY.Quantity(1.0, unit).to(target_unit).magnitude
-    except (DimensionalityError, UndefinedUnitError, ValueError) as exc:
+    except (
+        AssertionError,
+        DimensionalityError,
+        UndefinedUnitError,
+        ValueError,
+    ) as exc:
+        # Pint asserts while probing some incompatible logarithmic compound units.
         raise UnitConversionError(value, unit, target_unit, str(exc)) from exc
     # Apply Pint's affine conversion with decimal text values so equivalent
     # authored units normalize to the same binary64 fingerprint input.
@@ -73,6 +79,8 @@ def absolute_temperature_k(value: float, unit: str) -> float:
 
 def normalize_to_supported_si(value: float, unit: str) -> tuple[float, str]:
     """Normalize a supported dimension to its declared canonical unit."""
+    if unit.strip() == "dB/m":
+        return to_si(value, unit, "dB/m"), "dB/m"
     for target_unit in CANONICAL_TARGET_UNITS:
         try:
             return to_si(value, unit, target_unit), target_unit
