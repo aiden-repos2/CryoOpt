@@ -58,7 +58,7 @@ class CatalogManifestBasis:
 class DiffBasis:
     project_id: str
     source_checksum: str
-    input_fingerprint: str
+    project_fingerprint: str
     fingerprint_policy: str
     engine: EngineBasis
     model_versions: tuple[tuple[str, str], ...]

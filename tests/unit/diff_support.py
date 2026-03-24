@@ -25,7 +25,7 @@ def basis(**changes: object) -> DiffBasis:
     values: dict[str, object] = {
         "project_id": "project-1",
         "source_checksum": f"sha256:{'1' * 64}",
-        "input_fingerprint": f"sha256:{'2' * 64}",
+        "project_fingerprint": f"sha256:{'2' * 64}",
         "fingerprint_policy": "cryoopt-input-v1",
         "engine": EngineBasis("0.1.0", "build-1"),
         "model_versions": (("SM-BAL-001", "1.0.0"),),
