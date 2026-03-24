@@ -54,7 +54,7 @@ def test_structural_request_errors_fail_before_rows(
     (
         ("project_id", "project-2"),
         ("source_checksum", f"sha256:{'4' * 64}"),
-        ("input_fingerprint", f"sha256:{'5' * 64}"),
+        ("project_fingerprint", f"sha256:{'5' * 64}"),
         ("fingerprint_policy", "cryoopt-input-v2"),
         ("engine", EngineBasis("0.2.0", "build-1")),
         ("model_versions", (("SM-BAL-001", "2.0.0"),)),

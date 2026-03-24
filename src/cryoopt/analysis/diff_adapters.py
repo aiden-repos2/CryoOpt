@@ -34,8 +34,8 @@ def comparable_from_analysis_run(run: AnalysisRun) -> ComparableScenario:
     basis = DiffBasis(
         project_id=run.input.project_id,
         source_checksum=run.input.source_checksum,
-        input_fingerprint=run.input.input_fingerprint,
-        fingerprint_policy=run.input.fingerprint_policy,
+        project_fingerprint=run.input.project_fingerprint,
+        fingerprint_policy=run.input.project_fingerprint_policy,
         engine=EngineBasis(
             package_version=run.engine.package_version,
             build_id=run.engine.build_id,

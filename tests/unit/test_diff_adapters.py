@@ -80,8 +80,11 @@ def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
         scenario_id="scenario-a",
         source_artifact_hash=f"sha256:{'1' * 64}",
         source_project_snapshot=project,
+        project_fingerprint=f"sha256:{'2' * 64}",
+        project_fingerprint_policy="sha256-f64-project-v1",
         input_fingerprint=f"sha256:{'2' * 64}",
-        fingerprint_policy="cryoopt-input-v1",
+        fingerprint_policy="sha256-f64-scenario-v1",
+        normalized_project_snapshot={},
         normalized_snapshot={},
     )
     run = AnalysisRun.model_construct(
@@ -98,6 +101,7 @@ def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
             physical_constants_version="1.0.0",
         ),
         contributions=(),
+        cable_results=(),
         stage_balances=source.stage_balances,
         system_balance=source.system_balance,
         diagnostics=(),
@@ -108,9 +112,10 @@ def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
             feasibility_status=FeasibilityStatus.FEASIBLE,
         ),
         result_fingerprint=f"sha256:{'7' * 64}",
-        result_fingerprint_policy="cryoopt-result-v1",
+        result_fingerprint_policy="sha256-f64-result-v1",
         environment=RunEnvironment(python_version="3.12", platform="test"),
-        artifact_hash=None,
+        artifact_hash_policy="sha256-json-artifact-v1",
+        artifact_hash=f"sha256:{'8' * 64}",
     )
     from_run = comparable_from_analysis_run(run)
     budget = ThermalBudgetEvaluation(

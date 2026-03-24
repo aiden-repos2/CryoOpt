@@ -147,8 +147,8 @@ def diff_basis() -> DiffBasis:
     return DiffBasis(
         project_id="gld-010-capacity-basis",
         source_checksum=f"sha256:{'a' * 64}",
-        input_fingerprint=f"sha256:{'b' * 64}",
-        fingerprint_policy="cryoopt-input-v1",
+        project_fingerprint=f"sha256:{'b' * 64}",
+        fingerprint_policy="sha256-f64-project-v1",
         engine=EngineBasis(package_version="0.1.0.dev0", build_id="gld-010"),
         model_versions=(
             ("SM-BAL-001", "1.0.0"),
