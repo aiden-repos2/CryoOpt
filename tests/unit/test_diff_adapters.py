@@ -1,5 +1,7 @@
+import json
 from datetime import UTC, datetime
 
+from tests.unit._typed_fixture import variant_document
 from tests.unit.diff_support import basis, scenario
 
 from cryoopt.analysis.diff_adapters import (
@@ -12,6 +14,8 @@ from cryoopt.analysis.results import (
     ComponentEvaluation,
     ThermalBudgetEvaluation,
 )
+from cryoopt.analysis.thermal_budget import evaluate_thermal_budget
+from cryoopt.contracts.cable_results import CableAssemblyResult
 from cryoopt.contracts.project import (
     ModelPolicy,
     NumericalPolicyReference,
@@ -31,6 +35,7 @@ from cryoopt.contracts.status import (
     CalculationStatus,
     FeasibilityStatus,
 )
+from cryoopt.normalization.inputs import normalize_project_inputs
 
 
 def test_thermal_budget_adapter_requires_explicit_context() -> None:
@@ -54,6 +59,25 @@ def test_thermal_budget_adapter_requires_explicit_context() -> None:
     assert comparable.stage_balances is not result.balances.stage_balances
     assert comparable.stage_balances == result.balances.stage_balances
     assert comparable.source_result_fingerprint == f"sha256:{'7' * 64}"
+
+
+def test_thermal_budget_adapter_projects_cable_results(
+    reference_bytes: bytes,
+) -> None:
+    project = SystemProject.model_validate_json(
+        json.dumps(variant_document(reference_bytes))
+    )
+    inputs = normalize_project_inputs(project).scenarios[0]
+
+    comparable = comparable_from_thermal_budget(
+        scenario_id=inputs.scenario_id,
+        basis=basis(),
+        result=evaluate_thermal_budget(inputs),
+    )
+
+    assert len(comparable.cable_results) == 1
+    assert comparable.cable_results[0].cable_id == "cable-1"
+    assert comparable.cable_results[0].trade is not None
 
 
 def test_diff_basis_canonicalizes_mapping_like_fields() -> None:
@@ -131,6 +155,23 @@ def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
     )
 
     assert from_run == explicit
+
+    cable = CableAssemblyResult(
+        cable_id="cable-a",
+        model_version="1.0.0",
+        contribution_ids=("cable-a-segment-001",),
+        calculation_status=CalculationStatus.INCOMPLETE,
+        applicability_status=ApplicabilityStatus.OUT_OF_DOMAIN,
+        evidence_status=EvidenceStatus.UNREVIEWED,
+        trade=None,
+        diagnostic_codes=("CBL_COUNT_INVALID",),
+    )
+    values = {
+        field_name: getattr(run, field_name) for field_name in AnalysisRun.model_fields
+    }
+    values["cable_results"] = (cable,)
+    run_with_cable = AnalysisRun.model_construct(**values)
+    assert comparable_from_analysis_run(run_with_cable).cable_results == (cable,)
 
 
 def _source_project() -> SystemProject:

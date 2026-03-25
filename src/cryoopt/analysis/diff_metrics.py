@@ -3,8 +3,9 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from cryoopt.analysis.diff_models import MetricId
+from cryoopt.analysis.diff_models import CableMetricId, MetricId
 from cryoopt.contracts.balances import StageBalance
+from cryoopt.contracts.cable_results import CableTradeResult
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,7 +15,14 @@ class MetricDefinition:
     extract: Callable[[StageBalance], float | None]
 
 
-METRIC_REGISTRY = tuple(
+@dataclass(frozen=True, slots=True)
+class CableMetricDefinition:
+    metric_id: CableMetricId
+    unit: str
+    extract: Callable[[CableTradeResult], float | None]
+
+
+STAGE_METRIC_REGISTRY = tuple(
     sorted(
         (
             MetricDefinition(
@@ -52,3 +60,40 @@ METRIC_REGISTRY = tuple(
         key=lambda item: item.metric_id,
     )
 )
+
+CABLE_METRIC_REGISTRY = tuple(
+    sorted(
+        (
+            CableMetricDefinition(
+                CableMetricId.MASS, "kg", lambda trade: trade.mass_kg
+            ),
+            CableMetricDefinition(
+                CableMetricId.DELAY, "s", lambda trade: trade.delay_s
+            ),
+            CableMetricDefinition(
+                CableMetricId.ATTENUATION,
+                "dB",
+                lambda trade: trade.attenuation_db,
+            ),
+            CableMetricDefinition(
+                CableMetricId.INPUT_POWER,
+                "W",
+                lambda trade: trade.input_power_w,
+            ),
+            CableMetricDefinition(
+                CableMetricId.OUTPUT_POWER,
+                "W",
+                lambda trade: trade.output_power_w,
+            ),
+            CableMetricDefinition(
+                CableMetricId.LOST_POWER,
+                "W",
+                lambda trade: trade.lost_power_w,
+            ),
+        ),
+        key=lambda item: item.metric_id,
+    )
+)
+
+# Retain the original public name for stage-only callers.
+METRIC_REGISTRY = STAGE_METRIC_REGISTRY

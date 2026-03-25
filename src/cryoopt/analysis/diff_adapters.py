@@ -1,5 +1,6 @@
 """Prepare saved runs and thermal budgets for the same scenario checks."""
 
+from cryoopt.analysis.cable_results import build_cable_results
 from cryoopt.analysis.diff_models import (
     CatalogManifestBasis,
     ComparableScenario,
@@ -25,6 +26,9 @@ def comparable_from_thermal_budget(
         system_balance=result.balances.system_balance,
         diagnostics=result.diagnostics,
         source_result_fingerprint=source_result_fingerprint,
+        cable_results=build_cable_results(
+            result.components.cables, result.components.contributions
+        ),
     )
 
 
@@ -60,4 +64,5 @@ def comparable_from_analysis_run(run: AnalysisRun) -> ComparableScenario:
         system_balance=run.system_balance,
         diagnostics=run.diagnostics,
         source_result_fingerprint=run.result_fingerprint,
+        cable_results=run.cable_results,
     )
