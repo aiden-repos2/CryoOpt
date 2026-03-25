@@ -5,6 +5,7 @@ from enum import StrEnum
 from typing import Literal
 
 from cryoopt.contracts.balances import StageBalance, SystemBalance
+from cryoopt.contracts.cable_results import CableAssemblyResult
 from cryoopt.contracts.diagnostics import Diagnostic
 
 
@@ -24,10 +25,26 @@ class MetricId(StrEnum):
     RESERVE_FRACTION = "reserve_fraction"
 
 
+class CableMetricId(StrEnum):
+    MASS = "mass"
+    DELAY = "delay"
+    ATTENUATION = "attenuation"
+    INPUT_POWER = "input_power"
+    OUTPUT_POWER = "output_power"
+    LOST_POWER = "lost_power"
+
+
+class MetricScope(StrEnum):
+    STAGE = "stage"
+    CABLE = "cable"
+
+
 class SourceValueStatus(StrEnum):
     AVAILABLE = "available"
     OUTCOME_UNAVAILABLE = "outcome_unavailable"
     STAGE_MISSING = "stage_missing"
+    CABLE_MISSING = "cable_missing"
+    CABLE_UNAVAILABLE = "cable_unavailable"
     METRIC_UNAVAILABLE = "metric_unavailable"
 
 
@@ -86,12 +103,17 @@ class ComparableScenario:
     system_balance: SystemBalance
     diagnostics: tuple[Diagnostic, ...] = ()
     source_result_fingerprint: str | None = None
+    cable_results: tuple[CableAssemblyResult, ...] = ()
 
     def __post_init__(self) -> None:
         stages = tuple(sorted(self.stage_balances, key=lambda item: item.stage_id))
+        cables = tuple(sorted(self.cable_results, key=lambda item: item.cable_id))
         if tuple(stage.stage_id for stage in stages) != self.system_balance.stage_ids:
             raise ValueError("scenario stages must match its system balance")
+        if len({item.cable_id for item in cables}) != len(cables):
+            raise ValueError("scenario cable result IDs must be unique")
         object.__setattr__(self, "stage_balances", stages)
+        object.__setattr__(self, "cable_results", cables)
         object.__setattr__(self, "diagnostics", _ordered(self.diagnostics))
 
 
@@ -123,10 +145,32 @@ class DiffCell:
 
 @dataclass(frozen=True, slots=True)
 class MetricDiff:
-    stage_id: str
-    metric_id: MetricId
+    stage_id: str | None
+    metric_id: MetricId | CableMetricId
     unit: str
     cells: tuple[DiffCell, ...]
+    scope: MetricScope = MetricScope.STAGE
+    cable_id: str | None = None
+
+    def __post_init__(self) -> None:
+        has_stage = self.stage_id is not None
+        has_cable = self.cable_id is not None
+        if self.scope is MetricScope.STAGE and (not has_stage or has_cable):
+            raise ValueError("stage metric rows require only a stage ID")
+        if self.scope is MetricScope.CABLE and (has_stage or not has_cable):
+            raise ValueError("cable metric rows require only a cable ID")
+        if self.scope is MetricScope.STAGE and not isinstance(self.metric_id, MetricId):
+            raise ValueError("stage rows require a stage metric")
+        if self.scope is MetricScope.CABLE and not isinstance(
+            self.metric_id, CableMetricId
+        ):
+            raise ValueError("cable rows require a cable metric")
+
+    @property
+    def target_id(self) -> str:
+        target = self.stage_id if self.scope is MetricScope.STAGE else self.cable_id
+        assert target is not None
+        return target
 
 
 @dataclass(frozen=True, slots=True)

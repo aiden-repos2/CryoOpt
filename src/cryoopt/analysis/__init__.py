@@ -6,6 +6,7 @@ from cryoopt.analysis.diff_adapters import (
     comparable_from_thermal_budget,
 )
 from cryoopt.analysis.diff_models import (
+    CableMetricId,
     CatalogManifestBasis,
     ComparableScenario,
     DeltaStatus,
@@ -15,6 +16,7 @@ from cryoopt.analysis.diff_models import (
     EngineBasis,
     MetricDiff,
     MetricId,
+    MetricScope,
     ScenarioDeltas,
     SourceValueStatus,
     UnavailableScenario,
@@ -32,6 +34,7 @@ from cryoopt.analysis.thermal_budget import (
 
 __all__ = [
     "BalanceEvaluation",
+    "CableMetricId",
     "CatalogManifestBasis",
     "ComparableScenario",
     "ComponentEvaluation",
@@ -42,6 +45,7 @@ __all__ = [
     "EngineBasis",
     "MetricDiff",
     "MetricId",
+    "MetricScope",
     "ScenarioDeltas",
     "SourceValueStatus",
     "ThermalBudgetEvaluation",

@@ -2,23 +2,27 @@
 
 from cryoopt.analysis.diff_cells import (
     build_cell,
-    outcome_is_eligible,
 )
 from cryoopt.analysis.diff_diagnostics import (
     diff_diagnostic,
     ordered_diagnostics,
 )
-from cryoopt.analysis.diff_metrics import METRIC_REGISTRY
+from cryoopt.analysis.diff_metrics import (
+    CABLE_METRIC_REGISTRY,
+    STAGE_METRIC_REGISTRY,
+)
 from cryoopt.analysis.diff_models import (
     ComparableScenario,
     DeltaStatus,
     DiffStatus,
     MetricDiff,
+    MetricScope,
     ScenarioDeltas,
     ScenarioOutcome,
     SourceValueStatus,
     UnavailableScenario,
 )
+from cryoopt.analysis.diff_sources import outcome_is_eligible
 from cryoopt.analysis.diff_validation import validate_diff_request
 from cryoopt.contracts.diagnostics import Diagnostic
 
@@ -52,18 +56,44 @@ def compare_named_scenarios(
         }
     )
     for stage_id in stage_ids:
-        for metric in METRIC_REGISTRY:
+        for stage_metric in STAGE_METRIC_REGISTRY:
             cells = []
             for outcome in ordered_outcomes:
-                cell, issues = build_cell(outcome, baseline, stage_id, metric)
+                cell, issues = build_cell(outcome, baseline, stage_id, stage_metric)
                 cells.append(cell)
                 diagnostics.extend(issues)
             rows.append(
                 MetricDiff(
                     stage_id=stage_id,
-                    metric_id=metric.metric_id,
-                    unit=metric.unit,
+                    metric_id=stage_metric.metric_id,
+                    unit=stage_metric.unit,
                     cells=tuple(cells),
+                )
+            )
+
+    cable_ids = sorted(
+        {
+            cable.cable_id
+            for outcome in ordered_outcomes
+            if isinstance(outcome, ComparableScenario)
+            for cable in outcome.cable_results
+        }
+    )
+    for cable_id in cable_ids:
+        for cable_metric in CABLE_METRIC_REGISTRY:
+            cells = []
+            for outcome in ordered_outcomes:
+                cell, issues = build_cell(outcome, baseline, cable_id, cable_metric)
+                cells.append(cell)
+                diagnostics.extend(issues)
+            rows.append(
+                MetricDiff(
+                    stage_id=None,
+                    metric_id=cable_metric.metric_id,
+                    unit=cable_metric.unit,
+                    cells=tuple(cells),
+                    scope=MetricScope.CABLE,
+                    cable_id=cable_id,
                 )
             )
 

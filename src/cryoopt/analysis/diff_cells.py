@@ -3,63 +3,34 @@
 from math import fsum, isfinite
 
 from cryoopt.analysis.diff_diagnostics import diff_diagnostic
-from cryoopt.analysis.diff_metrics import MetricDefinition
+from cryoopt.analysis.diff_metrics import CableMetricDefinition, MetricDefinition
 from cryoopt.analysis.diff_models import (
-    ComparableScenario,
     DeltaStatus,
     DiffCell,
     ScenarioOutcome,
     SourceValueStatus,
-    UnavailableScenario,
 )
+from cryoopt.analysis.diff_sources import source_value, target_is_eligible
 from cryoopt.contracts.diagnostics import Diagnostic
-from cryoopt.contracts.status import ApplicabilityStatus, CalculationStatus
-
-
-def source_value(
-    outcome: ScenarioOutcome,
-    stage_id: str,
-    metric: MetricDefinition,
-) -> tuple[float | None, SourceValueStatus]:
-    if isinstance(outcome, UnavailableScenario):
-        return None, SourceValueStatus.OUTCOME_UNAVAILABLE
-    stage = next(
-        (item for item in outcome.stage_balances if item.stage_id == stage_id),
-        None,
-    )
-    if stage is None:
-        return None, SourceValueStatus.STAGE_MISSING
-    value = metric.extract(stage)
-    if value is None:
-        return None, SourceValueStatus.METRIC_UNAVAILABLE
-    return value, SourceValueStatus.AVAILABLE
-
-
-def outcome_is_eligible(outcome: ScenarioOutcome) -> bool:
-    return (
-        isinstance(outcome, ComparableScenario)
-        and outcome.system_balance.calculation_status is CalculationStatus.COMPLETE
-        and outcome.system_balance.applicability_status
-        is ApplicabilityStatus.APPLICABLE
-    )
 
 
 def build_cell(
     outcome: ScenarioOutcome,
     baseline: ScenarioOutcome,
-    stage_id: str,
-    metric: MetricDefinition,
+    target_id: str,
+    metric: MetricDefinition | CableMetricDefinition,
 ) -> tuple[DiffCell, tuple[Diagnostic, ...]]:
-    value, source_status = source_value(outcome, stage_id, metric)
-    baseline_value, baseline_source_status = source_value(baseline, stage_id, metric)
-    path = f"/metrics/{stage_id}/{metric.metric_id}/{outcome.scenario_id}"
+    value, source_status = source_value(outcome, target_id, metric)
+    baseline_value, baseline_source_status = source_value(baseline, target_id, metric)
+    namespace = "metrics" if isinstance(metric, MetricDefinition) else "cable_metrics"
+    path = f"/{namespace}/{target_id}/{metric.metric_id}/{outcome.scenario_id}"
     codes: list[str] = []
     diagnostics: list[Diagnostic] = []
 
-    if not outcome_is_eligible(baseline):
+    if not target_is_eligible(baseline, target_id, metric):
         absolute_status = relative_status = DeltaStatus.BASELINE_INELIGIBLE
         codes.append("COMPARISON_OUTCOME_INELIGIBLE")
-    elif not outcome_is_eligible(outcome):
+    elif not target_is_eligible(outcome, target_id, metric):
         absolute_status = relative_status = DeltaStatus.OUTCOME_INELIGIBLE
         codes.append("COMPARISON_OUTCOME_INELIGIBLE")
     elif source_status is not SourceValueStatus.AVAILABLE:
