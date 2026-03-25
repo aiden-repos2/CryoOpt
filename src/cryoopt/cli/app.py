@@ -5,6 +5,7 @@ import json
 import sys
 from collections.abc import Sequence
 
+from cryoopt.cli.analyze import run_analyze
 from cryoopt.cli.validate import run_validate
 
 
@@ -22,6 +23,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--compact", action="store_true", help="emit compact machine JSON"
     )
     validate.set_defaults(handler=run_validate)
+
+    analyze = subcommands.add_parser("analyze", help="analyze one project scenario")
+    analyze.add_argument("project", help="path to a project JSON file")
+    analyze.add_argument("--scenario", help="scenario identifier to analyze")
+    analyze.add_argument("--output", help="save the run as JSON")
+    analyze.add_argument(
+        "--compact", action="store_true", help="emit compact machine JSON"
+    )
+    analyze.set_defaults(handler=run_analyze)
     return parser
 
 

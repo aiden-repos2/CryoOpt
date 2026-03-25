@@ -14,6 +14,7 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install .
 cryoopt validate examples/first_slice/project.json --compact
+cryoopt analyze examples/first_slice/project.json --output out/run.json --compact
 ```
 
 The [single-stage example](examples/first_slice/README.md) has 4 mW of heat
