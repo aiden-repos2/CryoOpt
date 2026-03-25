@@ -5,12 +5,14 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from cryoopt.contracts.diff import ScenarioDiff
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.contracts.validation import ValidationReport
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS: tuple[tuple[str, type[BaseModel]], ...] = (
+    ("schemas/diff/v1.schema.json", ScenarioDiff),
     ("schemas/project/v1.schema.json", SystemProject),
     ("schemas/run/v1.schema.json", AnalysisRun),
     ("schemas/validation/v1.schema.json", ValidationReport),
