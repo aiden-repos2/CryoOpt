@@ -6,6 +6,7 @@ import sys
 from collections.abc import Sequence
 
 from cryoopt.cli.analyze import run_analyze
+from cryoopt.cli.compare import run_compare
 from cryoopt.cli.validate import run_validate
 
 
@@ -32,6 +33,21 @@ def build_parser() -> argparse.ArgumentParser:
         "--compact", action="store_true", help="emit compact machine JSON"
     )
     analyze.set_defaults(handler=run_analyze)
+
+    compare = subcommands.add_parser("compare", help="compare named project scenarios")
+    compare.add_argument("project", help="path to a project JSON file")
+    compare.add_argument("--baseline", required=True, help="baseline scenario ID")
+    compare.add_argument(
+        "--scenario",
+        action="append",
+        dest="scenarios",
+        help="scenario ID to include; repeat to select multiple scenarios",
+    )
+    compare.add_argument("--output", help="save the scenario differences as JSON")
+    compare.add_argument(
+        "--compact", action="store_true", help="emit compact machine JSON"
+    )
+    compare.set_defaults(handler=run_compare)
     return parser
 
 
