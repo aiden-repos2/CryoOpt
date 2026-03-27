@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from cryoopt.cli.analyze import run_analyze
 from cryoopt.cli.compare import run_compare
+from cryoopt.cli.export import run_export
 from cryoopt.cli.validate import run_validate
 
 
@@ -48,6 +49,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--compact", action="store_true", help="emit compact machine JSON"
     )
     compare.set_defaults(handler=run_compare)
+
+    export = subcommands.add_parser(
+        "export", help="export a saved run or scenario diff"
+    )
+    export.add_argument("result", help="path to a saved run or scenario diff")
+    export.add_argument("--output", required=True, help="new export directory")
+    export.add_argument(
+        "--figures",
+        choices=("none", "png", "svg", "both"),
+        default="none",
+        help="figure formats for a saved run",
+    )
+    export.set_defaults(handler=run_export)
     return parser
 
 
