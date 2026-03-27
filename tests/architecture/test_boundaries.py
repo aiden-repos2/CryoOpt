@@ -27,9 +27,11 @@ LAYER_RULES = {
             "normalization",
             "physics",
             "analysis",
+            "visualization",
             "application",
         }
     ),
+    "visualization": frozenset({"foundation", "contracts", "visualization"}),
     "cli": frozenset({"foundation", "contracts", "io", "application", "cli"}),
 }
 
@@ -48,7 +50,6 @@ DEFERRED_PACKAGES = {
     "optimization",
     "quantum",
     "reporting",
-    "visualization",
 }
 PROHIBITED_CATCH_ALL_FILES = {
     "common.py",
@@ -113,6 +114,11 @@ def test_third_party_dependencies_stay_with_owners() -> None:
             assert owner in pydantic_allowed, path
         if any(name == "pint" or name.startswith("pint.") for name in imports):
             assert path == SOURCE / "units.py"
+        if any(
+            name == "matplotlib" or name.startswith("matplotlib.")
+            for name in imports
+        ):
+            assert owner == "visualization", path
 
 
 def test_scientific_dependencies_stay_in_physics() -> None:
@@ -124,7 +130,7 @@ def test_scientific_dependencies_stay_in_physics() -> None:
 
 
 def test_deferred_dependencies_are_absent() -> None:
-    prohibited = {"matplotlib", "pandas", "plotly", "pymoo"}
+    prohibited = {"pandas", "plotly", "pymoo"}
     imported_roots = {
         name.split(".", maxsplit=1)[0]
         for path in SOURCE.rglob("*.py")

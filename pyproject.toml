@@ -17,6 +17,7 @@ classifiers = [
   "Topic :: Scientific/Engineering",
 ]
 dependencies = [
+  "matplotlib>=3.9,<4",
   "pint>=0.24,<1",
   "pydantic>=2.10,<3",
   "scipy>=1.15,<2",
