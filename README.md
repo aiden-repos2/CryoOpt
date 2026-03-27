@@ -15,6 +15,7 @@ source .venv/bin/activate
 python -m pip install .
 cryoopt validate examples/first_slice/project.json --compact
 cryoopt analyze examples/first_slice/project.json --output out/run.json --compact
+cryoopt export out/run.json --output out/tables --figures both
 ```
 
 The [single-stage example](examples/first_slice/README.md) has 4 mW of heat
@@ -24,4 +25,5 @@ for the assumptions behind those calculations.
 
 ## Guides
 
+- [CLI commands and exports](docs/user/CLI_WORKFLOWS.md)
 - [Custom cables](docs/user/CUSTOM_CABLES.md)

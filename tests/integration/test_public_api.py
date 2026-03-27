@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from pathlib import Path
 from typing import Any, cast
 
 from cryoopt import (
@@ -9,11 +10,13 @@ from cryoopt import (
     analyze_project_bytes,
     compare_project_bytes,
     diff_csv_files,
+    export_result_file,
     load_analysis_run,
     load_scenario_diff,
     run_csv_files,
     scenario_diff_json,
     validate_project_bytes,
+    write_analysis_run,
 )
 from cryoopt.contracts.validation import ValidationStatus
 
@@ -71,3 +74,19 @@ def test_public_diff_persistence_and_tables_share_one_document(
         "comparison_metrics.csv",
         "comparison_diagnostics.csv",
     }
+
+
+def test_public_export_service_consumes_a_persisted_run(
+    reference_bytes: bytes, tmp_path: Path
+) -> None:
+    outcome = analyze_project_bytes(reference_bytes)
+    assert isinstance(outcome, AnalysisRun)
+    source = tmp_path / "run.json"
+    destination = tmp_path / "bundle"
+    write_analysis_run(source, outcome)
+
+    manifest = export_result_file(source, destination)
+
+    assert manifest.checksum == outcome.checksum
+    assert (destination / "manifest.json").is_file()
+    assert all((destination / item.filename).is_file() for item in manifest.files)

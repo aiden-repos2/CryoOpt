@@ -14,6 +14,13 @@ from cryoopt.application.compare_project import (
     compare_project_bytes,
     compare_project_file,
 )
+from cryoopt.application.export_result import (
+    ExportErrorKind,
+    ExportManifest,
+    ResultExportError,
+    export_manifest_json,
+    export_result_file,
+)
 from cryoopt.application.validate_project import (
     validate_project_bytes,
     validate_project_file,
@@ -50,6 +57,9 @@ __all__ = [
     "DiffJsonError",
     "DiffSelectionError",
     "CsvFile",
+    "ResultExportError",
+    "ExportErrorKind",
+    "ExportManifest",
     "ProjectDiffOutcome",
     "RunJsonError",
     "ScenarioDiff",
@@ -63,6 +73,8 @@ __all__ = [
     "compare_project_bytes",
     "compare_project_file",
     "diff_csv_files",
+    "export_result_file",
+    "export_manifest_json",
     "load_analysis_run",
     "load_scenario_diff",
     "read_diff_bytes",
