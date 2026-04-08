@@ -1,5 +1,6 @@
 """Deterministic Matplotlib rendering for frozen figure specifications."""
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
@@ -53,6 +54,7 @@ def render_run_figures(
 
 
 def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
+    description = _metadata_description(spec)
     with mpl.rc_context(cast(Any, _RC_PARAMS)):
         figure = _build_figure(spec)
         buffer = BytesIO()
@@ -61,7 +63,11 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
             print_png = cast(Callable[..., None], canvas.print_png)
             print_png(
                 buffer,
-                metadata={"Software": "CryoOpt", "Title": spec.title},
+                metadata={
+                    "Software": f"CryoOpt {spec.context.package_version}",
+                    "Title": spec.title,
+                    "Description": description,
+                },
             )
         else:
             svg_canvas = FigureCanvasSVG(figure)
@@ -72,6 +78,7 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
                     "Creator": "CryoOpt",
                     "Date": "1970-01-01T00:00:00Z",
                     "Title": spec.title,
+                    "Description": description,
                 },
             )
         figure.clear()
@@ -88,6 +95,7 @@ def _build_figure(spec: FigureSpec) -> Figure:
     axes = figure.subplots()
     figure.suptitle(spec.title, fontsize=13, fontweight="bold")
     axes.set_title(_status_line(spec), loc="left")
+    _add_context_footer(figure, spec)
     if not spec.categories or _all_values_missing(spec):
         axes.set_axis_off()
         axes.text(
@@ -143,11 +151,16 @@ def _build_figure(spec: FigureSpec) -> Figure:
     axes.grid(axis="y", linestyle=":", linewidth=0.6, alpha=0.7)
     axes.legend(frameon=False, ncols=min(3, len(spec.series)))
     flagged = _flagged_categories(spec)
+    notes = []
     if flagged:
+        notes.append(f"Flagged or unavailable: {', '.join(flagged)}")
+    if spec.selection_note is not None:
+        notes.append(spec.selection_note)
+    if notes:
         figure.text(
             0.01,
-            0.01,
-            f"Flagged or unavailable: {', '.join(flagged)}",
+            0.035,
+            " | ".join(notes),
             fontsize=7,
         )
     return figure
@@ -175,7 +188,54 @@ def _status_line(spec: FigureSpec) -> str:
         f"{context.calculation_status} | applicability: "
         f"{context.applicability_status} | evidence: "
         f"{context.evidence_status} | feasibility: "
-        f"{context.feasibility_status}"
+        f"{context.feasibility_status} | diagnostics: "
+        f"{len(context.diagnostic_codes)}"
+    )
+
+
+def _add_context_footer(figure: Figure, spec: FigureSpec) -> None:
+    context = spec.context
+    result = context.result_fingerprint.removeprefix("sha256:")[:12]
+    figure.text(
+        0.01,
+        0.008,
+        (
+            f"Project {context.project_id} | Scenario {context.scenario_id} | "
+            f"Run {context.run_id} | CryoOpt {context.package_version} | "
+            f"Result {result}"
+        ),
+        fontsize=6,
+    )
+
+
+def _metadata_description(spec: FigureSpec) -> str:
+    context = spec.context
+    payload = {
+        "artifact_hash": context.checksum,
+        "catalog_records": list(context.catalog_records),
+        "diagnostic_codes": list(context.diagnostic_codes),
+        "figure_id": spec.figure_id,
+        "model_versions": list(context.model_versions),
+        "package_version": context.package_version,
+        "project_fingerprint": context.project_fingerprint,
+        "project_id": context.project_id,
+        "result_fingerprint": context.result_fingerprint,
+        "run_id": context.run_id,
+        "scenario_fingerprint": context.scenario_fingerprint,
+        "scenario_id": context.scenario_id,
+        "source_artifact_hash": context.source_checksum,
+        "status": {
+            "applicability": context.applicability_status,
+            "calculation": context.calculation_status,
+            "evidence": context.evidence_status,
+            "feasibility": context.feasibility_status,
+        },
+    }
+    return json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
     )
 
 

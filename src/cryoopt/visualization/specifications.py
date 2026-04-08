@@ -11,7 +11,17 @@ type FigureId = Literal["heat_budget", "stage_margins", "contributions"]
 
 @dataclass(frozen=True, slots=True)
 class FigureContext:
+    project_id: str
     scenario_id: str
+    run_id: str
+    source_checksum: str
+    project_fingerprint: str
+    scenario_fingerprint: str
+    result_fingerprint: str
+    checksum: str
+    package_version: str
+    model_versions: tuple[str, ...]
+    catalog_records: tuple[str, ...]
     calculation_status: str
     applicability_status: str
     evidence_status: str
@@ -48,6 +58,7 @@ class FigureSpec:
     series: tuple[SeriesSpec, ...]
     context: FigureContext
     empty_message: str
+    selection_note: str | None = None
 
 
 def run_figure_specs(run: AnalysisRun) -> tuple[FigureSpec, ...]:
@@ -134,7 +145,26 @@ def run_figure_specs(run: AnalysisRun) -> tuple[FigureSpec, ...]:
 
 def _context(run: AnalysisRun) -> FigureContext:
     return FigureContext(
+        project_id=run.input.project_id,
         scenario_id=run.input.scenario_id,
+        run_id=run.run_id,
+        source_checksum=run.input.source_checksum,
+        project_fingerprint=run.input.project_fingerprint,
+        scenario_fingerprint=run.input.input_fingerprint,
+        result_fingerprint=run.result_fingerprint,
+        checksum=run.checksum,
+        package_version=run.engine.package_version,
+        model_versions=tuple(
+            f"{item.model_id}@{item.model_version}" for item in run.evidence_snapshot
+        ),
+        catalog_records=tuple(
+            (
+                f"{item.catalog_id}@{item.catalog_version}/"
+                f"{item.record_id}@{item.record_version}:"
+                f"{item.manifest_hash}:{item.record_hash}"
+            )
+            for item in run.catalog_snapshot
+        ),
         calculation_status=run.status.calculation_status.value,
         applicability_status=run.status.applicability_status.value,
         evidence_status=run.status.evidence_status.value,
@@ -144,7 +174,7 @@ def _context(run: AnalysisRun) -> FigureContext:
 
 
 def _contribution_spec(run: AnalysisRun, context: FigureContext) -> FigureSpec:
-    contributions = run.contributions
+    contributions, selection_note = _visible_contributions(run.contributions)
     return FigureSpec(
         figure_id="contributions",
         title="Thermal contributions",
@@ -162,7 +192,23 @@ def _contribution_spec(run: AnalysisRun, context: FigureContext) -> FigureSpec:
         ),
         context=context,
         empty_message="No contribution records are available",
+        selection_note=selection_note,
     )
+
+
+def _visible_contributions(
+    contributions: tuple[Contribution, ...],
+) -> tuple[tuple[Contribution, ...], str | None]:
+    limit = 24
+    if len(contributions) <= limit:
+        return contributions, None
+    ranked = sorted(
+        contributions,
+        key=lambda item: (-abs(item.heat_current_w or 0.0), item.contribution_id),
+    )[:limit]
+    visible = tuple(sorted(ranked, key=lambda item: item.contribution_id))
+    note = f"Showing {limit} of {len(contributions)} contributions by magnitude"
+    return visible, note
 
 
 def _contribution_category(item: Contribution) -> CategorySpec:

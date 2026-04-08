@@ -59,6 +59,14 @@ def test_specs_reconcile_exactly_to_frozen_run_fields(
             spec.context.evidence_status,
             spec.context.feasibility_status,
         ) == expected_context
+        assert spec.context.project_id == run.input.project_id
+        assert spec.context.run_id == run.run_id
+        assert spec.context.source_checksum == run.input.source_checksum
+        assert spec.context.project_fingerprint == run.input.project_fingerprint
+        assert spec.context.scenario_fingerprint == run.input.input_fingerprint
+        assert spec.context.result_fingerprint == run.result_fingerprint
+        assert spec.context.checksum == run.checksum
+        assert spec.context.package_version == run.engine.package_version
         assert spec.y_label.endswith("(W)")
 
     assert tuple(item.category_id for item in heat.categories) == tuple(
@@ -102,10 +110,14 @@ def test_matplotlib_output_is_sorted_typed_and_deterministic(
         if item.name.endswith(".png"):
             assert item.media_type == "image/png"
             assert item.data.startswith(b"\x89PNG\r\n\x1a\n")
+            assert run.input.project_id.encode() in item.data
+            assert run.result_fingerprint.encode() in item.data
         else:
             assert item.media_type == "image/svg+xml"
             assert b"<svg" in item.data[:1000]
             assert b"1970-01-01T00:00:00Z" in item.data
+            assert run.input.project_id.encode() in item.data
+            assert run.result_fingerprint.encode() in item.data
 
 
 def test_renderer_rejects_duplicate_formats_and_allows_none(
@@ -139,6 +151,41 @@ def test_incomplete_and_null_fields_remain_explicit(
     assert contributions.empty_message.encode() in text
     assert b"calculation: incomplete" in text
     assert b"applicability: out_of_domain" in text
+
+
+def test_contribution_figure_has_a_deterministic_supported_size(
+    reference_bytes: bytes,
+) -> None:
+    run = _run(reference_bytes)
+    source = run.contributions[0]
+    source_values = {
+        field_name: getattr(source, field_name)
+        for field_name in type(source).model_fields
+        if field_name not in {"contribution_id", "heat_current_w"}
+    }
+    contributions = tuple(
+        type(source).model_construct(
+            **source_values,
+            contribution_id=f"load-{index:03d}",
+            heat_current_w=float(index + 1),
+        )
+        for index in range(40)
+    )
+    values = {
+        field_name: getattr(run, field_name) for field_name in AnalysisRun.model_fields
+    }
+    values["contributions"] = contributions
+    expanded = AnalysisRun.model_construct(**values)
+
+    contribution_spec = run_figure_specs(expanded)[2]
+
+    assert len(contribution_spec.categories) == 24
+    assert contribution_spec.selection_note == (
+        "Showing 24 of 40 contributions by magnitude"
+    )
+    assert contribution_spec.series[0].values == tuple(
+        float(index) for index in range(17, 41)
+    )
 
 
 def _incomplete_run(run: AnalysisRun) -> AnalysisRun:
