@@ -1,15 +1,11 @@
 """Record when and where a scenario diff was calculated."""
 
-import locale
-import platform
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from importlib.metadata import version
 
+from cryoopt.application.runtime_environment import current_environment
 from cryoopt.contracts.run import RunEnvironment
-
-_RUNTIME_DEPENDENCIES = ("pint", "pydantic", "scipy")
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,18 +21,10 @@ class DiffContext:
 
 
 def default_diff_context() -> DiffContext:
-    dependencies = tuple(
-        sorted(f"{name}=={version(name)}" for name in _RUNTIME_DEPENDENCIES)
-    )
     return DiffContext(
         diff_id=f"diff-{uuid.uuid4().hex}",
         created_at_utc=datetime.now(UTC),
-        environment=RunEnvironment(
-            python_version=platform.python_version(),
-            platform=platform.platform(),
-            dependencies=dependencies,
-            locale=locale.getlocale()[0],
-        ),
+        environment=current_environment(),
     )
 
 
