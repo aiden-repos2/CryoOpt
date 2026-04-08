@@ -18,8 +18,12 @@ from cryoopt.application.export_manifest import (
     ExportSourceType,
     export_manifest_json,
 )
+from cryoopt.application.runtime_environment import (
+    EXPORT_DEPENDENCIES,
+    current_environment,
+)
 from cryoopt.contracts.diff import ScenarioDiff
-from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run import AnalysisRun, EngineIdentity
 from cryoopt.io.diff_csv import diff_csv_files
 from cryoopt.io.diff_json import (
     DiffJsonError,
@@ -27,6 +31,7 @@ from cryoopt.io.diff_json import (
 )
 from cryoopt.io.run_csv import run_csv_files
 from cryoopt.io.run_json import RunJsonError, load_analysis_run, read_run_bytes
+from cryoopt.version import __version__
 
 type FigureFormat = Literal["png", "svg"]
 
@@ -152,6 +157,8 @@ def _manifest(
             project_id=document.input.project_id,
             project_fingerprint=document.input.project_fingerprint,
             artifact_hash=document.checksum,
+            exporter=EngineIdentity(package_version=__version__),
+            environment=current_environment(EXPORT_DEPENDENCIES),
             requested_figure_formats=formats,
             files=entries,
             scenario_id=document.input.scenario_id,
@@ -164,6 +171,8 @@ def _manifest(
         project_id=document.project_id,
         project_fingerprint=document.project_fingerprint,
         artifact_hash=document.checksum,
+        exporter=EngineIdentity(package_version=__version__),
+        environment=current_environment(EXPORT_DEPENDENCIES),
         requested_figure_formats=formats,
         files=entries,
         comparison_fingerprint=document.diff_fingerprint,

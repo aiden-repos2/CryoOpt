@@ -9,6 +9,7 @@ from tests.unit.io.diff_support import diff_fixture
 
 import cryoopt.visualization as visualization
 from cryoopt.application.analyze_project import analyze_project_bytes
+from cryoopt.application.export_manifest import verify_export_bundle
 from cryoopt.application.export_result import (
     ExportErrorKind,
     ResultExportError,
@@ -77,6 +78,8 @@ def test_run_export_is_deterministic_and_reconciles_every_file(
     assert source.read_bytes() == original
     _assert_manifest_reconciles(first_directory)
     _assert_manifest_reconciles(second_directory)
+    assert verify_export_bundle(first_directory) == first
+    assert verify_export_bundle(second_directory) == second
 
 
 def test_diff_export_uses_diff_tables_and_identity(tmp_path: Path) -> None:
