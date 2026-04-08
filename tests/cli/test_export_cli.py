@@ -15,7 +15,7 @@ from cryoopt.application.export_manifest import (
 from cryoopt.application.export_result import ExportErrorKind
 from cryoopt.application.run_context import RunContext
 from cryoopt.cli import app, export
-from cryoopt.contracts.run import AnalysisRun, RunEnvironment
+from cryoopt.contracts.run import AnalysisRun, EngineIdentity, RunEnvironment
 from cryoopt.io.run_json import write_analysis_run
 
 HASH = "sha256:" + "1" * 64
@@ -56,6 +56,12 @@ def _manifest(formats: tuple[str, ...]) -> ExportManifest:
         project_id="project-1",
         project_fingerprint=HASH,
         artifact_hash=HASH,
+        exporter=EngineIdentity(package_version="0.1.0.dev0"),
+        environment=RunEnvironment(
+            python_version="3.12.0",
+            platform="test",
+            dependencies=(),
+        ),
         requested_figure_formats=formats,
         files=(),
         scenario_id="baseline",
