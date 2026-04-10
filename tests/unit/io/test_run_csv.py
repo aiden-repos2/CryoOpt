@@ -95,6 +95,41 @@ def test_stage_csv_reconciles_persisted_numeric_values(
     assert row["contribution_ids"].split(";") == list(stage.contribution_ids)
 
 
+def test_summary_csv_retains_run_provenance(reference_bytes: bytes) -> None:
+    run = _run(reference_bytes)
+    row = _rows(_files(run)["run_summary.csv"])[0]
+
+    assert row == {
+        "run_schema_version": str(run.run_schema_version),
+        "run_id": run.run_id,
+        "created_at_utc": run.created_at_utc.isoformat(),
+        "project_id": run.input.project_id,
+        "scenario_id": run.input.scenario_id,
+        "source_artifact_hash": run.input.source_checksum,
+        "project_fingerprint": run.input.project_fingerprint,
+        "project_fingerprint_policy": run.input.project_fingerprint_policy,
+        "scenario_fingerprint": run.input.input_fingerprint,
+        "scenario_fingerprint_policy": run.input.fingerprint_policy,
+        "result_fingerprint": run.result_fingerprint,
+        "result_fingerprint_policy": run.result_fingerprint_policy,
+        "artifact_hash": run.checksum,
+        "artifact_hash_policy": run.artifact_hash_policy,
+        "package_version": run.engine.package_version,
+        "build_id": run.engine.build_id or "",
+        "numerical_policy_id": run.numerical_policy.policy_id,
+        "numerical_policy_version": str(run.numerical_policy.policy_version),
+        "physical_constants_version": (run.numerical_policy.physical_constants_version),
+        "python_version": run.environment.python_version,
+        "platform": run.environment.platform,
+        "locale": run.environment.locale or "",
+        "dependencies": ";".join(run.environment.dependencies),
+        "calculation_status": run.status.calculation_status.value,
+        "applicability_status": run.status.applicability_status.value,
+        "evidence_status": run.status.evidence_status.value,
+        "feasibility_status": run.status.feasibility_status.value,
+    }
+
+
 def test_cable_csv_preserves_assembly_trade_metrics(
     reference_bytes: bytes,
 ) -> None:
@@ -125,9 +160,7 @@ def test_contribution_and_evidence_rows_retain_provenance(
     assert [item["contribution_id"] for item in contributions] == [
         item.contribution_id for item in run.contributions
     ]
-    assert any(
-        json.loads(item["data_references_json"]) for item in contributions
-    )
+    assert any(json.loads(item["data_references_json"]) for item in contributions)
     assert [item["model_id"] for item in evidence] == [
         item.model_id for item in run.evidence_snapshot
     ]

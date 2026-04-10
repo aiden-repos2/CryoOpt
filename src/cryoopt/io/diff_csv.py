@@ -30,6 +30,7 @@ def diff_csv_files(diff: ScenarioDiff) -> tuple[CsvFile, ...]:
 
 def _summary(diff: ScenarioDiff) -> CsvFile:
     columns = (
+        "comparison_schema_version",
         "comparison_id",
         "created_at_utc",
         "project_id",
@@ -44,8 +45,13 @@ def _summary(diff: ScenarioDiff) -> CsvFile:
         "artifact_hash_policy",
         "package_version",
         "build_id",
+        "python_version",
+        "platform",
+        "locale",
+        "dependencies",
     )
     row = (
+        str(diff.comparison_schema_version),
         diff.diff_id,
         diff.created_at_utc.isoformat(),
         diff.project_id,
@@ -60,6 +66,10 @@ def _summary(diff: ScenarioDiff) -> CsvFile:
         diff.artifact_hash_policy,
         diff.engine.package_version,
         diff.engine.build_id or "",
+        diff.environment.python_version,
+        diff.environment.platform,
+        diff.environment.locale or "",
+        joined_cell(diff.environment.dependencies),
     )
     return CsvFile("comparison_summary.csv", encode_csv(columns, (row,)))
 

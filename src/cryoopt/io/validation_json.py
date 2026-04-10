@@ -1,17 +1,66 @@
-"""Deterministic validation-report serialization."""
+"""Read and write validation reports with size and integrity checks."""
 
 import json
 import os
 import tempfile
+from collections.abc import Iterable
 from contextlib import suppress
+from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.validation import ValidationReport
+from cryoopt.io.validation_integrity import validation_checksum
+from cryoopt.json_types import JsonValue
+from cryoopt.validation_limits import (
+    MAX_FREE_TEXT_LENGTH,
+    MAX_PROJECT_DEPTH,
+    MAX_RUN_BYTES,
+)
+
+MAX_VALIDATION_REPORT_BYTES = MAX_RUN_BYTES
+
+
+class ValidationJsonError(ValueError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+def read_validation_bytes(path: str | Path) -> bytes:
+    with Path(path).open("rb") as stream:
+        data = stream.read(MAX_VALIDATION_REPORT_BYTES + 1)
+    if len(data) > MAX_VALIDATION_REPORT_BYTES:
+        raise ValidationJsonError(
+            "VALIDATION_FILE_TOO_LARGE", "validation report exceeds the size limit"
+        )
+    return data
+
+
+def load_validation_report(data: bytes) -> ValidationReport:
+    _load_document(data)
+    try:
+        report = ValidationReport.model_validate_json(data, strict=True)
+    except (RecursionError, ValueError) as exc:
+        raise ValidationJsonError(
+            "VALIDATION_SCHEMA_INVALID",
+            "validation report does not match the strict schema",
+        ) from exc
+    if validation_checksum(report) != report.checksum:
+        raise ValidationJsonError(
+            "VALIDATION_ARTIFACT_HASH_MISMATCH",
+            "validation report hash does not match its persisted content",
+        )
+    return report
 
 
 def validation_report_json(
     report: ValidationReport, *, indent: int | None = 2
 ) -> bytes:
+    if validation_checksum(report) != report.checksum:
+        raise ValidationJsonError(
+            "VALIDATION_ARTIFACT_HASH_MISMATCH",
+            "validation report hash does not match its persisted content",
+        )
     payload = report.model_dump(mode="json", exclude_none=True)
     return (
         json.dumps(
@@ -42,3 +91,83 @@ def write_validation_report(path: str | Path, report: ValidationReport) -> None:
         with suppress(FileNotFoundError):
             os.unlink(temporary_name)
         raise
+
+
+def _load_document(data: bytes) -> dict[str, JsonValue]:
+    if len(data) > MAX_VALIDATION_REPORT_BYTES:
+        raise ValidationJsonError(
+            "VALIDATION_FILE_TOO_LARGE", "validation report exceeds the size limit"
+        )
+    try:
+        value = json.loads(
+            data.decode("utf-8"),
+            parse_constant=_reject_nonfinite,
+            object_pairs_hook=_unique_object,
+        )
+    except (
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        RecursionError,
+        ValueError,
+    ) as exc:
+        raise ValidationJsonError(
+            "VALIDATION_JSON_INVALID",
+            "validation report is not strict UTF-8 JSON",
+        ) from exc
+    if not isinstance(value, dict):
+        raise ValidationJsonError(
+            "VALIDATION_JSON_INVALID", "validation report root must be an object"
+        )
+    _check_limits(value)
+    return value
+
+
+def _reject_nonfinite(token: str) -> None:
+    del token
+    raise ValueError("non-finite JSON numbers are prohibited")
+
+
+def _unique_object(pairs: Iterable[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
+    result: dict[str, JsonValue] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key {key!r}")
+        result[key] = value
+    return result
+
+
+def _check_limits(value: JsonValue, depth: int = 0) -> None:
+    if depth > MAX_PROJECT_DEPTH:
+        raise ValidationJsonError(
+            "VALIDATION_JSON_INVALID", "validation report nesting exceeds the limit"
+        )
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if len(key) > MAX_FREE_TEXT_LENGTH:
+                _text_limit()
+            _check_limits(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _check_limits(item, depth + 1)
+    elif isinstance(value, float) and not isfinite(value):
+        raise ValidationJsonError(
+            "VALIDATION_JSON_INVALID", "validation report numbers must be finite"
+        )
+    elif isinstance(value, str) and len(value) > MAX_FREE_TEXT_LENGTH:
+        _text_limit()
+
+
+def _text_limit() -> None:
+    raise ValidationJsonError(
+        "VALIDATION_JSON_INVALID", "validation report text exceeds the limit"
+    )
+
+
+__all__ = [
+    "MAX_VALIDATION_REPORT_BYTES",
+    "ValidationJsonError",
+    "load_validation_report",
+    "read_validation_bytes",
+    "validation_report_json",
+    "write_validation_report",
+]
