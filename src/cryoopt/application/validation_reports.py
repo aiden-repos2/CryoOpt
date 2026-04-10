@@ -1,7 +1,6 @@
 """Validation-report identity, environment, and integrity construction."""
 
 import hashlib
-import json
 import platform
 import sys
 import uuid
@@ -14,6 +13,7 @@ from cryoopt.contracts.validation import (
     ValidationReport,
     ValidationStatus,
 )
+from cryoopt.io.validation_integrity import seal_validation_report
 from cryoopt.version import FINGERPRINT_POLICY, __version__
 
 _EMPTY_HASH = "sha256:" + "0" * 64
@@ -49,13 +49,7 @@ def build_validation_report(
         environment=_environment(),
         artifact_hash=_EMPTY_HASH,
     )
-    payload = report.model_dump(
-        mode="json", exclude={"artifact_hash"}, exclude_none=True
-    )
-    encoded = json.dumps(
-        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode()
-    return report.model_copy(update={"artifact_hash": hash_bytes(encoded)})
+    return seal_validation_report(report)
 
 
 def hash_bytes(data: bytes) -> str:

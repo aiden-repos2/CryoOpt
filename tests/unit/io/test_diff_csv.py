@@ -59,12 +59,18 @@ def test_summary_and_diagnostics_preserve_document_identity() -> None:
     diagnostic = _rows(files["comparison_diagnostics.csv"])[0]
 
     assert summary["comparison_id"] == diff.diff_id
+    assert summary["comparison_schema_version"] == str(diff.comparison_schema_version)
     assert summary["created_at_utc"] == diff.created_at_utc.isoformat()
     assert summary["project_fingerprint"] == diff.project_fingerprint
     assert summary["comparison_status"] == diff.status.value
     assert summary["comparison_fingerprint"] == diff.diff_fingerprint
     assert summary["artifact_hash"] == diff.checksum
     assert summary["package_version"] == diff.engine.package_version
+    assert summary["build_id"] == (diff.engine.build_id or "")
+    assert summary["python_version"] == diff.environment.python_version
+    assert summary["platform"] == diff.environment.platform
+    assert summary["locale"] == (diff.environment.locale or "")
+    assert summary["dependencies"] == ";".join(diff.environment.dependencies)
     assert diagnostic["diagnostic_index"] == "1"
     assert diagnostic["code"] == diff.diagnostics[0].code
     assert diagnostic["object_id"] == "candidate"
