@@ -1,7 +1,10 @@
 """Strict bounded JSON project input boundary."""
 
 import json
+import os
+import tempfile
 from collections.abc import Iterable
+from contextlib import suppress
 from math import isfinite
 from pathlib import Path
 
@@ -51,9 +54,50 @@ def load_project_json(data: bytes) -> dict[str, JsonValue]:
 def canonical_project_json(project: SystemProject) -> bytes:
     text = project.model_dump_json(indent=2, exclude_none=True)
     parsed = json.loads(text)
-    return (
+    data = (
         json.dumps(parsed, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
     ).encode()
+    if len(data) > MAX_PROJECT_BYTES:
+        raise ProjectJsonError(f"project exceeds {MAX_PROJECT_BYTES} bytes")
+    return data
+
+
+def load_system_project(data: bytes) -> SystemProject:
+    """Load one strict project contract after all JSON boundary checks."""
+    document = load_project_json(data)
+    if type(document.get("schema_version")) is not int or (
+        document["schema_version"] != 1
+    ):
+        raise ProjectJsonError("project schema version 1 must be explicit")
+    try:
+        return SystemProject.model_validate_json(data, strict=True)
+    except (RecursionError, ValueError) as exc:
+        raise ProjectJsonError(
+            "project does not match the strict project schema"
+        ) from exc
+
+
+def read_system_project(path: str | Path) -> SystemProject:
+    return load_system_project(read_project_bytes(path))
+
+
+def write_system_project(path: str | Path, project: SystemProject) -> None:
+    destination = Path(path)
+    data = canonical_project_json(project)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.", dir=destination.parent
+    )
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_name, destination)
+    except BaseException:
+        with suppress(FileNotFoundError):
+            os.unlink(temporary_name)
+        raise
 
 
 def _reject_nonfinite(token: str) -> None:
@@ -84,3 +128,14 @@ def _check_depth(value: JsonValue, depth: int = 0) -> None:
         raise ProjectJsonError("non-finite JSON numbers are prohibited")
     elif isinstance(value, str) and len(value) > MAX_FREE_TEXT_LENGTH:
         raise ProjectJsonError("project text exceeds the character limit")
+
+
+__all__ = [
+    "ProjectJsonError",
+    "canonical_project_json",
+    "load_project_json",
+    "load_system_project",
+    "read_project_bytes",
+    "read_system_project",
+    "write_system_project",
+]

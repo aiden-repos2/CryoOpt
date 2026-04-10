@@ -1,38 +1,16 @@
 """Bounded catalog JSON parsing and canonical payload hashing."""
 
 import json
-from collections.abc import Iterable, Mapping
-from math import isfinite
+from collections.abc import Mapping
 from pathlib import Path
-from types import MappingProxyType
 
-from cryoopt.io.fingerprint_encoding import canonical_json_fingerprint
+from cryoopt.contracts.catalog_file import CatalogFile
+from cryoopt.io.catalog_json_parsing import CatalogJsonError, parse_catalog_json
+from cryoopt.fingerprint_encoding import canonical_json_fingerprint
 from cryoopt.json_types import JsonValue
-from cryoopt.validation_limits import (
-    MAX_FREE_TEXT_LENGTH,
-    MAX_PROJECT_BYTES,
-    MAX_PROJECT_DEPTH,
-)
 from cryoopt.version import CATALOG_HASH_POLICY
 
-MAX_CATALOG_BYTES = MAX_PROJECT_BYTES
-
-type CatalogJsonContextValue = str | tuple[str, ...]
-
-
-class CatalogJsonError(ValueError):
-    """Stable catalog input failure suitable for application conversion."""
-
-    def __init__(
-        self,
-        code: str,
-        message: str,
-        *,
-        context: Mapping[str, CatalogJsonContextValue] | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.code = code
-        self.context = MappingProxyType(dict(context or {}))
+MAX_CATALOG_BYTES = 50 * 1024 * 1024
 
 
 def read_catalog_bytes(path: str | Path) -> bytes:
@@ -49,31 +27,7 @@ def read_catalog_bytes(path: str | Path) -> bytes:
 
 def load_catalog_json(data: bytes) -> dict[str, JsonValue]:
     """Parse one bounded strict JSON object without interpreting its schema."""
-    if len(data) > MAX_CATALOG_BYTES:
-        raise CatalogJsonError(
-            "CATALOG_FILE_TOO_LARGE",
-            f"catalog exceeds {MAX_CATALOG_BYTES} bytes",
-        )
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError as exc:
-        raise CatalogJsonError(
-            "CATALOG_JSON_INVALID", "catalog is not valid UTF-8"
-        ) from exc
-    try:
-        value = json.loads(
-            text,
-            parse_constant=_reject_nonfinite,
-            object_pairs_hook=_unique_object,
-        )
-    except (json.JSONDecodeError, RecursionError, ValueError) as exc:
-        raise CatalogJsonError("CATALOG_JSON_INVALID", str(exc)) from exc
-    if not isinstance(value, dict):
-        raise CatalogJsonError(
-            "CATALOG_JSON_INVALID", "catalog root must be a JSON object"
-        )
-    _check_limits(value)
-    return value
+    return parse_catalog_json(data, max_bytes=MAX_CATALOG_BYTES)
 
 
 def catalog_content_hash(document: Mapping[str, JsonValue]) -> str:
@@ -87,58 +41,84 @@ def catalog_content_hash(document: Mapping[str, JsonValue]) -> str:
     payload["manifest"] = {
         key: value for key, value in manifest.items() if key != "content_hash"
     }
+    records = payload.get("records")
+    if isinstance(records, list):
+        payload["records"] = _canonical_records(records)
     try:
         return canonical_json_fingerprint(payload)
     except (TypeError, ValueError) as exc:
         raise CatalogJsonError("CATALOG_JSON_INVALID", str(exc)) from exc
 
 
-def _reject_nonfinite(token: str) -> None:
-    raise ValueError(f"non-finite JSON number {token!r} is prohibited")
-
-
-def _unique_object(pairs: Iterable[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
-    result: dict[str, JsonValue] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate JSON object key {key!r}")
-        result[key] = value
-    return result
-
-
-def _check_limits(value: JsonValue, depth: int = 0) -> None:
-    if depth > MAX_PROJECT_DEPTH:
+def load_catalog_file(data: bytes) -> CatalogFile:
+    """Load one strict typed catalog and verify its canonical content hash."""
+    document = load_catalog_json(data)
+    try:
+        catalog = CatalogFile.model_validate_json(data, strict=True)
+    except (RecursionError, ValueError) as exc:
         raise CatalogJsonError(
-            "CATALOG_JSON_INVALID",
-            f"catalog nesting exceeds {MAX_PROJECT_DEPTH}",
-        )
-    if isinstance(value, dict):
-        for key, item in value.items():
-            if len(key) > MAX_FREE_TEXT_LENGTH:
-                _raise_text_limit()
-            _check_limits(item, depth + 1)
-    elif isinstance(value, list):
-        for item in value:
-            _check_limits(item, depth + 1)
-    elif isinstance(value, float) and not isfinite(value):
+            "CATALOG_SCHEMA_INVALID",
+            "catalog does not match the strict catalog schema",
+        ) from exc
+    _verify_catalog_hash(catalog, document)
+    return catalog
+
+
+def read_catalog_file(path: str | Path) -> CatalogFile:
+    return load_catalog_file(read_catalog_bytes(path))
+
+
+def canonical_catalog_json(catalog: CatalogFile) -> bytes:
+    payload = catalog.model_dump(mode="json", exclude_none=True)
+    if not isinstance(payload, dict):
+        raise TypeError("catalog payload must be a JSON object")
+    _verify_catalog_hash(catalog, payload)
+    return (
+        json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    ).encode()
+
+
+def _verify_catalog_hash(
+    catalog: CatalogFile, document: Mapping[str, JsonValue]
+) -> None:
+    actual = catalog_content_hash(document)
+    expected = catalog.manifest.content_hash
+    if actual != expected:
         raise CatalogJsonError(
-            "CATALOG_JSON_INVALID", "non-finite JSON numbers are prohibited"
+            "CATALOG_HASH_MISMATCH",
+            "catalog content hash does not match its canonical payload",
+            context={"expected_hash": expected, "actual_hash": actual},
         )
-    elif isinstance(value, str) and len(value) > MAX_FREE_TEXT_LENGTH:
-        _raise_text_limit()
 
 
-def _raise_text_limit() -> None:
-    raise CatalogJsonError(
-        "CATALOG_JSON_INVALID", "catalog text exceeds the character limit"
-    )
+def _canonical_records(records: list[JsonValue]) -> list[JsonValue]:
+    keys: list[tuple[str, str, str]] = []
+    for entry in records:
+        if not isinstance(entry, dict):
+            return records
+        record = entry.get("record")
+        if not isinstance(record, dict):
+            return records
+        values = (
+            entry.get("record_type"),
+            record.get("record_id"),
+            record.get("record_version"),
+        )
+        if not all(isinstance(item, str) for item in values):
+            return records
+        keys.append((str(values[0]), str(values[1]), str(values[2])))
+    paired = zip(keys, records, strict=True)
+    return [item for _, item in sorted(paired, key=lambda pair: pair[0])]
 
 
 __all__ = [
     "CATALOG_HASH_POLICY",
     "MAX_CATALOG_BYTES",
     "CatalogJsonError",
+    "canonical_catalog_json",
     "catalog_content_hash",
+    "load_catalog_file",
     "load_catalog_json",
     "read_catalog_bytes",
+    "read_catalog_file",
 ]
