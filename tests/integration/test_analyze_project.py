@@ -82,6 +82,58 @@ def test_multi_scenario_project_requires_an_explicit_selection(
     assert run.input.scenario_id == "alternate"
 
 
+def test_explicit_analysis_isolates_unrelated_catalog_failure(
+    reference_bytes: bytes,
+) -> None:
+    document = cast(dict[str, Any], json.loads(reference_bytes))
+    scenarios = cast(list[dict[str, Any]], document["scenarios"])
+    candidate = deepcopy(scenarios[0])
+    candidate["scenario_id"] = "catalog-candidate"
+    candidate["name"] = "Catalog candidate"
+    system = cast(dict[str, Any], candidate["system"])
+    nodes = cast(list[dict[str, Any]], system["nodes"])
+    capacity = cast(dict[str, Any], nodes[1]["capacity"])
+    capacity["record"] = {
+        "source_kind": "catalog",
+        "catalog_id": "missing-capacity",
+        "record_id": "capacity-a",
+        "record_version": "1.0.0",
+    }
+    scenarios.append(candidate)
+    document["catalog_manifests"] = [
+        {
+            "catalog_id": "missing-capacity",
+            "catalog_version": "1.0.0",
+            "content_hash": "sha256:" + "a" * 64,
+            "source_kind": "user_snapshot",
+            "resource_path": "missing-catalog.json",
+            "expected_evidence_status": "unreviewed",
+            "expected_licensing_status": "user_supplied",
+        }
+    ]
+    data = json.dumps(document).encode()
+
+    baseline = analyze_project_bytes(
+        data,
+        scenario_id="baseline",
+        context=_context(),
+    )
+    candidate_outcome = analyze_project_bytes(
+        data,
+        scenario_id="catalog-candidate",
+        context=_context(),
+    )
+    unselected = analyze_project_bytes(data, context=_context())
+
+    assert isinstance(baseline, AnalysisRun)
+    assert baseline.input.scenario_id == "baseline"
+    assert isinstance(candidate_outcome, ValidationReport)
+    assert candidate_outcome.status is ValidationStatus.RESOURCE_ERROR
+    assert candidate_outcome.diagnostics[0].code == "CATALOG_RESOLUTION_UNAVAILABLE"
+    assert isinstance(unselected, ValidationReport)
+    assert unselected.status is ValidationStatus.RESOURCE_ERROR
+
+
 def test_cable_trade_metrics_persist_at_assembly_scope(
     reference_bytes: bytes,
 ) -> None:

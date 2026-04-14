@@ -96,14 +96,18 @@ def test_diff_basis_canonicalizes_mapping_like_fields() -> None:
     assert diff_basis.catalog_manifests[0].catalog_id == "cables"
 
 
-def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter() -> None:
+def test_analysis_run_adapter_matches_the_explicit_in_memory_adapter(
+    reference_bytes: bytes,
+) -> None:
     source = scenario("scenario-a")
     project = _source_project()
+    calculation = SystemProject.model_validate_json(reference_bytes).scenarios[0]
     run_input = RunInput.model_construct(
         project_id="project-1",
         scenario_id="scenario-a",
         source_artifact_hash=f"sha256:{'1' * 64}",
         source_project_snapshot=project,
+        calculation_scenario_snapshot=calculation,
         project_fingerprint=f"sha256:{'2' * 64}",
         project_fingerprint_policy="sha256-f64-project-v1",
         input_fingerprint=f"sha256:{'2' * 64}",

@@ -19,7 +19,7 @@ from cryoopt.contracts.identifiers import (
     Version,
 )
 from cryoopt.contracts.immutable_mapping import FrozenMapping
-from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.project import Scenario, SystemProject
 from cryoopt.contracts.provenance import EvidenceReference, EvidenceStatus
 from cryoopt.contracts.status import (
     ApplicabilityStatus,
@@ -39,6 +39,7 @@ class RunInput(FrozenContract):
     scenario_id: Identifier
     source_artifact_hash: Sha256Digest = Field(title="Source checksum")
     source_project_snapshot: SystemProject
+    calculation_scenario_snapshot: Scenario
     project_fingerprint: Sha256Digest
     project_fingerprint_policy: str = Field(min_length=1, max_length=100)
     input_fingerprint: Sha256Digest

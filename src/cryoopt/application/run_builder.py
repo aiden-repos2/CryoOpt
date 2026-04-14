@@ -46,6 +46,11 @@ def build_analysis_run(
         for item in prepared.source_project.scenarios
         if item.scenario_id == scenario_id
     )
+    calculation_scenario = next(
+        item
+        for item in prepared.calculation_project.scenarios
+        if item.scenario_id == scenario_id
+    )
     normalized = normalize_scenario_snapshot(
         prepared.source_project,
         prepared.calculation_project,
@@ -74,6 +79,7 @@ def build_analysis_run(
             scenario_id=scenario_id,
             source_artifact_hash=prepared.source_checksum,
             source_project_snapshot=prepared.source_project,
+            calculation_scenario_snapshot=calculation_scenario,
             project_fingerprint=prepared.project_fingerprint,
             project_fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
             input_fingerprint=scientific_payload_fingerprint(normalized_snapshot),

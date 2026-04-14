@@ -1,5 +1,6 @@
-"""Convert a pure scenario scenario diff into a sealed file."""
+"""Build a saved scenario diff from the calculated outcomes."""
 
+from collections.abc import Mapping
 from typing import Literal, cast
 
 from cryoopt.analysis.diff_adapters import comparable_from_analysis_run
@@ -8,12 +9,14 @@ from cryoopt.analysis.diff_models import (
     DiffCell,
     MetricDiff,
     ScenarioDeltas,
+    UnavailableScenario,
 )
 from cryoopt.analysis.diff_models import (
     MetricScope as AnalysisMetricScope,
 )
 from cryoopt.application.diff_context import DiffContext
 from cryoopt.application.project_preparation import PreparedProject
+from cryoopt.application.project_source import ParsedProject
 from cryoopt.contracts.diff import (
     CableMetricId,
     CableStatusReference,
@@ -22,14 +25,17 @@ from cryoopt.contracts.diff import (
     DiffMetricRow,
     DiffStatus,
     MetricScope,
+    ReportOutcomeReference,
     RunOutcomeReference,
     ScenarioDiff,
     SourceValueStatus,
     StageMetricId,
 )
 from cryoopt.contracts.run import AnalysisRun, EngineIdentity
+from cryoopt.contracts.validation import ValidationReport, ValidationStatus
 from cryoopt.io.diff_integrity import seal_scenario_diff
 from cryoopt.io.run_integrity import identities_match
+from cryoopt.io.validation_integrity import validation_checksum
 from cryoopt.version import (
     DIFF_FINGERPRINT_POLICY,
     DOCUMENT_HASH_POLICY,
@@ -42,12 +48,28 @@ type _Unit = Literal["W", "1", "kg", "s", "dB"]
 
 
 def build_scenario_diff(
-    prepared: PreparedProject,
+    prepared: PreparedProject | ParsedProject,
     runs: tuple[AnalysisRun, ...],
     diff: ScenarioDeltas,
     context: DiffContext,
+    *,
+    reports: Mapping[str, ValidationReport] | None = None,
 ) -> ScenarioDiff:
-    ordered_runs = _validated_runs(prepared, runs, diff)
+    ordered_runs, ordered_reports = _validated_outcomes(
+        prepared,
+        runs,
+        reports or {},
+        diff,
+    )
+    outcome_references = tuple(
+        _run_reference(run)
+        if (run := ordered_runs.get(outcome.scenario_id)) is not None
+        else _report_reference(
+            outcome.scenario_id,
+            ordered_reports[outcome.scenario_id],
+        )
+        for outcome in diff.outcomes
+    )
     draft = ScenarioDiff(
         comparison_id=context.diff_id,
         created_at_utc=context.created_at_utc,
@@ -56,7 +78,7 @@ def build_scenario_diff(
         source_artifact_hash=prepared.source_checksum,
         project_fingerprint=prepared.project_fingerprint,
         project_fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
-        scenario_outcomes=tuple(_run_reference(run) for run in ordered_runs),
+        scenario_outcomes=outcome_references,
         baseline_scenario_id=diff.baseline_scenario_id,
         metrics=tuple(_metric_row(row) for row in diff.metrics),
         comparison_status=DiffStatus(diff.status.value),
@@ -70,33 +92,59 @@ def build_scenario_diff(
     return seal_scenario_diff(draft)
 
 
-def _validated_runs(
-    prepared: PreparedProject,
+def _validated_outcomes(
+    prepared: PreparedProject | ParsedProject,
     runs: tuple[AnalysisRun, ...],
+    reports: Mapping[str, ValidationReport],
     diff: ScenarioDeltas,
-) -> tuple[AnalysisRun, ...]:
-    if not runs:
-        raise ValueError("scenario diff requires analysis runs")
+) -> tuple[dict[str, AnalysisRun], dict[str, ValidationReport]]:
+    if not runs and not reports:
+        raise ValueError("scenario diff requires analysis runs or validation reports")
     ordered = tuple(sorted(runs, key=lambda item: item.input.scenario_id))
-    scenario_ids = tuple(item.input.scenario_id for item in ordered)
-    if len(set(scenario_ids)) != len(scenario_ids):
+    run_ids = tuple(item.input.scenario_id for item in ordered)
+    if len(set(run_ids)) != len(run_ids):
         raise ValueError("scenario analysis runs must be unique by scenario")
     persisted_ids = tuple(item.run_id for item in ordered)
     if len(set(persisted_ids)) != len(persisted_ids):
         raise ValueError("scenario analysis run IDs must be unique")
+    report_ids = tuple(reports)
+    if len(set(report_ids)) != len(report_ids) or set(run_ids) & set(report_ids):
+        raise ValueError("scenario outcomes must be unique")
+    persisted_report_ids = tuple(report.report_id for report in reports.values())
+    if len(set(persisted_report_ids)) != len(persisted_report_ids):
+        raise ValueError("scenario validation report IDs must be unique")
+    scenario_ids = tuple(sorted((*run_ids, *report_ids)))
     outcome_ids = tuple(item.scenario_id for item in diff.outcomes)
     if outcome_ids != scenario_ids:
-        raise ValueError("scenario outcomes must exactly match analysis runs")
-    for run, outcome in zip(ordered, diff.outcomes, strict=True):
+        raise ValueError("scenario outcomes must exactly match persisted outcomes")
+    runs_by_scenario = {item.input.scenario_id: item for item in ordered}
+    reports_by_scenario = dict(reports)
+    for outcome in diff.outcomes:
+        run = runs_by_scenario.get(outcome.scenario_id)
+        if run is None:
+            _validate_report_identity(
+                prepared,
+                reports_by_scenario[outcome.scenario_id],
+            )
+            if not isinstance(outcome, UnavailableScenario):
+                raise ValueError("validation report requires an unavailable outcome")
+            if outcome.source_report_fingerprint != (
+                reports_by_scenario[outcome.scenario_id].checksum
+            ):
+                raise ValueError("scenario outcome does not match its report")
+            continue
         _validate_run_identity(prepared, run)
         if not isinstance(outcome, ComparableScenario):
             raise ValueError("saved scenario diffs require run outcomes")
         if comparable_from_analysis_run(run) != outcome:
             raise ValueError("scenario outcome does not match its analysis run")
-    return ordered
+    return runs_by_scenario, reports_by_scenario
 
 
-def _validate_run_identity(prepared: PreparedProject, run: AnalysisRun) -> None:
+def _validate_run_identity(
+    prepared: PreparedProject | ParsedProject,
+    run: AnalysisRun,
+) -> None:
     values_match = (
         run.input.project_id == prepared.source_project.project_id
         and run.input.source_checksum == prepared.source_checksum
@@ -107,6 +155,20 @@ def _validate_run_identity(prepared: PreparedProject, run: AnalysisRun) -> None:
         raise ValueError("scenario run does not match the prepared project")
     if not identities_match(run):
         raise ValueError("scenario run has invalid persisted identities")
+
+
+def _validate_report_identity(
+    prepared: PreparedProject | ParsedProject,
+    report: ValidationReport,
+) -> None:
+    if report.status is ValidationStatus.VALID:
+        raise ValueError("scenario report outcomes must be non-valid")
+    if validation_checksum(report) != report.checksum:
+        raise ValueError("scenario report has an invalid file checksum")
+    if report.source_checksum != prepared.source_checksum:
+        raise ValueError("scenario report does not match the prepared project")
+    if report.project_id not in (None, prepared.source_project.project_id):
+        raise ValueError("scenario report does not match the prepared project")
 
 
 def _run_reference(run: AnalysisRun) -> RunOutcomeReference:
@@ -127,6 +189,18 @@ def _run_reference(run: AnalysisRun) -> RunOutcomeReference:
         status=run.status,
         stage_ids=tuple(sorted(item.stage_id for item in run.stage_balances)),
         cable_statuses=cables,
+    )
+
+
+def _report_reference(
+    scenario_id: str,
+    report: ValidationReport,
+) -> ReportOutcomeReference:
+    return ReportOutcomeReference(
+        scenario_id=scenario_id,
+        report_id=report.report_id,
+        artifact_hash=report.checksum,
+        status=report.status,
     )
 
 

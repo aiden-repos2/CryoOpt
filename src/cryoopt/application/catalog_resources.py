@@ -25,11 +25,14 @@ def load_project_catalogs(
     project: SystemProject,
     *,
     bundled_registry: CatalogRegistry | None = None,
+    catalog_ids: frozenset[str] | None = None,
 ) -> CatalogRegistry:
-    """Load every declared local resource and verify every manifest pin."""
+    """Load selected declared resources and verify their exact manifest pins."""
     project_directory = _project_directory(project_path)
     registry = bundled_registry or CatalogRegistry()
     for index, manifest in enumerate(project.catalog_manifests):
+        if catalog_ids is not None and manifest.catalog_id not in catalog_ids:
+            continue
         manifest_path = f"/catalog_manifests/{index}"
         if manifest.source_kind is SourceKind.BUNDLED:
             if bundled_registry is None:

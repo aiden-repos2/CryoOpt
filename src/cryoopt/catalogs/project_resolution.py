@@ -13,6 +13,7 @@ from cryoopt.contracts.capacity import InlineCapacityRecord
 from cryoopt.contracts.catalog import CatalogManifestReference, RecordReference
 from cryoopt.contracts.material_records import InlineMaterialRecord
 from cryoopt.contracts.project import Scenario, SystemProject
+from cryoopt.contracts.record_references import record_references
 from cryoopt.contracts.system import SystemDefinition
 from cryoopt.contracts.thermal_nodes import ThermalNode
 from cryoopt.contracts.thermal_paths import (
@@ -63,9 +64,7 @@ def resolve_project_catalogs(
 
     resolver = _ProjectResolver(registry, manifests)
     try:
-        scenarios = tuple(
-            resolver.scenario(item) for item in project.scenarios
-        )
+        scenarios = tuple(resolver.scenario(item) for item in project.scenarios)
     except CatalogResolutionError:
         raise
     except ValueError as exc:
@@ -79,6 +78,48 @@ def resolve_project_catalogs(
     return ResolvedProjectCatalogs(
         source_project=project,
         calculation_project=calculation,
+        trace=tuple(sorted(resolver.trace)),
+    )
+
+
+def resolve_project_scenario(
+    project: SystemProject,
+    scenario_id: str,
+    registry: CatalogRegistry,
+) -> ResolvedProjectCatalogs:
+    """Resolve only the selected scenario and its applicable manifest pins."""
+    scenario = next(
+        (item for item in project.scenarios if item.scenario_id == scenario_id),
+        None,
+    )
+    if scenario is None:
+        raise ValueError(f"unknown scenario_id: {scenario_id}")
+    referenced_ids = {
+        reference.catalog_id for reference in record_references(scenario.system)
+    }
+    manifests = {item.catalog_id: item for item in project.catalog_manifests}
+    for index, manifest in enumerate(project.catalog_manifests):
+        if manifest.catalog_id not in referenced_ids:
+            continue
+        try:
+            registry.verify_manifest(manifest)
+        except CatalogResolutionError as exc:
+            raise _with_path(exc, f"/catalog_manifests/{index}") from exc
+
+    resolver = _ProjectResolver(registry, manifests)
+    try:
+        resolved_scenario = resolver.scenario(scenario)
+    except CatalogResolutionError:
+        raise
+    except ValueError as exc:
+        raise CatalogResolutionError(
+            "CAT_RESOLVED_PROJECT_INVALID",
+            "resolved catalog data is incompatible with the project",
+            context={"error_type": type(exc).__name__, "detail": str(exc)},
+        ) from exc
+    return ResolvedProjectCatalogs(
+        source_project=project,
+        calculation_project=_calculation_project(project, (resolved_scenario,)),
         trace=tuple(sorted(resolver.trace)),
     )
 
@@ -125,17 +166,13 @@ class _ProjectResolver:
             path.material, RecordReference
         ):
             source_path = f"{prefix}/thermal_paths/{path.path_id}/material"
-            material = self.record(
-                path.material, InlineMaterialRecord, source_path
-            )
+            material = self.record(path.material, InlineMaterialRecord, source_path)
             return path.model_copy(update={"material": material})
         if isinstance(path, RadiationEnclosure) and isinstance(
             path.evidence, RecordReference
         ):
             source_path = f"{prefix}/thermal_paths/{path.path_id}/evidence"
-            evidence = self.record(
-                path.evidence, InlineRadiationRecord, source_path
-            )
+            evidence = self.record(path.evidence, InlineRadiationRecord, source_path)
             return path.model_copy(update={"evidence": evidence})
         return path
 
@@ -143,9 +180,7 @@ class _ProjectResolver:
         source_path = f"{prefix}/cable_assemblies/{cable.cable_id}/construction"
         construction = cable.construction
         if isinstance(construction, RecordReference):
-            construction = self.record(
-                construction, InlineCableRecord, source_path
-            )
+            construction = self.record(construction, InlineCableRecord, source_path)
         constituents = tuple(
             self.constituent(item, source_path) for item in construction.constituents
         )

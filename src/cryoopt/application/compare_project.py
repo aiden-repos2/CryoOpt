@@ -3,8 +3,14 @@
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from cryoopt.analysis import comparable_from_analysis_run, compare_named_scenarios
+from cryoopt.analysis import (
+    UnavailableScenario,
+    comparable_from_analysis_run,
+    compare_named_scenarios,
+)
+from cryoopt.analysis.diff_models import ScenarioOutcome
 from cryoopt.application.analyze_project import analyze_prepared_project
+from cryoopt.application.diff_basis import project_diff_basis
 from cryoopt.application.diff_builder import build_scenario_diff
 from cryoopt.application.diff_context import (
     DiffContext,
@@ -12,12 +18,17 @@ from cryoopt.application.diff_context import (
 )
 from cryoopt.application.project_preparation import (
     PreparedProject,
-    prepare_project_bytes,
-    prepare_project_file,
 )
-from cryoopt.application.run_context import RunContext
+from cryoopt.application.project_source import (
+    ParsedProject,
+    parse_project_bytes,
+    parse_project_file,
+)
+from cryoopt.application.run_context import RunContext, default_run_context
+from cryoopt.application.scenario_preparation import prepare_project_scenario
 from cryoopt.catalogs.registry import CatalogRegistry
 from cryoopt.contracts.diff import ScenarioDiff
+from cryoopt.contracts.run import AnalysisRun
 from cryoopt.contracts.validation import ValidationReport
 
 
@@ -41,13 +52,14 @@ def compare_project_file(
     context: DiffContext | None = None,
     run_contexts: Mapping[str, RunContext] | None = None,
 ) -> ProjectDiffOutcome:
-    prepared = prepare_project_file(path, catalog_registry=catalog_registry)
-    if isinstance(prepared, ValidationReport):
-        return prepared
-    return compare_prepared_project(
-        prepared,
+    parsed = parse_project_file(path)
+    if isinstance(parsed, ValidationReport):
+        return parsed
+    return _compare_parsed_project(
+        parsed,
         baseline_scenario_id=baseline_scenario_id,
         scenario_ids=scenario_ids,
+        catalog_registry=catalog_registry,
         context=context,
         run_contexts=run_contexts,
     )
@@ -63,17 +75,14 @@ def compare_project_bytes(
     context: DiffContext | None = None,
     run_contexts: Mapping[str, RunContext] | None = None,
 ) -> ProjectDiffOutcome:
-    prepared = prepare_project_bytes(
-        data,
-        source_name=source_name,
-        catalog_registry=catalog_registry,
-    )
-    if isinstance(prepared, ValidationReport):
-        return prepared
-    return compare_prepared_project(
-        prepared,
+    parsed = parse_project_bytes(data, source_name=source_name)
+    if isinstance(parsed, ValidationReport):
+        return parsed
+    return _compare_parsed_project(
+        parsed,
         baseline_scenario_id=baseline_scenario_id,
         scenario_ids=scenario_ids,
+        catalog_registry=catalog_registry,
         context=context,
         run_contexts=run_contexts,
     )
@@ -109,8 +118,64 @@ def compare_prepared_project(
     )
 
 
+def _compare_parsed_project(
+    parsed: ParsedProject,
+    *,
+    baseline_scenario_id: str,
+    scenario_ids: Sequence[str] | None,
+    catalog_registry: CatalogRegistry | None,
+    context: DiffContext | None,
+    run_contexts: Mapping[str, RunContext] | None,
+) -> ScenarioDiff:
+    selected = _selected_scenario_ids(parsed, baseline_scenario_id, scenario_ids)
+    supplied_contexts = _selected_run_contexts(selected, run_contexts)
+    actual_contexts = {
+        scenario_id: supplied_contexts.get(scenario_id) or default_run_context()
+        for scenario_id in selected
+    }
+    runs: list[AnalysisRun] = []
+    reports: dict[str, ValidationReport] = {}
+    outcomes: list[ScenarioOutcome] = []
+    for scenario_id in selected:
+        prepared = prepare_project_scenario(
+            parsed,
+            scenario_id,
+            catalog_registry=catalog_registry,
+        )
+        run_context = actual_contexts[scenario_id]
+        if isinstance(prepared, ValidationReport):
+            reports[scenario_id] = prepared
+            outcomes.append(
+                UnavailableScenario(
+                    scenario_id=scenario_id,
+                    basis=project_diff_basis(parsed, run_context),
+                    diagnostics=prepared.diagnostics,
+                    source_report_fingerprint=prepared.checksum,
+                )
+            )
+            continue
+        run = analyze_prepared_project(
+            prepared,
+            scenario_id=scenario_id,
+            context=run_context,
+        )
+        runs.append(run)
+        outcomes.append(comparable_from_analysis_run(run))
+    diff = compare_named_scenarios(
+        tuple(outcomes),
+        baseline_scenario_id=baseline_scenario_id,
+    )
+    return build_scenario_diff(
+        parsed,
+        tuple(runs),
+        diff,
+        context or default_diff_context(),
+        reports=reports,
+    )
+
+
 def _selected_scenario_ids(
-    prepared: PreparedProject,
+    prepared: PreparedProject | ParsedProject,
     baseline_scenario_id: str,
     supplied: Sequence[str] | None,
 ) -> tuple[str, ...]:

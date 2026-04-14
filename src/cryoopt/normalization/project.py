@@ -20,9 +20,8 @@ from cryoopt.domain.project import (
     NormalizedScenario,
 )
 from cryoopt.json_types import JsonValue
-from cryoopt.normalization.inputs import normalize_project_inputs
 from cryoopt.normalization.policy import field_policy
-from cryoopt.units import normalize_to_supported_si
+from cryoopt.units import UnitConversionError, normalize_to_supported_si
 
 _SEMANTIC_ID_FIELDS = (
     "scenario_id",
@@ -40,8 +39,13 @@ _SEMANTIC_ID_FIELDS = (
 
 
 def normalize_project(project: SystemProject) -> NormalizedProject:
-    normalize_project_inputs(project)
     content = _normalize_model(project)
+    return NormalizedProject(project_id=project.project_id, scientific_content=content)
+
+
+def normalize_authored_project(project: SystemProject) -> NormalizedProject:
+    """Identify parsed author intent even when one scenario has invalid units."""
+    content = _normalize_model(project, retain_invalid_units=True)
     return NormalizedProject(project_id=project.project_id, scientific_content=content)
 
 
@@ -107,8 +111,7 @@ def _applicable_manifests(
     source_project: SystemProject, source_scenario: Scenario
 ) -> tuple[CatalogManifestReference, ...]:
     referenced_ids = {
-        reference.catalog_id
-        for reference in record_references(source_scenario.system)
+        reference.catalog_id for reference in record_references(source_scenario.system)
     }
     manifests = {
         manifest.catalog_id: manifest for manifest in source_project.catalog_manifests
@@ -134,7 +137,11 @@ def _applicable_model_policy(
     return source_project.model_policy.model_copy(update={"model_versions": versions})
 
 
-def _normalize_model(model: FrozenContract) -> CanonicalObject:
+def _normalize_model(
+    model: FrozenContract,
+    *,
+    retain_invalid_units: bool = False,
+) -> CanonicalObject:
     pairs: list[tuple[str, CanonicalValue]] = []
     policy = field_policy(model)
     conductive_endpoints = (
@@ -147,28 +154,61 @@ def _normalize_model(model: FrozenContract) -> CanonicalObject:
             value = conductive_endpoints[0 if name == "node_a" else 1]
         else:
             value = getattr(model, name)
-        pairs.append((name, _normalize_value(value, name in policy.ordered)))
+        pairs.append(
+            (
+                name,
+                _normalize_value(
+                    value,
+                    name in policy.ordered,
+                    retain_invalid_units=retain_invalid_units,
+                ),
+            )
+        )
     return CanonicalObject(tuple(sorted(pairs)))
 
 
-def _normalize_value(value: object, preserve_order: bool = False) -> CanonicalValue:
+def _normalize_value(
+    value: object,
+    preserve_order: bool = False,
+    *,
+    retain_invalid_units: bool = False,
+) -> CanonicalValue:
     if isinstance(value, QuantityValue):
-        magnitude, unit = normalize_to_supported_si(float(value.value), value.unit)
+        try:
+            magnitude, unit = normalize_to_supported_si(float(value.value), value.unit)
+        except UnitConversionError:
+            if not retain_invalid_units:
+                raise
+            return (
+                ("unit_authored", value.unit),
+                ("unit_status", "invalid"),
+                ("value_authored", float(value.value)),
+            )
         return (("unit_canonical", unit), ("value_canonical", magnitude))
     if isinstance(value, FrozenContract):
-        return _normalize_model(value)
+        return _normalize_model(value, retain_invalid_units=retain_invalid_units)
     if isinstance(value, Enum):
         return str(value.value)
     if isinstance(value, Mapping):
         return CanonicalObject(
             tuple(
                 sorted(
-                    (str(key), _normalize_value(item)) for key, item in value.items()
+                    (
+                        str(key),
+                        _normalize_value(
+                            item,
+                            retain_invalid_units=retain_invalid_units,
+                        ),
+                    )
+                    for key, item in value.items()
                 )
             )
         )
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-        items = tuple(_normalize_value(item) for item in value)
+        items = tuple(
+            _normalize_value(item, retain_invalid_units=retain_invalid_units)
+            for item in value
+        )
         if not preserve_order:
             return _sort_semantic_items(items)
         return items
