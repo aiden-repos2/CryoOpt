@@ -5,6 +5,7 @@ from pathlib import Path
 from pydantic import BaseModel
 from tests.unit._typed_fixture import variant_document
 
+from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.application.validate_project import (
     validate_project_bytes,
     validate_project_file,
@@ -27,15 +28,15 @@ from cryoopt.contracts.material_records import InlineMaterialRecord
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.provenance import EvidenceStatus, ReviewDecision
 from cryoopt.contracts.record_references import record_references
+from cryoopt.contracts.run import AnalysisRun
 from cryoopt.contracts.thermal_paths import InlineRadiationRecord
 from cryoopt.contracts.validation import ValidationStatus
 from cryoopt.io.fingerprints import input_fingerprint
+from cryoopt.io.run_json import analysis_run_json, load_analysis_run
 from cryoopt.normalization.project import normalize_project
 
 
-def _from_json[ModelT: BaseModel](
-    model: type[ModelT], document: object
-) -> ModelT:
+def _from_json[ModelT: BaseModel](model: type[ModelT], document: object) -> ModelT:
     return model.model_validate_json(json.dumps(document), strict=True)
 
 
@@ -138,14 +139,12 @@ def test_validation_uses_calculation_view_but_retains_original_snapshot(
 ) -> None:
     data, registry = _catalog_case(reference_bytes)
     project = SystemProject.model_validate_json(data, strict=True)
-    calculation = resolve_project_catalogs(project, registry).calculation_project
-
     first = validate_project_bytes(data, catalog_registry=registry)
     second = validate_project_bytes(data, catalog_registry=registry)
 
     assert first.status is ValidationStatus.VALID
     assert first.input_fingerprint == second.input_fingerprint
-    assert first.input_fingerprint == input_fingerprint(normalize_project(calculation))
+    assert first.input_fingerprint == input_fingerprint(normalize_project(project))
     assert first.source_project_snapshot == project
     assert first.source_project_snapshot is not None
     assert len(tuple(record_references(first.source_project_snapshot))) == 4
@@ -161,6 +160,18 @@ def test_catalog_project_without_registry_remains_a_resource_error(
     assert report.status is ValidationStatus.RESOURCE_ERROR
     assert report.diagnostics[0].code == "CATALOG_RESOLUTION_UNAVAILABLE"
     assert report.source_project_snapshot is None
+
+
+def test_catalog_run_round_trip_verifies_nested_record_hashes(
+    reference_bytes: bytes,
+) -> None:
+    data, registry = _catalog_case(reference_bytes)
+
+    run = analyze_project_bytes(data, catalog_registry=registry)
+
+    assert isinstance(run, AnalysisRun)
+    assert len(run.catalog_snapshot) == 4
+    assert load_analysis_run(analysis_run_json(run, indent=None)) == run
 
 
 def test_catalog_resolution_error_becomes_typed_resource_diagnostic(

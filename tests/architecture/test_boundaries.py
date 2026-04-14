@@ -10,13 +10,10 @@ LAYER_RULES = {
     "domain": frozenset({"foundation", "domain"}),
     "catalogs": frozenset({"foundation", "contracts", "domain", "catalogs"}),
     "physics": frozenset({"foundation", "domain", "physics"}),
-    "analysis": frozenset(
-        {"foundation", "contracts", "domain", "physics", "analysis"}
-    ),
-    "io": frozenset({"foundation", "contracts", "domain", "io"}),
-    "normalization": frozenset(
-        {"foundation", "contracts", "domain", "normalization"}
-    ),
+    "analysis": frozenset({"foundation", "contracts", "domain", "physics", "analysis"}),
+    # File readers recompute normalized inputs to verify saved runs.
+    "io": frozenset({"foundation", "contracts", "domain", "io", "normalization"}),
+    "normalization": frozenset({"foundation", "contracts", "domain", "normalization"}),
     "application": frozenset(
         {
             "foundation",
@@ -39,6 +36,7 @@ FOUNDATION_FILES = {
     "immutable.py",
     "json_types.py",
     "constants.py",
+    "fingerprint_encoding.py",
     "units.py",
     "validation_limits.py",
     "version.py",
@@ -62,9 +60,7 @@ PROHIBITED_CATCH_ALL_FILES = {
 
 
 def test_deferred_packages_remain_absent() -> None:
-    present = {
-        package for package in DEFERRED_PACKAGES if (SOURCE / package).exists()
-    }
+    present = {package for package in DEFERRED_PACKAGES if (SOURCE / package).exists()}
     assert present == set()
 
 
@@ -99,9 +95,7 @@ def test_internal_imports_follow_layer_direction() -> None:
             dependency = _imported_layer(imported)
             if dependency is not None and dependency not in LAYER_RULES[owner]:
                 detail = f"{owner} imports {dependency} ({imported})"
-                violations.append(
-                    f"{path.relative_to(ROOT)}: {detail}"
-                )
+                violations.append(f"{path.relative_to(ROOT)}: {detail}")
     assert violations == []
 
 
@@ -115,8 +109,7 @@ def test_third_party_dependencies_stay_with_owners() -> None:
         if any(name == "pint" or name.startswith("pint.") for name in imports):
             assert path == SOURCE / "units.py"
         if any(
-            name == "matplotlib" or name.startswith("matplotlib.")
-            for name in imports
+            name == "matplotlib" or name.startswith("matplotlib.") for name in imports
         ):
             assert owner == "visualization", path
 

@@ -1,3 +1,5 @@
+import json
+from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +13,8 @@ from cryoopt.application.diff_context import DiffContext
 from cryoopt.application.run_context import RunContext
 from cryoopt.contracts.diff import (
     DiffStatus,
+    ReportOutcomeReference,
+    RunOutcomeReference,
     ScenarioDiff,
 )
 from cryoopt.contracts.run import RunEnvironment
@@ -106,3 +110,44 @@ def test_compare_project_returns_root_validation_failure() -> None:
 
     assert isinstance(outcome, ValidationReport)
     assert outcome.status is ValidationStatus.INVALID
+
+
+def test_candidate_resource_failure_preserves_baseline_metrics() -> None:
+    document = json.loads(PROJECT.read_bytes())
+    document["scenarios"] = [
+        deepcopy(document["scenarios"][0]),
+        deepcopy(document["scenarios"][1]),
+    ]
+    document["catalog_manifests"] = [
+        {
+            "catalog_id": "missing-capacity",
+            "catalog_version": "1.0.0",
+            "content_hash": "sha256:" + "a" * 64,
+            "source_kind": "user_snapshot",
+            "resource_path": "missing-catalog.json",
+            "expected_evidence_status": "unreviewed",
+            "expected_licensing_status": "user_supplied",
+        }
+    ]
+    candidate = document["scenarios"][1]
+    candidate["system"]["nodes"][1]["capacity"]["record"] = {
+        "source_kind": "catalog",
+        "catalog_id": "missing-capacity",
+        "record_id": "capacity-a",
+        "record_version": "1.0.0",
+    }
+
+    outcome = compare_project_bytes(
+        json.dumps(document).encode(),
+        baseline_scenario_id=PAIR[0],
+        scenario_ids=PAIR,
+    )
+
+    assert isinstance(outcome, ScenarioDiff)
+    assert outcome.status is DiffStatus.INCOMPLETE
+    assert isinstance(outcome.scenario_outcomes[0], RunOutcomeReference)
+    assert isinstance(outcome.scenario_outcomes[1], ReportOutcomeReference)
+    assert outcome.scenario_outcomes[1].status is ValidationStatus.RESOURCE_ERROR
+    assert outcome.metrics
+    assert all(row.cells[0].source_value is not None for row in outcome.metrics)
+    assert all(row.cells[1].source_value is None for row in outcome.metrics)

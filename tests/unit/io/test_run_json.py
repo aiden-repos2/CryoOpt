@@ -5,9 +5,15 @@ from typing import Any, cast
 
 import pytest
 
-from cryoopt.application.analyze_project import analyze_project_bytes
+from cryoopt.application.analyze_project import (
+    analyze_project_bytes,
+    analyze_project_file,
+)
 from cryoopt.application.run_context import RunContext
+from cryoopt.contracts.project import Scenario, SystemProject
 from cryoopt.contracts.run import AnalysisRun, RunEnvironment
+from cryoopt.io.run_fingerprints import scientific_payload_fingerprint
+from cryoopt.io.run_integrity import seal_analysis_run
 from cryoopt.io.run_json import (
     RunJsonError,
     analysis_run_json,
@@ -15,6 +21,13 @@ from cryoopt.io.run_json import (
     read_run_bytes,
     write_analysis_run,
 )
+from cryoopt.normalization.project import (
+    canonical_json_value,
+    normalize_scenario_snapshot,
+)
+
+ROOT = Path(__file__).parents[3]
+GLD009 = ROOT / "examples/golden/gld_009/project.json"
 
 
 def _context() -> RunContext:
@@ -72,9 +85,9 @@ def test_atomic_run_writer_round_trips(reference_bytes: bytes, tmp_path: Path) -
             "RUN_RESULT_FINGERPRINT_MISMATCH",
         ),
         (
-            lambda payload: payload["input"][
-                "normalized_project_snapshot"
-            ].update(tampered=True),
+            lambda payload: payload["input"]["normalized_project_snapshot"].update(
+                tampered=True
+            ),
             "RUN_PROJECT_FINGERPRINT_MISMATCH",
         ),
         (
@@ -109,6 +122,71 @@ def test_cross_field_contradiction_fails_schema_admissibility(
         load_analysis_run(json.dumps(payload).encode())
 
     assert raised.value.code == "RUN_SCHEMA_INVALID"
+
+
+def test_embedded_source_must_reproduce_the_authored_project_snapshot(
+    reference_bytes: bytes,
+) -> None:
+    payload = _payload(_run(reference_bytes))
+    scenario = payload["input"]["source_project_snapshot"]["scenarios"][0]
+    scenario["system"]["heat_sources"][0]["power"]["value"] = 0.009
+
+    with pytest.raises(RunJsonError) as raised:
+        load_analysis_run(json.dumps(payload).encode())
+
+    assert raised.value.code == "RUN_PROJECT_SNAPSHOT_MISMATCH"
+
+
+def test_calculation_snapshot_must_match_selected_source_intent(
+    reference_bytes: bytes,
+) -> None:
+    payload = _payload(_run(reference_bytes))
+    scenario = payload["input"]["calculation_scenario_snapshot"]
+    scenario["system"]["heat_sources"][0]["power"]["value"] = 0.009
+
+    with pytest.raises(RunJsonError) as raised:
+        load_analysis_run(json.dumps(payload).encode())
+
+    assert raised.value.code == "RUN_SCENARIO_SOURCE_MISMATCH"
+
+
+def test_resealed_catalog_record_mutation_fails_exact_record_hash() -> None:
+    source = analyze_project_file(GLD009, scenario_id="applicable-control")
+    assert isinstance(source, AnalysisRun)
+    payload = _payload(source)
+    scenario_payload = payload["input"]["calculation_scenario_snapshot"]
+    record = scenario_payload["system"]["nodes"][1]["capacity"]["record"]
+    record["capacity_model"]["capacity"]["value"] = 0.006
+    scenario = Scenario.model_validate_json(
+        json.dumps(scenario_payload),
+        strict=True,
+    )
+    source_project = source.input.source_project_snapshot
+    project = SystemProject.model_construct(
+        **{
+            field: getattr(source_project, field)
+            for field in type(source_project).model_fields
+            if field != "scenarios"
+        },
+        scenarios=(scenario,),
+    )
+    normalized = normalize_scenario_snapshot(
+        source.input.source_project_snapshot,
+        project,
+        source.input.scenario_id,
+    )
+    snapshot = canonical_json_value(normalized.scientific_content)
+    assert isinstance(snapshot, dict)
+    payload["input"]["normalized_snapshot"] = snapshot
+    payload["input"]["input_fingerprint"] = scientific_payload_fingerprint(snapshot)
+    draft = AnalysisRun.model_validate_json(json.dumps(payload), strict=True)
+    resealed = seal_analysis_run(draft)
+    encoded = json.dumps(resealed.model_dump(mode="json", exclude_none=True)).encode()
+
+    with pytest.raises(RunJsonError) as raised:
+        load_analysis_run(encoded)
+
+    assert raised.value.code == "RUN_SCENARIO_SOURCE_MISMATCH"
 
 
 def test_strict_reader_rejects_duplicate_keys_and_nonfinite_numbers(

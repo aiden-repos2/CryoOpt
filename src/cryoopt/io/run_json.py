@@ -11,7 +11,13 @@ from typing import cast
 
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.io.run_fingerprints import scientific_payload_fingerprint
-from cryoopt.io.run_integrity import result_fingerprint
+from cryoopt.io.run_integrity import (
+    authored_project_snapshot,
+    result_fingerprint,
+    run_checksum,
+    selected_scenario_snapshot,
+    source_scenario_matches_calculation,
+)
 from cryoopt.json_types import JsonValue
 from cryoopt.validation_limits import (
     MAX_FREE_TEXT_LENGTH,
@@ -68,19 +74,55 @@ def _verify_run(run: AnalysisRun) -> None:
     snapshots = run.input.model_dump(mode="json")
     project_snapshot = cast(JsonValue, snapshots["normalized_project_snapshot"])
     scenario_snapshot = cast(JsonValue, snapshots["normalized_snapshot"])
-    if scientific_payload_fingerprint(project_snapshot) != (
-        run.input.project_fingerprint
+    try:
+        expected_project = authored_project_snapshot(run)
+        expected_scenario = selected_scenario_snapshot(run)
+        source_matches = source_scenario_matches_calculation(run)
+    except (TypeError, ValueError) as exc:
+        raise RunJsonError(
+            "RUN_SOURCE_INTENT_INVALID",
+            "run calculation snapshot cannot be derived from its source intent",
+        ) from exc
+    if (
+        scientific_payload_fingerprint(project_snapshot)
+        != run.input.project_fingerprint
     ):
         raise RunJsonError(
             "RUN_PROJECT_FINGERPRINT_MISMATCH",
             "run project fingerprint does not match its normalized snapshot",
         )
-    if scientific_payload_fingerprint(scenario_snapshot) != (
-        run.input.input_fingerprint
+    if project_snapshot != expected_project:
+        raise RunJsonError(
+            "RUN_PROJECT_SNAPSHOT_MISMATCH",
+            "run normalized project contradicts its embedded source project",
+        )
+    if (
+        scientific_payload_fingerprint(expected_project)
+        != run.input.project_fingerprint
     ):
+        raise RunJsonError(
+            "RUN_PROJECT_FINGERPRINT_MISMATCH",
+            "run project fingerprint does not match its embedded source project",
+        )
+    if not source_matches:
+        raise RunJsonError(
+            "RUN_SCENARIO_SOURCE_MISMATCH",
+            "run calculation scenario contradicts its selected source intent",
+        )
+    if scientific_payload_fingerprint(scenario_snapshot) != run.input.input_fingerprint:
         raise RunJsonError(
             "RUN_INPUT_FINGERPRINT_MISMATCH",
             "run scenario fingerprint does not match its normalized snapshot",
+        )
+    if scenario_snapshot != expected_scenario:
+        raise RunJsonError(
+            "RUN_SCENARIO_SNAPSHOT_MISMATCH",
+            "run normalized scenario contradicts its calculation snapshot",
+        )
+    if scientific_payload_fingerprint(expected_scenario) != run.input.input_fingerprint:
+        raise RunJsonError(
+            "RUN_INPUT_FINGERPRINT_MISMATCH",
+            "run scenario fingerprint does not match its calculation snapshot",
         )
     if result_fingerprint(run) != run.result_fingerprint:
         raise RunJsonError(
