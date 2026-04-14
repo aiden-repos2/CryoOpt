@@ -1,6 +1,6 @@
 # GLD-002 Independent Derivation
 
-**Derivation revision:** 1
+**Derivation revision:** 2<br>
 **Governing models:** `SM-CBL-001`, `SM-NET-001`, `SM-CAP-001`, `SM-BAL-001`
 **Implementation model versions:** `1.0.0`
 **Numerical policy:** `NUM-001` version 1
@@ -171,7 +171,54 @@ is lexical: `stage-100mk`, `stage-4k`, `stage-50k`. Capacity results use the sam
 stage order. Every stage and the system are `complete` and `applicable`; evidence
 is `not_assessed`; diagnostics are empty.
 
-## 8. Numerical acceptance
+## 8. One-cable candidate
+
+The `single-cable` candidate changes only cable count from two to one. Every
+conductive result and the mass therefore scale by one half; geometric delay and
+stage capacities do not depend on count.
+
+The candidate conductance is `3e-6 W/K`, giving:
+
+| Segment | Baseline heat | Candidate heat | Absolute delta | Relative delta |
+|---:|---:|---:|---:|---:|
+| 1 | 0.0015 W | 0.00075 W | -0.00075 W | -0.5 |
+| 2 | 0.000276 W | 0.000138 W | -0.000138 W | -0.5 |
+| 3 | 0.0000234 W | 0.0000117 W | -0.0000117 W | -0.5 |
+
+The candidate stage balances and capacity results are:
+
+| Stage | Gross in | Gross out | Required | Margin | Utilization | Reserve |
+|---|---:|---:|---:|---:|---:|---:|
+| `stage-50k` | 0.00075 W | 0.000138 W | 0.000612 W | 0.001388 W | 0.306 | 0.694 |
+| `stage-4k` | 0.000138 W | 0.0000117 W | 0.0001263 W | 0.0002737 W | 0.31575 | 0.68425 |
+| `stage-100mk` | 0.0000117 W | 0 W | 0.0000117 W | 0.0000183 W | 0.39 | 0.61 |
+
+The candidate cable mass is `0.009 kg`; delay remains `2e-8 s`. Its bottleneck
+order remains 100 mK, 4 K, then 50 K. The candidate refrigerators remove
+
+```text
+0.000612 + 0.0001263 + 0.0000117 = 0.00075 W,
+```
+
+matching its 300 K boundary supply with zero passive residual.
+
+## 9. Expected differences
+
+All deltas use `candidate - baseline`. Capacity is unchanged at every stage.
+
+| Stage | Required delta | Margin delta | Margin relative delta | Utilization delta | Reserve delta | Reserve relative delta |
+|---|---:|---:|---:|---:|---:|---:|
+| `stage-50k` | -0.000612 W | +0.000612 W | +0.788659793814433 | -0.306 | +0.306 | +0.788659793814433 |
+| `stage-4k` | -0.0001263 W | +0.0001263 W | +0.856852103120760 | -0.31575 | +0.31575 | +0.856852103120760 |
+| `stage-100mk` | -0.0000117 W | +0.0000117 W | +1.772727272727273 | -0.39 | +0.39 | +1.772727272727273 |
+
+Required-load and utilization relative deltas are exactly `-0.5`. The mass
+delta is `-0.009 kg` (`-0.5` relative), and the delay delta is `0 s` (`0`
+relative). Optional attenuation, input-power, output-power, and lost-power
+metrics are absent in both scenarios, so those cells are explicitly unavailable
+and the resulting scenario diff is labeled `incomplete`.
+
+## 10. Numerical acceptance
 
 Watt-valued, mass, delay, tolerance, and dimensionless checks use
 `rtol = 1e-12` and `atol = 1e-15`. Identifiers, topology, ordering, signs,
