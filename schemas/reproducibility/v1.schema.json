@@ -1,0 +1,425 @@
+{
+  "$defs": {
+    "EngineIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "build_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Id"
+        },
+        "package_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_version"
+      ],
+      "title": "EngineIdentity",
+      "type": "object"
+    },
+    "ObservationStatus": {
+      "enum": [
+        "exact",
+        "within_tolerance",
+        "outside_tolerance"
+      ],
+      "title": "ObservationStatus",
+      "type": "string"
+    },
+    "QuantityKind": {
+      "enum": [
+        "power",
+        "mass",
+        "duration",
+        "attenuation",
+        "dimensionless"
+      ],
+      "title": "QuantityKind",
+      "type": "string"
+    },
+    "ReproducedRunReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "engine": {
+          "$ref": "#/$defs/EngineIdentity"
+        },
+        "environment": {
+          "$ref": "#/$defs/RunEnvironment"
+        },
+        "project_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Project Fingerprint",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "result_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Result Fingerprint",
+          "type": "string"
+        },
+        "result_fingerprint_policy": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Result Fingerprint Policy",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Scenario Fingerprint",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "run_id",
+        "project_id",
+        "scenario_id",
+        "project_fingerprint",
+        "scenario_fingerprint",
+        "result_fingerprint",
+        "result_fingerprint_policy",
+        "engine",
+        "environment"
+      ],
+      "title": "ReproducedRunReference",
+      "type": "object"
+    },
+    "ReproducibilityMismatch": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_value_json": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Value Json"
+        },
+        "candidate_value_json": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Candidate Value Json"
+        },
+        "path": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ReproducibilityMismatch",
+      "type": "object"
+    },
+    "ReproducibilityObservation": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_error_decimal": {
+          "maxLength": 800,
+          "minLength": 1,
+          "title": "Absolute Error Decimal",
+          "type": "string"
+        },
+        "baseline_value": {
+          "title": "Baseline Value",
+          "type": "number"
+        },
+        "candidate_value": {
+          "title": "Candidate Value",
+          "type": "number"
+        },
+        "path": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "quantity_kind": {
+          "$ref": "#/$defs/QuantityKind"
+        },
+        "status": {
+          "$ref": "#/$defs/ObservationStatus"
+        },
+        "tolerance_limit_decimal": {
+          "maxLength": 800,
+          "minLength": 1,
+          "title": "Tolerance Limit Decimal",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "W",
+            "kg",
+            "s",
+            "dB",
+            "1"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "quantity_kind",
+        "unit",
+        "baseline_value",
+        "candidate_value",
+        "absolute_error_decimal",
+        "tolerance_limit_decimal",
+        "status"
+      ],
+      "title": "ReproducibilityObservation",
+      "type": "object"
+    },
+    "ReproducibilityStatus": {
+      "enum": [
+        "exact",
+        "within_tolerance",
+        "outside_tolerance",
+        "incompatible"
+      ],
+      "title": "ReproducibilityStatus",
+      "type": "string"
+    },
+    "ReproducibilityTolerancePolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "attenuation": {
+          "$ref": "#/$defs/ToleranceRule"
+        },
+        "dimensionless": {
+          "$ref": "#/$defs/ToleranceRule"
+        },
+        "duration": {
+          "$ref": "#/$defs/ToleranceRule"
+        },
+        "mass": {
+          "$ref": "#/$defs/ToleranceRule"
+        },
+        "policy_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_version": {
+          "minimum": 1,
+          "title": "Policy Version",
+          "type": "integer"
+        },
+        "power": {
+          "$ref": "#/$defs/ToleranceRule"
+        }
+      },
+      "required": [
+        "policy_id",
+        "policy_version",
+        "power",
+        "mass",
+        "duration",
+        "attenuation",
+        "dimensionless"
+      ],
+      "title": "ReproducibilityTolerancePolicy",
+      "type": "object"
+    },
+    "RunEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locale"
+        },
+        "platform": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "python_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "python_version",
+        "platform"
+      ],
+      "title": "RunEnvironment",
+      "type": "object"
+    },
+    "ToleranceRule": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_tolerance": {
+          "minimum": 0.0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "relative_tolerance": {
+          "minimum": 0.0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        }
+      },
+      "required": [
+        "absolute_tolerance",
+        "relative_tolerance"
+      ],
+      "title": "ToleranceRule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checksum",
+      "type": "string"
+    },
+    "artifact_hash_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Checksum policy",
+      "type": "string"
+    },
+    "baseline": {
+      "$ref": "#/$defs/ReproducedRunReference"
+    },
+    "candidate": {
+      "$ref": "#/$defs/ReproducedRunReference"
+    },
+    "compatibility_mismatches": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReproducibilityMismatch"
+      },
+      "title": "Compatibility Mismatches",
+      "type": "array"
+    },
+    "created_at_utc": {
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "nonnumeric_mismatches": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReproducibilityMismatch"
+      },
+      "title": "Nonnumeric Mismatches",
+      "type": "array"
+    },
+    "observations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ReproducibilityObservation"
+      },
+      "title": "Observations",
+      "type": "array"
+    },
+    "report_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "reproducibility_schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Reproducibility Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/ReproducibilityStatus"
+    },
+    "tolerance_policy": {
+      "$ref": "#/$defs/ReproducibilityTolerancePolicy"
+    }
+  },
+  "required": [
+    "artifact_hash",
+    "report_id",
+    "created_at_utc",
+    "baseline",
+    "candidate",
+    "tolerance_policy",
+    "status",
+    "artifact_hash_policy"
+  ],
+  "title": "ReproducibilityReport",
+  "type": "object"
+}

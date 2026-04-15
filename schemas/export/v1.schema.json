@@ -1,0 +1,236 @@
+{
+  "$defs": {
+    "EngineIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "build_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Id"
+        },
+        "package_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_version"
+      ],
+      "title": "EngineIdentity",
+      "type": "object"
+    },
+    "ExportFileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_size": {
+          "minimum": 0,
+          "title": "Byte Size",
+          "type": "integer"
+        },
+        "filename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "media_type": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "filename",
+        "media_type",
+        "byte_size",
+        "sha256"
+      ],
+      "title": "ExportFileEntry",
+      "type": "object"
+    },
+    "ExportSourceType": {
+      "enum": [
+        "analysis_run",
+        "scenario_comparison"
+      ],
+      "title": "ExportSourceType",
+      "type": "string"
+    },
+    "RunEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locale"
+        },
+        "platform": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "python_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "python_version",
+        "platform"
+      ],
+      "title": "RunEnvironment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checksum",
+      "type": "string"
+    },
+    "artifact_type": {
+      "$ref": "#/$defs/ExportSourceType",
+      "title": "Source type"
+    },
+    "comparison_fingerprint": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Diff fingerprint"
+    },
+    "environment": {
+      "$ref": "#/$defs/RunEnvironment"
+    },
+    "export_schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Export Schema Version",
+      "type": "integer"
+    },
+    "exporter": {
+      "$ref": "#/$defs/EngineIdentity"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ExportFileEntry"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "project_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Project Fingerprint",
+      "type": "string"
+    },
+    "project_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "requested_figure_formats": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Requested Figure Formats",
+      "type": "array"
+    },
+    "result_fingerprint": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result Fingerprint"
+    },
+    "scenario_fingerprint": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Fingerprint"
+    },
+    "scenario_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Scenario Id"
+    }
+  },
+  "required": [
+    "artifact_hash",
+    "artifact_type",
+    "project_id",
+    "project_fingerprint",
+    "exporter",
+    "environment",
+    "requested_figure_formats",
+    "files"
+  ],
+  "title": "ExportManifest",
+  "type": "object"
+}

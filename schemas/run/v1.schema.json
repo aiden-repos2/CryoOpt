@@ -2740,6 +2740,9 @@
     "RunInput": {
       "additionalProperties": false,
       "properties": {
+        "calculation_scenario_snapshot": {
+          "$ref": "#/$defs/Scenario"
+        },
         "fingerprint_policy": {
           "maxLength": 100,
           "minLength": 1,
@@ -2796,6 +2799,7 @@
         "scenario_id",
         "source_artifact_hash",
         "source_project_snapshot",
+        "calculation_scenario_snapshot",
         "project_fingerprint",
         "project_fingerprint_policy",
         "input_fingerprint",
