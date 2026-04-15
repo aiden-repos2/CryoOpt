@@ -2,9 +2,12 @@ import math
 
 import pytest
 
-from cryoopt.io.fingerprint_encoding import (
+from cryoopt.fingerprint_encoding import (
     canonical_json_bytes,
     canonical_json_fingerprint,
+)
+from cryoopt.io.fingerprint_encoding import (
+    canonical_json_bytes as compatibility_json_bytes,
 )
 
 
@@ -14,6 +17,10 @@ def test_objects_sort_normalized_keys_and_strings_use_nfc() -> None:
 
     assert canonical_json_bytes(composed) == canonical_json_bytes(decomposed)
     assert canonical_json_bytes(composed).startswith(b'{"alpha":1,"caf')
+
+
+def test_io_compatibility_export_uses_the_foundation_encoder() -> None:
+    assert compatibility_json_bytes is canonical_json_bytes
 
 
 def test_arrays_preserve_declared_order() -> None:
