@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 
-from cryoopt.io.fingerprint_encoding import canonical_json_fingerprint
+from cryoopt.fingerprint_encoding import canonical_json_fingerprint
 
 
 def scientific_payload_fingerprint(payload: object) -> str:
