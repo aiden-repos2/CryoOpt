@@ -1,0 +1,74 @@
+import ast
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+from cryoopt.application.runtime_environment import ANALYSIS_DEPENDENCIES
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / "src/cryoopt"
+
+
+def test_distribution_metadata_names_runtime_and_typing_contracts() -> None:
+    configuration = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    project = configuration["project"]
+    package_data = configuration["tool"]["setuptools"]["package-data"]["cryoopt"]
+
+    assert project["readme"] == "README.md"
+    assert project["license"] == "BSD-3-Clause"
+    assert project["scripts"] == {"cryoopt": "cryoopt.cli.app:main"}
+    assert "Typing :: Typed" in project["classifiers"]
+    assert package_data == ["py.typed", "resources/*.json"]
+    assert (SOURCE / "py.typed").is_file()
+
+
+def test_declared_dependencies_match_production_imports_and_runtime_capture() -> None:
+    configuration = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    declared = {
+        _requirement_name(requirement)
+        for requirement in configuration["project"]["dependencies"]
+    }
+    imported = {
+        name
+        for path in SOURCE.rglob("*.py")
+        for name in _import_roots(path)
+        if name != "cryoopt" and name not in sys.stdlib_module_names
+    }
+
+    assert declared == imported | set(ANALYSIS_DEPENDENCIES)
+
+
+def test_source_distribution_manifest_carries_developer_and_test_inputs() -> None:
+    entries = {
+        line.strip()
+        for line in (ROOT / "MANIFEST.in").read_text().splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+
+    metadata_entry = (
+        "include CONTRIBUTING.md LICENSE README.md pyproject.toml"
+    )
+    assert metadata_entry in entries
+    assert "recursive-include docs *.json *.md" in entries
+    assert "recursive-include examples *.json *.md" in entries
+    assert "recursive-include model_cards *.md" in entries
+    assert "recursive-include schemas *.json" in entries
+    assert "recursive-include tests *.py" in entries
+    assert "recursive-include tools *.py" in entries
+
+
+def _requirement_name(requirement: str) -> str:
+    match = re.match(r"[A-Za-z0-9_.-]+", requirement)
+    assert match is not None
+    return match.group().lower()
+
+
+def _import_roots(path: Path) -> set[str]:
+    roots: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            roots.update(alias.name.partition(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            roots.add(node.module.partition(".")[0])
+    return roots

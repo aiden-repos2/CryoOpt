@@ -26,6 +26,8 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
         elapsed = perf_counter() - started
         if not isinstance(outcome, AnalysisRun):
             raise RuntimeError("performance fixture did not produce an analysis run")
+        if outcome.diagnostics:
+            raise RuntimeError("performance fixture produced unexplained diagnostics")
         result = outcome
         if index > 0:
             durations.append(elapsed)

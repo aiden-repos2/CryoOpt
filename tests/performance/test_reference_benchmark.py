@@ -22,4 +22,5 @@ def test_supported_size_calculation_completes_within_five_seconds() -> None:
     assert isinstance(outcome, AnalysisRun)
     assert len(outcome.stage_balances) == 10
     assert len(outcome.contributions) == 200
+    assert outcome.diagnostics == ()
     assert elapsed < 5.0

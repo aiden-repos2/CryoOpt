@@ -5,11 +5,11 @@ import pytest
 from pydantic import ValidationError
 
 from cryoopt.application.validate_project import validate_project_bytes
-from cryoopt.application.validation_reports import hash_bytes
 from cryoopt.contracts.validation import ValidationStatus
 from cryoopt.immutable import FrozenDict, FrozenList
 from cryoopt.io.fingerprints import input_fingerprint
 from cryoopt.io.project_json import canonical_project_json
+from cryoopt.io.validation_integrity import validation_checksum
 from cryoopt.normalization.project import normalize_project
 
 
@@ -68,13 +68,7 @@ def test_nested_project_mappings_cannot_invalidate_stored_hashes(
     assert (report.input_fingerprint, report.checksum) == stored_identity
     assert canonical_project_json(snapshot) == stored_snapshot
     assert input_fingerprint(normalize_project(snapshot)) == report.input_fingerprint
-    payload = report.model_dump(
-        mode="json", exclude={"artifact_hash"}, exclude_none=True
-    )
-    encoded = json.dumps(
-        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode()
-    assert hash_bytes(encoded) == report.checksum
+    assert validation_checksum(report) == report.checksum
 
 
 def test_invalid_report_has_no_scientific_snapshot() -> None:
