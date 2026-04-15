@@ -1,0 +1,887 @@
+{
+  "$defs": {
+    "CableCatalogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/InlineCableRecord"
+        },
+        "record_type": {
+          "const": "cable",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "review_decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        }
+      },
+      "required": [
+        "record_type",
+        "review_decision",
+        "record"
+      ],
+      "title": "CableCatalogEntry",
+      "type": "object"
+    },
+    "CableConstituent": {
+      "additionalProperties": false,
+      "properties": {
+        "constituent_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Constituent Id",
+          "type": "string"
+        },
+        "cross_section": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "density": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "material": {
+          "discriminator": {
+            "mapping": {
+              "catalog": "#/$defs/RecordReference",
+              "inline": "#/$defs/InlineMaterialRecord"
+            },
+            "propertyName": "source_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecordReference"
+            },
+            {
+              "$ref": "#/$defs/InlineMaterialRecord"
+            }
+          ],
+          "title": "Material"
+        },
+        "multiplicity": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "title": "Multiplicity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "constituent_id",
+        "cross_section",
+        "material"
+      ],
+      "title": "CableConstituent",
+      "type": "object"
+    },
+    "CapacityBasis": {
+      "enum": [
+        "incremental_external_load",
+        "total_heat_lift"
+      ],
+      "title": "CapacityBasis",
+      "type": "string"
+    },
+    "CapacityCatalogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/InlineCapacityRecord"
+        },
+        "record_type": {
+          "const": "capacity",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "review_decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        }
+      },
+      "required": [
+        "record_type",
+        "review_decision",
+        "record"
+      ],
+      "title": "CapacityCatalogEntry",
+      "type": "object"
+    },
+    "CapacityKnot": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "temperature",
+        "capacity"
+      ],
+      "title": "CapacityKnot",
+      "type": "object"
+    },
+    "CatalogManifestReference": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "catalog_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Catalog Version",
+          "type": "string"
+        },
+        "content_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "expected_evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "expected_licensing_status": {
+          "$ref": "#/$defs/LicensingStatus"
+        },
+        "resource_path": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resource Path"
+        },
+        "source_kind": {
+          "$ref": "#/$defs/SourceKind"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "catalog_version",
+        "content_hash",
+        "source_kind",
+        "expected_evidence_status",
+        "expected_licensing_status"
+      ],
+      "title": "CatalogManifestReference",
+      "type": "object"
+    },
+    "ConductivityKnot": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "temperature": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "temperature",
+        "conductivity"
+      ],
+      "title": "ConductivityKnot",
+      "type": "object"
+    },
+    "ConstantCapacity": {
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "model_kind": {
+          "const": "constant",
+          "default": "constant",
+          "title": "Model Kind",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "capacity",
+        "temperature_domain"
+      ],
+      "title": "ConstantCapacity",
+      "type": "object"
+    },
+    "ConstantConductivity": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "model_kind": {
+          "const": "constant",
+          "default": "constant",
+          "title": "Model Kind",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "conductivity",
+        "temperature_domain"
+      ],
+      "title": "ConstantConductivity",
+      "type": "object"
+    },
+    "EvidenceStatus": {
+      "enum": [
+        "validated",
+        "verified",
+        "unreviewed",
+        "not_assessed"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "InlineCableRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attenuation_conditions": {
+          "default": [],
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Attenuation Conditions",
+          "type": "array"
+        },
+        "attenuation_rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attenuation_reference_frequency": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attenuation_reference_temperature": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "constituents": {
+          "items": {
+            "$ref": "#/$defs/CableConstituent"
+          },
+          "minItems": 1,
+          "title": "Constituents",
+          "type": "array"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "phase_velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "velocity_factor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "maximum": 1.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Velocity Factor"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "constituents"
+      ],
+      "title": "InlineCableRecord",
+      "type": "object"
+    },
+    "InlineCapacityRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_configuration_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Baseline Configuration Id",
+          "type": "string"
+        },
+        "capacity_basis": {
+          "$ref": "#/$defs/CapacityBasis"
+        },
+        "capacity_model": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantCapacity",
+              "pchip_table": "#/$defs/TabulatedCapacity"
+            },
+            "propertyName": "model_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ConstantCapacity"
+            },
+            {
+              "$ref": "#/$defs/TabulatedCapacity"
+            }
+          ],
+          "title": "Capacity Model"
+        },
+        "held_constant_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Held Constant Conditions",
+          "type": "array"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "capacity_basis",
+        "baseline_configuration_id",
+        "held_constant_conditions",
+        "capacity_model"
+      ],
+      "title": "InlineCapacityRecord",
+      "type": "object"
+    },
+    "InlineMaterialRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "conductivity_model": {
+          "discriminator": {
+            "mapping": {
+              "constant": "#/$defs/ConstantConductivity",
+              "log_log_table": "#/$defs/TabulatedConductivity"
+            },
+            "propertyName": "model_kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ConstantConductivity"
+            },
+            {
+              "$ref": "#/$defs/TabulatedConductivity"
+            }
+          ],
+          "title": "Conductivity Model"
+        },
+        "material_grade": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material Grade"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "conductivity_model"
+      ],
+      "title": "InlineMaterialRecord",
+      "type": "object"
+    },
+    "InlineRadiationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "geometry_description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Geometry Description",
+          "type": "string"
+        },
+        "origin_note": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Origin Note",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Conditions",
+          "type": "array"
+        },
+        "source_kind": {
+          "const": "inline",
+          "default": "inline",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "temperature_domain": {
+          "$ref": "#/$defs/TemperatureDomain"
+        }
+      },
+      "required": [
+        "record_id",
+        "record_version",
+        "origin_note",
+        "source_conditions",
+        "subject",
+        "temperature_domain",
+        "geometry_description"
+      ],
+      "title": "InlineRadiationRecord",
+      "type": "object"
+    },
+    "LicensingStatus": {
+      "enum": [
+        "approved",
+        "user_supplied",
+        "metadata_only",
+        "rights_unclear"
+      ],
+      "title": "LicensingStatus",
+      "type": "string"
+    },
+    "MaterialCatalogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/InlineMaterialRecord"
+        },
+        "record_type": {
+          "const": "material",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "review_decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        }
+      },
+      "required": [
+        "record_type",
+        "review_decision",
+        "record"
+      ],
+      "title": "MaterialCatalogEntry",
+      "type": "object"
+    },
+    "QuantityValue": {
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "value",
+        "unit"
+      ],
+      "title": "QuantityValue",
+      "type": "object"
+    },
+    "RadiationCatalogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/InlineRadiationRecord"
+        },
+        "record_type": {
+          "const": "radiation",
+          "title": "Record Type",
+          "type": "string"
+        },
+        "review_decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        }
+      },
+      "required": [
+        "record_type",
+        "review_decision",
+        "record"
+      ],
+      "title": "RadiationCatalogEntry",
+      "type": "object"
+    },
+    "RecordReference": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "record_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "record_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Record Version",
+          "type": "string"
+        },
+        "source_kind": {
+          "const": "catalog",
+          "default": "catalog",
+          "title": "Source Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "record_id",
+        "record_version"
+      ],
+      "title": "RecordReference",
+      "type": "object"
+    },
+    "ReviewDecision": {
+      "enum": [
+        "approved",
+        "pending",
+        "quarantined",
+        "rejected"
+      ],
+      "title": "ReviewDecision",
+      "type": "string"
+    },
+    "SourceKind": {
+      "enum": [
+        "bundled",
+        "project_relative",
+        "user_snapshot"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "TabulatedCapacity": {
+      "additionalProperties": false,
+      "properties": {
+        "knots": {
+          "items": {
+            "$ref": "#/$defs/CapacityKnot"
+          },
+          "maxItems": 10000,
+          "minItems": 2,
+          "title": "Knots",
+          "type": "array"
+        },
+        "model_kind": {
+          "const": "pchip_table",
+          "default": "pchip_table",
+          "title": "Model Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "knots"
+      ],
+      "title": "TabulatedCapacity",
+      "type": "object"
+    },
+    "TabulatedConductivity": {
+      "additionalProperties": false,
+      "properties": {
+        "knots": {
+          "items": {
+            "$ref": "#/$defs/ConductivityKnot"
+          },
+          "maxItems": 10000,
+          "minItems": 2,
+          "title": "Knots",
+          "type": "array"
+        },
+        "model_kind": {
+          "const": "log_log_table",
+          "default": "log_log_table",
+          "title": "Model Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "knots"
+      ],
+      "title": "TabulatedConductivity",
+      "type": "object"
+    },
+    "TemperatureDomain": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "minimum": {
+          "$ref": "#/$defs/QuantityValue"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "title": "TemperatureDomain",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One exact manifest and its typed immutable records.",
+  "properties": {
+    "manifest": {
+      "$ref": "#/$defs/CatalogManifestReference"
+    },
+    "records": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "cable": "#/$defs/CableCatalogEntry",
+            "capacity": "#/$defs/CapacityCatalogEntry",
+            "material": "#/$defs/MaterialCatalogEntry",
+            "radiation": "#/$defs/RadiationCatalogEntry"
+          },
+          "propertyName": "record_type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/MaterialCatalogEntry"
+          },
+          {
+            "$ref": "#/$defs/CapacityCatalogEntry"
+          },
+          {
+            "$ref": "#/$defs/RadiationCatalogEntry"
+          },
+          {
+            "$ref": "#/$defs/CableCatalogEntry"
+          }
+        ]
+      },
+      "maxItems": 250000,
+      "minItems": 1,
+      "title": "Records",
+      "type": "array"
+    }
+  },
+  "required": [
+    "manifest",
+    "records"
+  ],
+  "title": "CatalogFile",
+  "type": "object"
+}

@@ -21,15 +21,54 @@ from cryoopt.application.export_result import (
     export_manifest_json,
     export_result_file,
 )
+from cryoopt.application.reference_projects import (
+    REFERENCE_PROJECT_IDS,
+    ReferenceProjectId,
+    load_reference_project,
+    reference_project_bytes,
+)
+from cryoopt.application.reproduce_runs import (
+    ReproducibilityContext,
+    ReproducibilityInputError,
+    compare_run_bytes,
+    compare_run_files,
+    compare_run_objects,
+    default_reproducibility_context,
+)
 from cryoopt.application.validate_project import (
     validate_project_bytes,
     validate_project_file,
 )
+from cryoopt.contracts.catalog_file import CatalogCsvMetadata, CatalogFile
 from cryoopt.contracts.diff import ScenarioDiff
 from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.reproducibility import (
+    ObservationStatus,
+    QuantityKind,
+    ReproducibilityMismatch,
+    ReproducibilityObservation,
+    ReproducibilityReport,
+    ReproducibilityStatus,
+    ReproducibilityTolerancePolicy,
+    ToleranceRule,
+)
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.contracts.validation import ValidationReport
 from cryoopt.domain.context import AnalysisContext
+from cryoopt.io.catalog_csv import (
+    CatalogCsvError,
+    catalog_csv_files,
+    catalog_csv_metadata_json,
+    load_catalog_csv,
+    read_catalog_csv,
+)
+from cryoopt.io.catalog_json import (
+    CatalogJsonError,
+    canonical_catalog_json,
+    catalog_content_hash,
+    load_catalog_file,
+    read_catalog_file,
+)
 from cryoopt.io.csv_encoding import CsvFile
 from cryoopt.io.diff_csv import diff_csv_files
 from cryoopt.io.diff_json import (
@@ -39,6 +78,26 @@ from cryoopt.io.diff_json import (
     scenario_diff_json,
     write_scenario_diff,
 )
+from cryoopt.io.export_manifest import (
+    ExportManifestError,
+    load_export_manifest,
+    read_export_manifest_bytes,
+    verify_export_bundle,
+)
+from cryoopt.io.project_json import (
+    ProjectJsonError,
+    canonical_project_json,
+    load_system_project,
+    read_system_project,
+    write_system_project,
+)
+from cryoopt.io.reproducibility_json import (
+    ReproducibilityJsonError,
+    load_reproducibility_report,
+    read_reproducibility_bytes,
+    reproducibility_report_json,
+    write_reproducibility_report,
+)
 from cryoopt.io.run_csv import run_csv_files
 from cryoopt.io.run_json import (
     RunJsonError,
@@ -47,42 +106,98 @@ from cryoopt.io.run_json import (
     read_run_bytes,
     write_analysis_run,
 )
+from cryoopt.io.validation_json import (
+    ValidationJsonError,
+    load_validation_report,
+    read_validation_bytes,
+    validation_report_json,
+    write_validation_report,
+)
 from cryoopt.version import __version__
 
 __all__ = [
     *_alpha_names,
+    "REFERENCE_PROJECT_IDS",
     "AnalysisContext",
     "AnalysisOutcome",
     "AnalysisRun",
+    "CatalogCsvError",
+    "CatalogCsvMetadata",
+    "CatalogFile",
+    "CatalogJsonError",
     "DiffJsonError",
     "DiffSelectionError",
     "CsvFile",
     "ResultExportError",
     "ExportErrorKind",
     "ExportManifest",
+    "ExportManifestError",
+    "ObservationStatus",
     "ProjectDiffOutcome",
+    "ProjectJsonError",
+    "QuantityKind",
+    "ReferenceProjectId",
+    "ReproducibilityContext",
+    "ReproducibilityInputError",
+    "ReproducibilityJsonError",
+    "ReproducibilityMismatch",
+    "ReproducibilityObservation",
+    "ReproducibilityReport",
+    "ReproducibilityStatus",
+    "ReproducibilityTolerancePolicy",
     "RunJsonError",
     "ScenarioDiff",
     "ScenarioSelectionError",
     "SystemProject",
+    "ToleranceRule",
+    "ValidationJsonError",
     "ValidationReport",
     "__version__",
     "analysis_run_json",
     "analyze_project_bytes",
     "analyze_project_file",
+    "canonical_catalog_json",
+    "canonical_project_json",
+    "catalog_content_hash",
+    "catalog_csv_files",
+    "catalog_csv_metadata_json",
     "compare_project_bytes",
     "compare_project_file",
+    "compare_run_bytes",
+    "compare_run_files",
+    "compare_run_objects",
     "diff_csv_files",
+    "default_reproducibility_context",
     "export_result_file",
     "export_manifest_json",
     "load_analysis_run",
+    "load_catalog_csv",
+    "load_catalog_file",
+    "load_export_manifest",
+    "load_reference_project",
+    "load_reproducibility_report",
     "load_scenario_diff",
+    "load_system_project",
+    "load_validation_report",
+    "read_catalog_csv",
+    "read_catalog_file",
     "read_diff_bytes",
+    "read_export_manifest_bytes",
+    "read_reproducibility_bytes",
     "read_run_bytes",
+    "read_system_project",
+    "read_validation_bytes",
+    "reference_project_bytes",
+    "reproducibility_report_json",
     "run_csv_files",
     "scenario_diff_json",
     "validate_project_bytes",
     "validate_project_file",
+    "validation_report_json",
+    "verify_export_bundle",
     "write_analysis_run",
+    "write_reproducibility_report",
     "write_scenario_diff",
+    "write_system_project",
+    "write_validation_report",
 ]

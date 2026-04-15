@@ -5,18 +5,35 @@ from typing import Any, cast
 
 from cryoopt import (
     AnalysisRun,
+    CatalogFile,
+    ReproducibilityContext,
+    ReproducibilityStatus,
+    ReproducibilityTolerancePolicy,
     ScenarioDiff,
+    ToleranceRule,
     analysis_run_json,
     analyze_project_bytes,
+    canonical_project_json,
+    catalog_csv_files,
     compare_project_bytes,
+    compare_run_objects,
     diff_csv_files,
     export_result_file,
     load_analysis_run,
+    load_catalog_csv,
+    load_catalog_file,
+    load_reference_project,
     load_scenario_diff,
+    load_system_project,
+    load_validation_report,
+    reference_project_bytes,
     run_csv_files,
     scenario_diff_json,
     validate_project_bytes,
+    validation_report_json,
+    verify_export_bundle,
     write_analysis_run,
+    write_system_project,
 )
 from cryoopt.contracts.validation import ValidationStatus
 
@@ -90,3 +107,66 @@ def test_public_export_service_consumes_a_persisted_run(
     assert manifest.checksum == outcome.checksum
     assert (destination / "manifest.json").is_file()
     assert all((destination / item.filename).is_file() for item in manifest.files)
+    assert verify_export_bundle(destination) == manifest
+
+
+def test_public_project_validation_and_reference_persistence(
+    reference_bytes: bytes, tmp_path: Path
+) -> None:
+    project = load_system_project(reference_bytes)
+    destination = tmp_path / "project.json"
+
+    write_system_project(destination, project)
+    report = validate_project_bytes(canonical_project_json(project))
+
+    assert load_system_project(destination.read_bytes()) == project
+    assert load_validation_report(validation_report_json(report)) == report
+    assert reference_project_bytes() == reference_bytes
+    assert load_reference_project() == project
+
+
+def test_public_catalog_csv_exchange_round_trips() -> None:
+    root = Path(__file__).parents[2]
+
+    catalog = load_catalog_file(
+        (root / "examples/golden/gld_009/catalog.json").read_bytes()
+    )
+    assert isinstance(catalog, CatalogFile)
+    files = {item.name: item.data for item in catalog_csv_files(catalog)}
+
+    restored = load_catalog_csv(
+        files["catalog.metadata.json"], files["catalog.records.csv"]
+    )
+
+    assert restored == catalog
+
+
+def test_public_reproducibility_api_compares_sealed_runs(
+    reference_bytes: bytes,
+) -> None:
+    baseline = analyze_project_bytes(reference_bytes)
+    candidate = analyze_project_bytes(reference_bytes)
+    assert isinstance(baseline, AnalysisRun)
+    assert isinstance(candidate, AnalysisRun)
+    zero = ToleranceRule(absolute_tolerance=0.0, relative_tolerance=0.0)
+    policy = ReproducibilityTolerancePolicy(
+        policy_id="public-api-exact",
+        policy_version=1,
+        power=zero,
+        mass=zero,
+        duration=zero,
+        attenuation=zero,
+        dimensionless=zero,
+    )
+
+    report = compare_run_objects(
+        baseline,
+        candidate,
+        tolerance_policy=policy,
+        context=ReproducibilityContext(
+            report_id="public-api-reproducibility",
+            created_at_utc=baseline.created_at_utc,
+        ),
+    )
+
+    assert report.status is ReproducibilityStatus.EXACT
