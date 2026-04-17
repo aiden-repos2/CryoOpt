@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from warnings import catch_warnings, simplefilter
 
 import pytest
 
@@ -67,7 +68,28 @@ def test_specs_reconcile_exactly_to_frozen_run_fields(
         assert spec.context.result_fingerprint == run.result_fingerprint
         assert spec.context.checksum == run.checksum
         assert spec.context.package_version == run.engine.package_version
+        assert spec.context.model_versions == tuple(
+            f"{item.model_id}@{item.model_version}" for item in run.evidence_snapshot
+        )
+        assert spec.context.catalog_records == tuple(
+            (
+                f"{item.catalog_id}@{item.catalog_version}/"
+                f"{item.record_id}@{item.record_version}:"
+                f"{item.manifest_hash}:{item.record_hash}"
+            )
+            for item in run.catalog_snapshot
+        )
+        assert spec.context.diagnostic_codes == tuple(
+            item.code for item in run.diagnostics
+        )
         assert spec.y_label.endswith("(W)")
+
+    assert heat.x_label == "Temperature stage"
+    assert heat.y_label == "Heat flow (W)"
+    assert margins.x_label == "Temperature stage"
+    assert margins.y_label == "Power / margin (W)"
+    assert contributions.x_label == "Contribution"
+    assert contributions.y_label == "Heat-current magnitude (W)"
 
     assert tuple(item.category_id for item in heat.categories) == tuple(
         item.stage_id for item in run.stage_balances
@@ -106,7 +128,16 @@ def test_matplotlib_output_is_sorted_typed_and_deterministic(
         sorted(item.name for item in first)
     )
     assert len(first) == 6
+    metadata_values = (
+        run.input.source_checksum,
+        run.input.project_fingerprint,
+        run.input.input_fingerprint,
+        run.result_fingerprint,
+        run.checksum,
+        run.engine.package_version,
+    )
     for item in first:
+        assert all(value.encode() in item.data for value in metadata_values)
         if item.name.endswith(".png"):
             assert item.media_type == "image/png"
             assert item.data.startswith(b"\x89PNG\r\n\x1a\n")
@@ -186,6 +217,22 @@ def test_contribution_figure_has_a_deterministic_supported_size(
     assert contribution_spec.series[0].values == tuple(
         float(index) for index in range(17, 41)
     )
+
+    with catch_warnings(record=True) as caught:
+        simplefilter("always")
+        figures = render_run_figures(expanded, ("svg",))
+
+    contribution_svg = next(
+        item.data for item in figures if item.name == "contributions.svg"
+    )
+    assert caught == []
+    assert contribution_spec.selection_note.encode() in contribution_svg
+    assert contribution_spec.x_label.encode() in contribution_svg
+    assert contribution_spec.y_label.encode() in contribution_svg
+    assert b"load-016" in contribution_svg
+    assert b"load-039" in contribution_svg
+    assert b"load-015" not in contribution_svg
+    assert b"<pattern" in contribution_svg
 
 
 def _incomplete_run(run: AnalysisRun) -> AnalysisRun:

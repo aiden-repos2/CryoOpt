@@ -32,8 +32,13 @@ def export_manifest_json(manifest: ExportManifest, *, indent: int | None = 2) ->
 
 
 def read_export_manifest_bytes(path: str | Path) -> bytes:
-    with Path(path).open("rb") as stream:
-        data = stream.read(MAX_EXPORT_MANIFEST_BYTES + 1)
+    try:
+        with Path(path).open("rb") as stream:
+            data = stream.read(MAX_EXPORT_MANIFEST_BYTES + 1)
+    except OSError as exc:
+        raise ExportManifestError(
+            "EXPORT_MANIFEST_UNREADABLE", "export manifest could not be read"
+        ) from exc
     if len(data) > MAX_EXPORT_MANIFEST_BYTES:
         raise ExportManifestError(
             "EXPORT_MANIFEST_TOO_LARGE", "export manifest exceeds the size limit"

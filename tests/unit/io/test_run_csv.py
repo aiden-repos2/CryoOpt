@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from cryoopt.application.analyze_project import (
     analyze_project_file,
 )
 from cryoopt.application.run_context import RunContext
+from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.run import AnalysisRun, RunEnvironment
 from cryoopt.io.csv_encoding import CsvFile
 from cryoopt.io.run_csv import run_csv_files
@@ -43,6 +45,26 @@ def _files(run: AnalysisRun) -> dict[str, CsvFile]:
 
 def _rows(file: CsvFile) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(file.data.decode("utf-8"))))
+
+
+def _contract_cell(value: FrozenContract | None) -> str:
+    if value is None:
+        return ""
+    return json.dumps(
+        value.model_dump(mode="json", exclude_none=True),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def _contracts_cell(values: Sequence[FrozenContract]) -> str:
+    return json.dumps(
+        [item.model_dump(mode="json", exclude_none=True) for item in values],
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
 
 
 def test_run_csv_set_and_bytes_are_canonical(reference_bytes: bytes) -> None:
@@ -92,7 +114,18 @@ def test_stage_csv_reconciles_persisted_numeric_values(
     for field in numeric_fields:
         value = getattr(stage, field)
         assert row[field] == ("" if value is None else repr(value))
+    assert row["run_id"] == run.run_id
+    assert row["capacity_basis"] == (
+        stage.capacity_basis.value if stage.capacity_basis else ""
+    )
+    assert row["reserve_status"] == stage.reserve_status.value
     assert row["contribution_ids"].split(";") == list(stage.contribution_ids)
+    assert row["calculation_status"] == stage.calculation_status.value
+    assert row["applicability_status"] == stage.applicability_status.value
+    assert row["evidence_status"] == stage.evidence_status.value
+    assert row["feasibility_status"] == stage.feasibility_status.value
+    assert row["diagnostic_codes"] == ";".join(stage.diagnostic_codes)
+    assert row["capacity_provenance_json"] == _contract_cell(stage.capacity_provenance)
 
 
 def test_summary_csv_retains_run_provenance(reference_bytes: bytes) -> None:
@@ -139,13 +172,22 @@ def test_cable_csv_preserves_assembly_trade_metrics(
 
     row = _rows(_files(run)["cables.csv"])[0]
 
+    assert row["run_id"] == run.run_id
     assert row["cable_id"] == cable.cable_id
+    assert row["model_id"] == cable.model_id
+    assert row["model_version"] == cable.model_version
+    assert row["contribution_ids"] == ";".join(cable.contribution_ids)
+    assert row["calculation_status"] == cable.calculation_status.value
+    assert row["applicability_status"] == cable.applicability_status.value
+    assert row["evidence_status"] == cable.evidence_status.value
     assert row["mass_kg"] == repr(cable.trade.mass_kg)
     assert row["delay_s"] == repr(cable.trade.delay_s)
     assert row["attenuation_db"] == repr(cable.trade.attenuation_db)
     assert row["input_power_w"] == repr(cable.trade.input_power_w)
     assert row["output_power_w"] == repr(cable.trade.output_power_w)
     assert row["lost_power_w"] == repr(cable.trade.lost_power_w)
+    assert row["attenuation_basis"] == (cable.trade.attenuation_basis or "")
+    assert row["diagnostic_codes"] == ";".join(cable.diagnostic_codes)
 
 
 def test_contribution_and_evidence_rows_retain_provenance(
@@ -166,6 +208,43 @@ def test_contribution_and_evidence_rows_retain_provenance(
     ]
     assert json.loads(evidence[0]["model_card_json"])["status"] == "not_assessed"
 
+    for row, contribution in zip(contributions, run.contributions, strict=True):
+        assert row == {
+            "run_id": run.run_id,
+            "result_fingerprint": run.result_fingerprint,
+            "contribution_id": contribution.contribution_id,
+            "owner_id": contribution.owner_id,
+            "model_id": contribution.model_id,
+            "model_version": contribution.model_version,
+            "requirement": contribution.requirement.value,
+            "status": contribution.status.value,
+            "endpoint_node_ids": ";".join(contribution.endpoint_node_ids),
+            "receiving_stage_id": contribution.receiving_stage_id or "",
+            "heat_current_w": (
+                ""
+                if contribution.heat_current_w is None
+                else repr(contribution.heat_current_w)
+            ),
+            "ledger_entries_json": _contracts_cell(contribution.ledger_entries),
+            "capacity_accounting_json": _contracts_cell(
+                contribution.capacity_accounting
+            ),
+            "data_references_json": _contracts_cell(contribution.data_references),
+            "authored_source_json": _contract_cell(contribution.authored_source),
+            "applicability_status": contribution.applicability_status.value,
+            "evidence_status": contribution.evidence_status.value,
+            "diagnostic_codes": ";".join(contribution.diagnostic_codes),
+        }
+    for row, evidence_item in zip(evidence, run.evidence_snapshot, strict=True):
+        assert row == {
+            "model_id": evidence_item.model_id,
+            "model_version": evidence_item.model_version,
+            "model_card_json": _contract_cell(evidence_item.model_card),
+            "validation_evidence_json": _contracts_cell(
+                evidence_item.validation_evidence
+            ),
+        }
+
 
 def test_catalog_csv_pins_selected_record() -> None:
     result = analyze_project_file(
@@ -177,6 +256,14 @@ def test_catalog_csv_pins_selected_record() -> None:
 
     row = _rows(_files(result)["catalog_snapshot.csv"])[0]
 
-    assert row["record_id"] == "gld-009-approved-capacity"
-    assert row["record_hash"].startswith("sha256:")
-    assert row["licensing_status"] == "user_supplied"
+    source = result.catalog_snapshot[0]
+    assert row == {
+        "catalog_id": source.catalog_id,
+        "catalog_version": source.catalog_version,
+        "manifest_hash": source.manifest_hash,
+        "record_id": "gld-009-approved-capacity",
+        "record_version": source.record_version,
+        "record_hash": source.record_hash,
+        "evidence_status": source.evidence_status.value,
+        "licensing_status": "user_supplied",
+    }
