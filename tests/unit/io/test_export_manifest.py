@@ -97,6 +97,15 @@ def test_bundle_verifier_rejects_changed_and_extra_files(tmp_path: Path) -> None
     assert extra.value.code == "EXPORT_BUNDLE_CONTENT_MISMATCH"
 
 
+def test_bundle_verifier_rejects_a_missing_manifest_with_a_typed_error(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(ExportManifestError) as raised:
+        verify_export_bundle(tmp_path)
+
+    assert raised.value.code == "EXPORT_MANIFEST_UNREADABLE"
+
+
 def test_unknown_manifest_fields_fail_schema_validation() -> None:
     entry = ExportFileEntry(
         filename="stages.csv",

@@ -5,8 +5,8 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from cryoopt.contracts.catalog_file import CatalogFile
-from cryoopt.io.catalog_json_parsing import CatalogJsonError, parse_catalog_json
 from cryoopt.fingerprint_encoding import canonical_json_fingerprint
+from cryoopt.io.catalog_json_parsing import CatalogJsonError, parse_catalog_json
 from cryoopt.json_types import JsonValue
 from cryoopt.version import CATALOG_HASH_POLICY
 
