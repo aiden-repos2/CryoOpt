@@ -6,8 +6,11 @@ from typing import Any, cast
 from cryoopt.contracts.diagnostics import Diagnostic, Severity
 from cryoopt.contracts.diff import (
     DeltaStatus,
+    DiffBasisSnapshot,
+    DiffCatalogManifest,
     DiffMetricCell,
     DiffMetricRow,
+    DiffModelVersion,
     DiffStatus,
     MetricScope,
     ReportOutcomeReference,
@@ -68,6 +71,7 @@ def diff_fixture(*, report_candidate: bool = False) -> ScenarioDiff:
 def _run(scenario_id: str, index: int) -> RunOutcomeReference:
     return RunOutcomeReference(
         scenario_id=scenario_id,
+        basis=_basis(),
         run_id=f"run-{scenario_id}",
         artifact_hash=HASHES[index],
         input_fingerprint=HASHES[index + 1],
@@ -85,9 +89,33 @@ def _run(scenario_id: str, index: int) -> RunOutcomeReference:
 def _report(scenario_id: str) -> ReportOutcomeReference:
     return ReportOutcomeReference(
         scenario_id=scenario_id,
+        basis=_basis(),
         report_id=f"report-{scenario_id}",
         artifact_hash=HASHES[9],
         status=ValidationStatus.RESOURCE_ERROR,
+    )
+
+
+def _basis() -> DiffBasisSnapshot:
+    return DiffBasisSnapshot(
+        project_id="project-1",
+        source_artifact_hash=HASHES[3],
+        project_fingerprint=HASHES[4],
+        fingerprint_policy="sha256-f64-project-v1",
+        engine=EngineIdentity(package_version="0.1.0", build_id="build-1"),
+        model_versions=(
+            DiffModelVersion(model_id="SM-BAL-001", model_version="1.0.0"),
+        ),
+        catalog_manifests=(
+            DiffCatalogManifest(
+                catalog_id="catalog-a",
+                catalog_version="1.0.0",
+                manifest_hash=HASHES[10],
+            ),
+        ),
+        numerical_policy_id="NUM-001",
+        numerical_policy_version=1,
+        physical_constants_version="CODATA-2018",
     )
 
 

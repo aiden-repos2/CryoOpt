@@ -147,6 +147,114 @@
       "title": "Diagnostic",
       "type": "object"
     },
+    "DiffBasisSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_manifests": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DiffCatalogManifest"
+          },
+          "title": "Catalog Manifests",
+          "type": "array"
+        },
+        "engine": {
+          "$ref": "#/$defs/EngineIdentity"
+        },
+        "fingerprint_policy": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Fingerprint Policy",
+          "type": "string"
+        },
+        "model_versions": {
+          "items": {
+            "$ref": "#/$defs/DiffModelVersion"
+          },
+          "minItems": 1,
+          "title": "Model Versions",
+          "type": "array"
+        },
+        "numerical_policy_id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$",
+          "title": "Numerical Policy Id",
+          "type": "string"
+        },
+        "numerical_policy_version": {
+          "minimum": 1,
+          "title": "Numerical Policy Version",
+          "type": "integer"
+        },
+        "physical_constants_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Physical Constants Version",
+          "type": "string"
+        },
+        "project_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Project Fingerprint",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "source_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source checksum",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "source_artifact_hash",
+        "project_fingerprint",
+        "fingerprint_policy",
+        "engine",
+        "model_versions",
+        "numerical_policy_id",
+        "numerical_policy_version",
+        "physical_constants_version"
+      ],
+      "title": "DiffBasisSnapshot",
+      "type": "object"
+    },
+    "DiffCatalogManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "catalog_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Catalog Version",
+          "type": "string"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Manifest Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "catalog_version",
+        "manifest_hash"
+      ],
+      "title": "DiffCatalogManifest",
+      "type": "object"
+    },
     "DiffMetricCell": {
       "additionalProperties": false,
       "properties": {
@@ -299,6 +407,29 @@
       "title": "DiffMetricRow",
       "type": "object"
     },
+    "DiffModelVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version"
+      ],
+      "title": "DiffModelVersion",
+      "type": "object"
+    },
     "DiffStatus": {
       "enum": [
         "complete",
@@ -382,6 +513,9 @@
           "title": "Checksum",
           "type": "string"
         },
+        "basis": {
+          "$ref": "#/$defs/DiffBasisSnapshot"
+        },
         "outcome_type": {
           "const": "validation_report",
           "default": "validation_report",
@@ -409,6 +543,7 @@
       "required": [
         "artifact_hash",
         "scenario_id",
+        "basis",
         "report_id",
         "status"
       ],
@@ -466,6 +601,9 @@
           "title": "Checksum",
           "type": "string"
         },
+        "basis": {
+          "$ref": "#/$defs/DiffBasisSnapshot"
+        },
         "cable_statuses": {
           "default": [],
           "items": {
@@ -522,6 +660,7 @@
       "required": [
         "artifact_hash",
         "scenario_id",
+        "basis",
         "run_id",
         "input_fingerprint",
         "result_fingerprint",

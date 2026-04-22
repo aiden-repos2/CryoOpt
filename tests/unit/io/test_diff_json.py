@@ -23,6 +23,17 @@ def _payload() -> dict[str, Any]:
     )
 
 
+def _change_engine_package(payload: dict[str, Any]) -> None:
+    payload["engine"]["package_version"] = "9.9.9"
+    for outcome in payload["scenario_outcomes"]:
+        outcome["basis"]["engine"]["package_version"] = "9.9.9"
+
+
+def _change_physical_constants(payload: dict[str, Any]) -> None:
+    for outcome in payload["scenario_outcomes"]:
+        outcome["basis"]["physical_constants_version"] = "CODATA-2022"
+
+
 def test_pretty_and_compact_diff_json_round_trip() -> None:
     diff = diff_fixture()
 
@@ -73,13 +84,17 @@ def test_atomic_writer_cleans_up_after_replace_failure(
             "COMPARISON_ARTIFACT_HASH_MISMATCH",
         ),
         (
-            lambda payload: payload["engine"].update(package_version="9.9.9"),
+            _change_engine_package,
             "COMPARISON_FINGERPRINT_MISMATCH",
         ),
         (
             lambda payload: payload["scenario_outcomes"][1].update(
                 result_fingerprint=HASHES[15]
             ),
+            "COMPARISON_FINGERPRINT_MISMATCH",
+        ),
+        (
+            _change_physical_constants,
             "COMPARISON_FINGERPRINT_MISMATCH",
         ),
         (

@@ -8,7 +8,13 @@ from pydantic import Field, FiniteFloat, model_validator
 
 from cryoopt.contracts.base import CheckedRecord, FrozenContract
 from cryoopt.contracts.diagnostics import Diagnostic, DiagnosticCode
-from cryoopt.contracts.identifiers import Identifier, Sha256Digest
+from cryoopt.contracts.identifiers import (
+    Identifier,
+    ModelId,
+    PolicyId,
+    Sha256Digest,
+    Version,
+)
 from cryoopt.contracts.run import EngineIdentity, RunEnvironment, RunStatus
 from cryoopt.contracts.status import ApplicabilityStatus, CalculationStatus
 from cryoopt.contracts.validation import ValidationStatus
@@ -44,6 +50,46 @@ class MetricScope(StrEnum):
     CABLE = "cable"
 
 
+class DiffModelVersion(FrozenContract):
+    model_id: ModelId
+    model_version: Version
+
+
+class DiffCatalogManifest(FrozenContract):
+    catalog_id: Identifier
+    catalog_version: Version
+    manifest_hash: Sha256Digest
+
+
+class DiffBasisSnapshot(FrozenContract):
+    project_id: Identifier
+    source_artifact_hash: Sha256Digest = Field(title="Source checksum")
+    project_fingerprint: Sha256Digest
+    fingerprint_policy: str = Field(min_length=1, max_length=100)
+    engine: EngineIdentity
+    model_versions: tuple[DiffModelVersion, ...] = Field(min_length=1)
+    catalog_manifests: tuple[DiffCatalogManifest, ...] = ()
+    numerical_policy_id: PolicyId
+    numerical_policy_version: int = Field(ge=1)
+    physical_constants_version: Version
+
+    @model_validator(mode="after")
+    def validate_canonical_pins(self) -> "DiffBasisSnapshot":
+        model_ids = tuple(item.model_id for item in self.model_versions)
+        if model_ids != tuple(sorted(set(model_ids))):
+            raise ValueError("scenario basis model versions must be unique and ordered")
+        catalog_ids = tuple(item.catalog_id for item in self.catalog_manifests)
+        if catalog_ids != tuple(sorted(set(catalog_ids))):
+            raise ValueError(
+                "scenario basis catalog manifests must be unique and ordered"
+            )
+        return self
+
+    @property
+    def source_checksum(self) -> str:
+        return self.source_artifact_hash
+
+
 class SourceValueStatus(StrEnum):
     AVAILABLE = "available"
     OUTCOME_UNAVAILABLE = "outcome_unavailable"
@@ -72,6 +118,7 @@ class CableStatusReference(FrozenContract):
 class RunOutcomeReference(CheckedRecord):
     outcome_type: Literal["analysis_run"] = "analysis_run"
     scenario_id: Identifier
+    basis: DiffBasisSnapshot
     run_id: Identifier
     input_fingerprint: Sha256Digest
     result_fingerprint: Sha256Digest
@@ -92,6 +139,7 @@ class RunOutcomeReference(CheckedRecord):
 class ReportOutcomeReference(CheckedRecord):
     outcome_type: Literal["validation_report"] = "validation_report"
     scenario_id: Identifier
+    basis: DiffBasisSnapshot
     report_id: Identifier
     status: ValidationStatus
 

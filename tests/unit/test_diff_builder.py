@@ -14,6 +14,7 @@ from cryoopt.analysis import (
     compare_named_scenarios,
 )
 from cryoopt.application.analyze_project import analyze_prepared_project
+from cryoopt.application.diff_basis_snapshot import diff_basis_snapshot
 from cryoopt.application.diff_builder import build_scenario_diff
 from cryoopt.application.diff_context import (
     DiffContext,
@@ -49,7 +50,7 @@ def _diff_context(*, alternate: bool = False) -> DiffContext:
         created_at_utc=datetime(2026, 8, 4, 12, tzinfo=UTC)
         + (timedelta(seconds=1) if alternate else timedelta()),
         environment=_environment(alternate=alternate),
-        build_id="build-b" if alternate else "build-a",
+        build_id="run-build",
     )
 
 
@@ -98,7 +99,7 @@ def test_builder_converts_canonical_rows_and_seals_deterministically(
 
     assert first == second
     assert first.diff_id == "diff-a"
-    assert first.engine.build_id == "build-a"
+    assert first.engine.build_id == "run-build"
     assert first.project_id == prepared.source_project.project_id
     assert first.source_checksum == prepared.source_checksum
     assert first.project_fingerprint == prepared.project_fingerprint
@@ -112,6 +113,9 @@ def test_builder_converts_canonical_rows_and_seals_deterministically(
         if isinstance(item, RunOutcomeReference)
     )
     assert len(run_outcomes) == 2
+    assert tuple(item.basis for item in run_outcomes) == tuple(
+        diff_basis_snapshot(comparable_from_analysis_run(run).basis) for run in runs
+    )
     assert all(item.stage_ids == ("stage-4k",) for item in run_outcomes)
     assert all(
         tuple(cable.cable_id for cable in item.cable_statuses) == ("cable-1",)

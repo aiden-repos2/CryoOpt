@@ -94,6 +94,7 @@ def test_diff_export_uses_diff_tables_and_identity(tmp_path: Path) -> None:
     assert manifest.diff_fingerprint == diff.diff_fingerprint
     assert manifest.scenario_id is None
     assert tuple(item.filename for item in manifest.files) == (
+        "comparison_bases.csv",
         "comparison_diagnostics.csv",
         "comparison_metrics.csv",
         "comparison_outcomes.csv",

@@ -10,8 +10,11 @@ from cryoopt.contracts.diff import (
     CableMetricId,
     CableStatusReference,
     DeltaStatus,
+    DiffBasisSnapshot,
+    DiffCatalogManifest,
     DiffMetricCell,
     DiffMetricRow,
+    DiffModelVersion,
     DiffStatus,
     MetricScope,
     ReportOutcomeReference,
@@ -36,6 +39,31 @@ from cryoopt.contracts.validation import ValidationStatus
 HASHES = tuple(f"sha256:{digit * 64}" for digit in "123456789abcdef")
 
 
+def _basis(**changes: object) -> DiffBasisSnapshot:
+    values: dict[str, object] = {
+        "project_id": "project-1",
+        "source_artifact_hash": HASHES[3],
+        "project_fingerprint": HASHES[4],
+        "fingerprint_policy": "sha256-f64-project-v1",
+        "engine": EngineIdentity(package_version="0.1.0", build_id="build-1"),
+        "model_versions": (
+            DiffModelVersion(model_id="SM-BAL-001", model_version="1.0.0"),
+        ),
+        "catalog_manifests": (
+            DiffCatalogManifest(
+                catalog_id="catalog-a",
+                catalog_version="1.0.0",
+                manifest_hash=HASHES[8],
+            ),
+        ),
+        "numerical_policy_id": "NUM-001",
+        "numerical_policy_version": 1,
+        "physical_constants_version": "CODATA-2018",
+    }
+    values.update(changes)
+    return DiffBasisSnapshot(**values)  # type: ignore[arg-type]
+
+
 def _run(
     scenario_id: str,
     *,
@@ -43,6 +71,7 @@ def _run(
 ) -> RunOutcomeReference:
     return RunOutcomeReference(
         scenario_id=scenario_id,
+        basis=_basis(),
         run_id=f"run-{scenario_id}",
         artifact_hash=HASHES[0],
         input_fingerprint=HASHES[1],
@@ -221,6 +250,69 @@ def test_outcomes_baseline_rows_cells_and_diagnostics_are_canonical() -> None:
     _reject(payload, "diagnostics must be unique and ordered")
 
 
+def test_diff_bases_require_canonical_pins_and_consistent_identity() -> None:
+    with pytest.raises(ValidationError, match="model versions must be unique"):
+        _basis(
+            model_versions=(
+                DiffModelVersion(model_id="SM-CND-001", model_version="1.0.0"),
+                DiffModelVersion(model_id="SM-BAL-001", model_version="1.0.0"),
+            )
+        )
+    with pytest.raises(ValidationError, match="catalog manifests must be unique"):
+        _basis(
+            catalog_manifests=(
+                DiffCatalogManifest(
+                    catalog_id="catalog-b",
+                    catalog_version="1.0.0",
+                    manifest_hash=HASHES[8],
+                ),
+                DiffCatalogManifest(
+                    catalog_id="catalog-a",
+                    catalog_version="1.0.0",
+                    manifest_hash=HASHES[9],
+                ),
+            )
+        )
+
+    payload = _payload()
+    payload["scenario_outcomes"][0]["basis"]["project_fingerprint"] = HASHES[9]
+    _reject(payload, "project identity must match the baseline basis")
+
+    payload = _payload()
+    payload["scenario_outcomes"][1]["basis"]["physical_constants_version"] = (
+        "CODATA-2022"
+    )
+    _reject(payload, "non-failed scenario outcomes must share one basis")
+
+    payload = _payload()
+    payload["engine"]["build_id"] = "different-build"
+    _reject(payload, "engine must match the baseline basis engine")
+
+
+def test_failed_diff_preserves_each_incompatible_basis() -> None:
+    issue = Diagnostic(
+        code="COMPARISON_INCOMPATIBLE_RUN",
+        severity=Severity.ERROR,
+        message="incompatible",
+        path="/outcomes/candidate/basis",
+        object_id="candidate",
+    )
+    candidate = _run("candidate").model_copy(
+        update={"basis": _basis(physical_constants_version="CODATA-2022")}
+    )
+
+    document = _document(
+        scenario_outcomes=(_run("baseline"), candidate),
+        metrics=(),
+        comparison_status=DiffStatus.FAILED,
+        diagnostics=(issue,),
+    )
+
+    assert document.scenario_outcomes[0].basis != document.scenario_outcomes[1].basis
+    restored = ScenarioDiff.model_validate_json(document.model_dump_json(), strict=True)
+    assert restored.scenario_outcomes[1].basis == candidate.basis
+
+
 def test_metric_registry_units_and_exact_deltas_are_enforced() -> None:
     payload = _payload()
     payload["metrics"].pop()
@@ -295,6 +387,7 @@ def test_zero_baseline_requires_only_relative_delta_to_be_undefined() -> None:
 def test_report_reference_is_retained_without_an_input_fingerprint() -> None:
     report = ReportOutcomeReference(
         scenario_id="candidate",
+        basis=_basis(),
         report_id="report-candidate",
         artifact_hash=HASHES[7],
         status=ValidationStatus.RESOURCE_ERROR,
@@ -435,6 +528,7 @@ def test_valid_validation_report_cannot_stand_in_for_a_run() -> None:
     with pytest.raises(ValidationError, match="report outcomes must be non-valid"):
         ReportOutcomeReference(
             scenario_id="candidate",
+            basis=_basis(),
             report_id="report-candidate",
             artifact_hash=HASHES[7],
             status=ValidationStatus.VALID,

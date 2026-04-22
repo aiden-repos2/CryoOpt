@@ -46,6 +46,7 @@ def test_diff_csv_set_and_bytes_are_canonical() -> None:
     second = diff_csv_files(diff)
 
     assert tuple(item.name for item in first) == (
+        "comparison_bases.csv",
         "comparison_diagnostics.csv",
         "comparison_metrics.csv",
         "comparison_outcomes.csv",
@@ -53,6 +54,53 @@ def test_diff_csv_set_and_bytes_are_canonical() -> None:
     )
     assert first == second
     assert all(item.data.endswith(b"\n") for item in first)
+
+
+def test_basis_rows_reconcile_every_persisted_outcome_basis_field() -> None:
+    diff = diff_fixture(report_candidate=True)
+    rows = _rows(_files(diff)["comparison_bases.csv"])
+
+    assert len(rows) == len(diff.scenario_outcomes)
+    for index, (row, outcome) in enumerate(
+        zip(rows, diff.scenario_outcomes, strict=True), start=1
+    ):
+        basis = outcome.basis
+        assert row == {
+            "comparison_id": diff.diff_id,
+            "basis_index": str(index),
+            "scenario_id": outcome.scenario_id,
+            "is_baseline": str(
+                outcome.scenario_id == diff.baseline_scenario_id
+            ).lower(),
+            "outcome_type": outcome.outcome_type,
+            "project_id": basis.project_id,
+            "source_artifact_hash": basis.source_checksum,
+            "project_fingerprint": basis.project_fingerprint,
+            "project_fingerprint_policy": basis.fingerprint_policy,
+            "package_version": basis.engine.package_version,
+            "build_id": basis.engine.build_id or "",
+            "model_versions_json": json.dumps(
+                [
+                    item.model_dump(mode="json", exclude_none=True)
+                    for item in basis.model_versions
+                ],
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+            "catalog_manifests_json": json.dumps(
+                [
+                    item.model_dump(mode="json", exclude_none=True)
+                    for item in basis.catalog_manifests
+                ],
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+            "numerical_policy_id": basis.numerical_policy_id,
+            "numerical_policy_version": str(basis.numerical_policy_version),
+            "physical_constants_version": basis.physical_constants_version,
+        }
 
 
 def test_summary_and_diagnostics_preserve_document_identity() -> None:

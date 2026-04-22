@@ -38,13 +38,13 @@ def _run_context(label: str, *, scenario_id: str = "baseline") -> RunContext:
     )
 
 
-def _diff_context(label: str) -> DiffContext:
+def _diff_context(label: str, *, build_label: str | None = None) -> DiffContext:
     offset = timedelta(seconds=0 if label == "a" else 1)
     return DiffContext(
         diff_id=f"diff-{label}",
         created_at_utc=datetime(2026, 8, 4, 13, tzinfo=UTC) + offset,
         environment=_environment(label),
-        build_id=f"diff-build-{label}",
+        build_id=f"build-{build_label or label}",
     )
 
 
@@ -80,7 +80,7 @@ def test_run_scientific_identities_ignore_execution_metadata(
     assert restored.checksum == first.checksum
 
 
-def test_diff_identity_ignores_run_and_diff_contexts() -> None:
+def test_diff_identity_tracks_basis_not_instance_context() -> None:
     source = DIFF_PROJECT.read_bytes()
     first = _diff(
         compare_project_bytes(
@@ -96,6 +96,15 @@ def test_diff_identity_ignores_run_and_diff_contexts() -> None:
             source,
             baseline_scenario_id=PAIR[0],
             scenario_ids=PAIR,
+            context=_diff_context("b", build_label="a"),
+            run_contexts={item: _run_context("a", scenario_id=item) for item in PAIR},
+        )
+    )
+    changed_basis = _diff(
+        compare_project_bytes(
+            source,
+            baseline_scenario_id=PAIR[0],
+            scenario_ids=PAIR,
             context=_diff_context("b"),
             run_contexts={item: _run_context("b", scenario_id=item) for item in PAIR},
         )
@@ -106,8 +115,12 @@ def test_diff_identity_ignores_run_and_diff_contexts() -> None:
     assert first.project_fingerprint == second.project_fingerprint
     assert first.diff_fingerprint == second.diff_fingerprint
     assert first.checksum != second.checksum
-    assert tuple(item.checksum for item in first.scenario_outcomes) != tuple(
+    assert tuple(item.checksum for item in first.scenario_outcomes) == tuple(
         item.checksum for item in second.scenario_outcomes
+    )
+    assert first.diff_fingerprint != changed_basis.diff_fingerprint
+    assert tuple(item.basis for item in first.scenario_outcomes) != tuple(
+        item.basis for item in changed_basis.scenario_outcomes
     )
 
     restored = load_scenario_diff(scenario_diff_json(first, indent=None))

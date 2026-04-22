@@ -86,6 +86,7 @@ def test_public_diff_persistence_and_tables_share_one_document(
 
     assert restored == outcome
     assert {item.name for item in tables} == {
+        "comparison_bases.csv",
         "comparison_summary.csv",
         "comparison_outcomes.csv",
         "comparison_metrics.csv",

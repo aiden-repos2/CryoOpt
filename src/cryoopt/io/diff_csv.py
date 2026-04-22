@@ -16,10 +16,12 @@ from cryoopt.io.csv_encoding import (
     joined_cell,
     numeric_cell,
 )
+from cryoopt.io.diff_csv_bases import diff_bases_csv
 
 
 def diff_csv_files(diff: ScenarioDiff) -> tuple[CsvFile, ...]:
     files = (
+        diff_bases_csv(diff),
         _summary(diff),
         _outcomes(diff),
         _metrics(diff),

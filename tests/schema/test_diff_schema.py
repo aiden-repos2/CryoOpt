@@ -11,6 +11,21 @@ def test_diff_schema_exposes_tagged_outcomes_and_integrity_fields() -> None:
         "analysis_run",
         "validation_report",
     }
+    basis = schema["$defs"]["DiffBasisSnapshot"]
+    assert {
+        "project_id",
+        "source_artifact_hash",
+        "project_fingerprint",
+        "fingerprint_policy",
+        "engine",
+        "model_versions",
+        "catalog_manifests",
+        "numerical_policy_id",
+        "numerical_policy_version",
+        "physical_constants_version",
+    } <= set(basis["properties"])
+    assert "basis" in schema["$defs"]["RunOutcomeReference"]["required"]
+    assert "basis" in schema["$defs"]["ReportOutcomeReference"]["required"]
     assert {
         "baseline_scenario_id",
         "comparison_fingerprint",
