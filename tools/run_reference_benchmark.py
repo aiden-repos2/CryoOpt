@@ -2,13 +2,14 @@
 
 import argparse
 import json
-import platform
 import statistics
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
 
 from cryoopt.application.analyze_project import analyze_project_file
+from cryoopt.application.runtime_environment import current_environment
 from cryoopt.contracts.run import AnalysisRun
 
 ROOT = Path(__file__).parents[1]
@@ -35,6 +36,7 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
     if len(result.stage_balances) != 10 or len(result.contributions) != 200:
         raise RuntimeError("performance fixture has an unexpected calculation size")
     median_s = statistics.median(durations)
+    environment = current_environment()
     return {
         "benchmark_schema_version": 1,
         "project": project.name,
@@ -46,8 +48,10 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
         "median_s": median_s,
         "threshold_s": threshold_s,
         "passed": median_s < threshold_s,
-        "python_version": platform.python_version(),
-        "platform": platform.platform(),
+        "environment": {
+            "cryoopt_version": version("cryoopt"),
+            **environment.model_dump(mode="json", exclude_none=True),
+        },
     }
 
 
@@ -56,6 +60,7 @@ def main() -> int:
     parser.add_argument("--project", type=Path, default=DEFAULT_PROJECT)
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--threshold-seconds", type=float, default=5.0)
+    parser.add_argument("--output", type=Path)
     arguments = parser.parse_args()
     if arguments.repetitions < 1 or arguments.threshold_seconds <= 0:
         parser.error("repetitions and threshold must be positive")
@@ -64,7 +69,11 @@ def main() -> int:
         arguments.repetitions,
         arguments.threshold_seconds,
     )
-    print(json.dumps(report, indent=2, sort_keys=True))
+    text = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if arguments.output is not None:
+        arguments.output.parent.mkdir(parents=True, exist_ok=True)
+        arguments.output.write_text(text, encoding="utf-8")
+    print(text, end="")
     return 0 if report["passed"] else 1
 
 
