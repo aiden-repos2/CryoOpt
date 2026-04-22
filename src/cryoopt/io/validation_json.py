@@ -9,13 +9,16 @@ from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.validation import ValidationReport
+from cryoopt.io.fingerprints import input_fingerprint
 from cryoopt.io.validation_integrity import validation_checksum
 from cryoopt.json_types import JsonValue
+from cryoopt.normalization.project import normalize_authored_project
 from cryoopt.validation_limits import (
     MAX_FREE_TEXT_LENGTH,
     MAX_PROJECT_DEPTH,
     MAX_RUN_BYTES,
 )
+from cryoopt.version import FINGERPRINT_POLICY
 
 MAX_VALIDATION_REPORT_BYTES = MAX_RUN_BYTES
 
@@ -50,6 +53,7 @@ def load_validation_report(data: bytes) -> ValidationReport:
             "VALIDATION_ARTIFACT_HASH_MISMATCH",
             "validation report hash does not match its persisted content",
         )
+    _verify_valid_identity(report)
     return report
 
 
@@ -61,6 +65,7 @@ def validation_report_json(
             "VALIDATION_ARTIFACT_HASH_MISMATCH",
             "validation report hash does not match its persisted content",
         )
+    _verify_valid_identity(report)
     payload = report.model_dump(mode="json", exclude_none=True)
     return (
         json.dumps(
@@ -72,6 +77,31 @@ def validation_report_json(
         )
         + "\n"
     ).encode()
+
+
+def _verify_valid_identity(report: ValidationReport) -> None:
+    snapshot = report.source_project_snapshot
+    if snapshot is None:
+        return
+    if (
+        report.project_id != snapshot.project_id
+        or report.project_schema_version != snapshot.schema_version
+    ):
+        raise ValidationJsonError(
+            "VALIDATION_PROJECT_IDENTITY_MISMATCH",
+            "validation report project identity contradicts its snapshot",
+        )
+    if report.fingerprint_policy != FINGERPRINT_POLICY:
+        raise ValidationJsonError(
+            "VALIDATION_FINGERPRINT_POLICY_MISMATCH",
+            "validation report uses an unsupported fingerprint policy",
+        )
+    expected = input_fingerprint(normalize_authored_project(snapshot))
+    if report.input_fingerprint != expected:
+        raise ValidationJsonError(
+            "VALIDATION_INPUT_FINGERPRINT_MISMATCH",
+            "validation report fingerprint contradicts its project snapshot",
+        )
 
 
 def write_validation_report(path: str | Path, report: ValidationReport) -> None:

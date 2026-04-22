@@ -73,13 +73,13 @@ def prepare_parsed_project(
 ) -> ProjectPreparationOutcome:
     project = parsed.source_project
     registry = catalog_registry
-    if (
-        project.catalog_manifests
-        and registry is None
-        and parsed.source_path is not None
-    ):
+    if project.catalog_manifests and parsed.source_path is not None:
         try:
-            registry = load_project_catalogs(parsed.source_path, project)
+            registry = load_project_catalogs(
+                parsed.source_path,
+                project,
+                bundled_registry=catalog_registry,
+            )
         except CatalogResolutionError as exc:
             return catalog_failure(
                 exc,
