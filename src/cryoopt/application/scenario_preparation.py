@@ -32,11 +32,12 @@ def prepare_project_scenario(
         reference.catalog_id for reference in record_references(scenario.system)
     )
     registry = catalog_registry
-    if catalog_ids and registry is None and parsed.source_path is not None:
+    if catalog_ids and parsed.source_path is not None:
         try:
             registry = load_project_catalogs(
                 parsed.source_path,
                 project,
+                bundled_registry=catalog_registry,
                 catalog_ids=catalog_ids,
             )
         except CatalogResolutionError as exc:
