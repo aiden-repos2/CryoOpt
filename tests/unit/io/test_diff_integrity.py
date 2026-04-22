@@ -6,6 +6,7 @@ from cryoopt.contracts.diagnostics import Severity
 from cryoopt.contracts.diff import (
     ReportOutcomeReference,
     RunOutcomeReference,
+    ScenarioDiff,
 )
 from cryoopt.contracts.run import EngineIdentity, RunEnvironment
 from cryoopt.contracts.validation import ValidationStatus
@@ -15,6 +16,17 @@ from cryoopt.io.diff_integrity import (
     diff_fingerprint,
     seal_scenario_diff,
 )
+
+
+def _with_basis_updates(
+    diff: ScenarioDiff,
+    **updates: object,
+) -> tuple[RunOutcomeReference | ReportOutcomeReference, ...]:
+    outcomes = diff.scenario_outcomes
+    return tuple(
+        item.model_copy(update={"basis": item.basis.model_copy(update=updates)})
+        for item in outcomes
+    )
 
 
 def test_sealing_derives_both_identities_without_mutating_the_draft() -> None:
@@ -51,11 +63,6 @@ def test_volatile_instance_and_prose_fields_do_not_change_scientific_identity() 
         update={
             "comparison_id": "diff-volatile",
             "created_at_utc": datetime(2026, 8, 5, 12, tzinfo=UTC),
-            "engine": EngineIdentity(
-                package_version=original.engine.package_version,
-                build_id="different-build",
-            ),
-            "source_artifact_hash": HASHES[13],
             "scenario_outcomes": outcomes,
             "diagnostics": (diagnostic,),
             "environment": RunEnvironment(
@@ -109,13 +116,32 @@ def test_stable_scientific_and_diagnostic_fields_change_fingerprint() -> None:
     changed_severity = original.diagnostics[0].model_copy(
         update={"severity": Severity.INFO}
     )
+    changed_project_fingerprint = HASHES[15]
+    project_outcomes = _with_basis_updates(
+        original, project_fingerprint=changed_project_fingerprint
+    )
+    changed_source_hash = HASHES[13]
+    source_outcomes = _with_basis_updates(
+        original, source_artifact_hash=changed_source_hash
+    )
+    changed_engine = EngineIdentity(package_version="0.2.0", build_id="build-1")
+    engine_outcomes = _with_basis_updates(original, engine=changed_engine)
 
     variants = (
-        original.model_copy(update={"project_fingerprint": HASHES[15]}),
         original.model_copy(
             update={
-                "engine": EngineIdentity(package_version="0.2.0", build_id="build-1")
+                "project_fingerprint": changed_project_fingerprint,
+                "scenario_outcomes": project_outcomes,
             }
+        ),
+        original.model_copy(
+            update={
+                "source_artifact_hash": changed_source_hash,
+                "scenario_outcomes": source_outcomes,
+            }
+        ),
+        original.model_copy(
+            update={"engine": changed_engine, "scenario_outcomes": engine_outcomes}
         ),
         original.model_copy(
             update={"scenario_outcomes": (original.scenario_outcomes[0], changed_run)}

@@ -23,6 +23,31 @@ def validate_diff(diff: ScenarioDiff) -> None:
         raise ValueError("scenario outcomes must be unique and ordered")
     if scenario_ids.count(diff.baseline_scenario_id) != 1:
         raise ValueError("scenario diff must identify exactly one baseline outcome")
+    baseline = next(
+        item
+        for item in diff.scenario_outcomes
+        if item.scenario_id == diff.baseline_scenario_id
+    )
+    baseline_identity = (
+        baseline.basis.project_id,
+        baseline.basis.source_checksum,
+        baseline.basis.project_fingerprint,
+        baseline.basis.fingerprint_policy,
+    )
+    document_identity = (
+        diff.project_id,
+        diff.source_checksum,
+        diff.project_fingerprint,
+        diff.project_fingerprint_policy,
+    )
+    if baseline_identity != document_identity:
+        raise ValueError("project identity must match the baseline basis")
+    if baseline.basis.engine != diff.engine:
+        raise ValueError("analysis engine must match the baseline basis engine")
+    if diff.status is not DiffStatus.FAILED and any(
+        item.basis != baseline.basis for item in diff.scenario_outcomes
+    ):
+        raise ValueError("non-failed scenario outcomes must share one basis")
     dependencies = diff.environment.dependencies
     if dependencies != tuple(sorted(set(dependencies))):
         raise ValueError("dependencies must be unique and ordered")

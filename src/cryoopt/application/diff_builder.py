@@ -5,7 +5,9 @@ from typing import Literal, cast
 
 from cryoopt.analysis.diff_adapters import comparable_from_analysis_run
 from cryoopt.analysis.diff_models import (
+    CatalogManifestBasis,
     ComparableScenario,
+    DiffBasis,
     DiffCell,
     MetricDiff,
     ScenarioDeltas,
@@ -14,6 +16,7 @@ from cryoopt.analysis.diff_models import (
 from cryoopt.analysis.diff_models import (
     MetricScope as AnalysisMetricScope,
 )
+from cryoopt.application.diff_basis_snapshot import diff_basis_snapshot
 from cryoopt.application.diff_context import DiffContext
 from cryoopt.application.project_preparation import PreparedProject
 from cryoopt.application.project_source import ParsedProject
@@ -21,6 +24,7 @@ from cryoopt.contracts.diff import (
     CableMetricId,
     CableStatusReference,
     DeltaStatus,
+    DiffBasisSnapshot,
     DiffMetricCell,
     DiffMetricRow,
     DiffStatus,
@@ -62,11 +66,12 @@ def build_scenario_diff(
         diff,
     )
     outcome_references = tuple(
-        _run_reference(run)
+        _run_reference(run, diff_basis_snapshot(outcome.basis))
         if (run := ordered_runs.get(outcome.scenario_id)) is not None
         else _report_reference(
             outcome.scenario_id,
             ordered_reports[outcome.scenario_id],
+            diff_basis_snapshot(outcome.basis),
         )
         for outcome in diff.outcomes
     )
@@ -132,6 +137,7 @@ def _validated_outcomes(
                 reports_by_scenario[outcome.scenario_id].checksum
             ):
                 raise ValueError("scenario outcome does not match its report")
+            _validate_unavailable_basis(prepared, outcome)
             continue
         _validate_run_identity(prepared, run)
         if not isinstance(outcome, ComparableScenario):
@@ -139,6 +145,35 @@ def _validated_outcomes(
         if comparable_from_analysis_run(run) != outcome:
             raise ValueError("scenario outcome does not match its analysis run")
     return runs_by_scenario, reports_by_scenario
+
+
+def _validate_unavailable_basis(
+    prepared: PreparedProject | ParsedProject,
+    outcome: UnavailableScenario,
+) -> None:
+    project = prepared.source_project
+    policy = project.model_policy
+    expected = DiffBasis(
+        project_id=project.project_id,
+        source_checksum=prepared.source_checksum,
+        project_fingerprint=prepared.project_fingerprint,
+        fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
+        engine=outcome.basis.engine,
+        model_versions=tuple(policy.model_versions.items()),
+        catalog_manifests=tuple(
+            CatalogManifestBasis(
+                catalog_id=item.catalog_id,
+                catalog_version=item.catalog_version,
+                manifest_hash=item.content_hash,
+            )
+            for item in project.catalog_manifests
+        ),
+        numerical_policy_id=policy.numerical_policy.policy_id,
+        numerical_policy_version=policy.numerical_policy.version,
+        physical_constants_version=policy.physical_constants_version,
+    )
+    if outcome.basis != expected:
+        raise ValueError("scenario outcome basis does not match its project")
 
 
 def _validate_run_identity(
@@ -171,7 +206,10 @@ def _validate_report_identity(
         raise ValueError("scenario report does not match the prepared project")
 
 
-def _run_reference(run: AnalysisRun) -> RunOutcomeReference:
+def _run_reference(
+    run: AnalysisRun,
+    basis: DiffBasisSnapshot,
+) -> RunOutcomeReference:
     cables = tuple(
         CableStatusReference(
             cable_id=item.cable_id,
@@ -182,6 +220,7 @@ def _run_reference(run: AnalysisRun) -> RunOutcomeReference:
     )
     return RunOutcomeReference(
         scenario_id=run.input.scenario_id,
+        basis=basis,
         run_id=run.run_id,
         artifact_hash=run.checksum,
         input_fingerprint=run.input.input_fingerprint,
@@ -195,9 +234,11 @@ def _run_reference(run: AnalysisRun) -> RunOutcomeReference:
 def _report_reference(
     scenario_id: str,
     report: ValidationReport,
+    basis: DiffBasisSnapshot,
 ) -> ReportOutcomeReference:
     return ReportOutcomeReference(
         scenario_id=scenario_id,
+        basis=basis,
         report_id=report.report_id,
         artifact_hash=report.checksum,
         status=report.status,

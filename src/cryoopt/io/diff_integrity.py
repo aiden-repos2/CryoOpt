@@ -65,6 +65,7 @@ def _stable_outcome(
     stable: dict[str, object] = {
         "outcome_type": outcome.outcome_type,
         "scenario_id": outcome.scenario_id,
+        "basis": _contract_json(outcome.basis),
         "status": _contract_json(outcome.status)
         if isinstance(outcome, RunOutcomeReference)
         else outcome.status.value,
