@@ -5,9 +5,11 @@ from typing import cast
 
 from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.diagnostics import Diagnostic
+from cryoopt.contracts.model_selections import SYSTEM_MODEL_IDS, selected_model_versions
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.record_references import record_references
 from cryoopt.contracts.run import AnalysisRun, CatalogSnapshotEntry
+from cryoopt.io.model_evidence import verify_model_evidence_snapshots
 from cryoopt.io.run_fingerprints import (
     document_checksum,
     scientific_payload_fingerprint,
@@ -32,8 +34,25 @@ def run_checksum(run: AnalysisRun) -> str:
 
 def seal_analysis_run(run: AnalysisRun) -> AnalysisRun:
     """Return the run with identities derived from its current content."""
+    verify_run_model_evidence(run)
     with_result = run.model_copy(update={"result_fingerprint": result_fingerprint(run)})
     return with_result.model_copy(update={"artifact_hash": run_checksum(with_result)})
+
+
+def verify_run_model_evidence(run: AnalysisRun) -> None:
+    """Check run evidence against the package resource selected by source intent."""
+    scenarios = tuple(
+        item
+        for item in run.input.source_project_snapshot.scenarios
+        if item.scenario_id == run.input.scenario_id
+    )
+    if len(scenarios) != 1:
+        raise ValueError("run scenario must select one authoritative evidence set")
+    selected = dict(selected_model_versions(scenarios[0].system))
+    policy = run.input.source_project_snapshot.model_policy.model_versions
+    for model_id in SYSTEM_MODEL_IDS:
+        selected[model_id] = policy[model_id]
+    verify_model_evidence_snapshots(selected, run.evidence_snapshot)
 
 
 def identities_match(run: AnalysisRun) -> bool:
@@ -258,4 +277,5 @@ __all__ = [
     "seal_analysis_run",
     "selected_scenario_snapshot",
     "source_scenario_matches_calculation",
+    "verify_run_model_evidence",
 ]
