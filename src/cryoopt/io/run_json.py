@@ -10,6 +10,11 @@ from pathlib import Path
 from typing import cast
 
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.io.model_evidence import (
+    ModelEvidenceMismatchError,
+    ModelEvidenceUnavailableError,
+    PackagedEvidenceError,
+)
 from cryoopt.io.run_fingerprints import scientific_payload_fingerprint
 from cryoopt.io.run_integrity import (
     authored_project_snapshot,
@@ -17,6 +22,7 @@ from cryoopt.io.run_integrity import (
     run_checksum,
     selected_scenario_snapshot,
     source_scenario_matches_calculation,
+    verify_run_model_evidence,
 )
 from cryoopt.json_types import JsonValue
 from cryoopt.validation_limits import (
@@ -124,6 +130,18 @@ def _verify_run(run: AnalysisRun) -> None:
             "RUN_INPUT_FINGERPRINT_MISMATCH",
             "run scenario fingerprint does not match its calculation snapshot",
         )
+    try:
+        verify_run_model_evidence(run)
+    except (ModelEvidenceMismatchError, ModelEvidenceUnavailableError) as exc:
+        raise RunJsonError(
+            "RUN_MODEL_EVIDENCE_MISMATCH",
+            "run model evidence does not match the packaged authoritative manifest",
+        ) from exc
+    except PackagedEvidenceError as exc:
+        raise RunJsonError(
+            "RUN_MODEL_EVIDENCE_UNAVAILABLE",
+            "packaged authoritative model evidence cannot be verified",
+        ) from exc
     if result_fingerprint(run) != run.result_fingerprint:
         raise RunJsonError(
             "RUN_RESULT_FINGERPRINT_MISMATCH",

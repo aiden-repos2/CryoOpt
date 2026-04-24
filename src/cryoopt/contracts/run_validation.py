@@ -38,7 +38,7 @@ def validate_analysis_run(run: "AnalysisRun") -> None:
     _validate_project_policy(run)
     expected_models = _selected_models(run, scenarios[0])
     _validate_order_and_identity(run, expected_models)
-    _validate_result_links(run)
+    _validate_result_links(run, scenarios[0])
     _validate_evidence(run, scenarios[0])
 
 
@@ -113,8 +113,18 @@ def _validate_order_and_identity(
             raise ValueError("run result model version must match the project policy")
 
 
-def _validate_result_links(run: "AnalysisRun") -> None:
+def _validate_result_links(run: "AnalysisRun", scenario: Scenario) -> None:
     system = run.system_balance
+    expected_cables = tuple(
+        sorted(item.cable_id for item in scenario.system.cable_assemblies)
+    )
+    actual_cables = tuple(item.cable_id for item in run.cable_results)
+    if actual_cables != expected_cables:
+        raise ValueError(
+            "run must contain exactly one cable result per source assembly"
+        )
+    if any(item.cable_metrics is not None for item in run.contributions):
+        raise ValueError("aggregate cable metrics belong only in cable results")
     if tuple(item.stage_id for item in run.stage_balances) != system.stage_ids:
         raise ValueError("run stages must match the system balance")
     status_values = (

@@ -46,6 +46,17 @@ def load_project_catalogs(
             except CatalogResolutionError as exc:
                 raise _at_manifest(exc, manifest_path) from exc
             continue
+        if bundled_registry is not None:
+            try:
+                registry.verify_manifest(manifest)
+            except CatalogResolutionError as exc:
+                if exc.code not in {
+                    "CAT_CATALOG_MISSING",
+                    "CAT_CATALOG_VERSION_MISMATCH",
+                }:
+                    raise _at_manifest(exc, manifest_path) from exc
+            else:
+                continue
         catalog = _load_local_catalog(project_directory, manifest, manifest_path)
         try:
             registry = registry.register(_snapshot(catalog))

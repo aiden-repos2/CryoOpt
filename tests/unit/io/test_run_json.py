@@ -11,9 +11,15 @@ from cryoopt.application.analyze_project import (
 )
 from cryoopt.application.run_context import RunContext
 from cryoopt.contracts.project import Scenario, SystemProject
+from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.run import AnalysisRun, RunEnvironment
+from cryoopt.io.model_evidence import ModelEvidenceMismatchError
 from cryoopt.io.run_fingerprints import scientific_payload_fingerprint
-from cryoopt.io.run_integrity import seal_analysis_run
+from cryoopt.io.run_integrity import (
+    result_fingerprint,
+    run_checksum,
+    seal_analysis_run,
+)
 from cryoopt.io.run_json import (
     RunJsonError,
     analysis_run_json,
@@ -189,6 +195,51 @@ def test_resealed_catalog_record_mutation_fails_exact_record_hash() -> None:
     assert raised.value.code == "RUN_SCENARIO_SOURCE_MISMATCH"
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (
+        ("artifact_hash", "sha256:" + "f" * 64),
+        ("status", EvidenceStatus.VALIDATED),
+    ),
+)
+def test_sealer_rejects_fabricated_model_evidence(
+    reference_bytes: bytes,
+    field: str,
+    value: object,
+) -> None:
+    forged = _forged_model_evidence(_run(reference_bytes), field, value)
+
+    with pytest.raises(ModelEvidenceMismatchError, match="authoritative manifest"):
+        seal_analysis_run(forged)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    (
+        ("artifact_hash", "sha256:" + "f" * 64),
+        ("status", EvidenceStatus.VALIDATED),
+    ),
+)
+def test_loader_rejects_fabricated_model_evidence_after_resealing(
+    reference_bytes: bytes,
+    field: str,
+    value: object,
+) -> None:
+    forged = _forged_model_evidence(_run(reference_bytes), field, value)
+    with_result = forged.model_copy(
+        update={"result_fingerprint": result_fingerprint(forged)}
+    )
+    resealed = with_result.model_copy(
+        update={"artifact_hash": run_checksum(with_result)}
+    )
+    encoded = json.dumps(resealed.model_dump(mode="json", exclude_none=True)).encode()
+
+    with pytest.raises(RunJsonError) as raised:
+        load_analysis_run(encoded)
+
+    assert raised.value.code == "RUN_MODEL_EVIDENCE_MISMATCH"
+
+
 def test_strict_reader_rejects_duplicate_keys_and_nonfinite_numbers(
     reference_bytes: bytes,
 ) -> None:
@@ -211,3 +262,12 @@ def test_writer_refuses_an_unsealed_run(reference_bytes: bytes) -> None:
         analysis_run_json(run)
 
     assert raised.value.code == "RUN_ARTIFACT_HASH_MISMATCH"
+
+
+def _forged_model_evidence(run: AnalysisRun, field: str, value: object) -> AnalysisRun:
+    original = run.evidence_snapshot[0]
+    model_card = original.model_card.model_copy(update={field: value})
+    replacement = original.model_copy(update={"model_card": model_card})
+    return run.model_copy(
+        update={"evidence_snapshot": (replacement, *run.evidence_snapshot[1:])}
+    )
