@@ -32,17 +32,18 @@ from cryoopt.io.run_json import load_analysis_run, read_run_bytes
 
 DEFAULT_CELLS = tuple(
     f"{runner}-py{python_version}"
-    for runner in ("ubuntu-24.04", "macos-15", "windows-2025")
+    for runner in ("ubuntu-24.04", "macos-15")
     for python_version in ("3.12", "3.13")
 )
 RUNNER_CONTRACTS = {
     "ubuntu-24.04": ("Linux-", {"amd64", "x86_64"}),
+    "ubuntu-24.04-arm64": ("Linux-", {"aarch64", "arm64"}),
     "windows-2025": ("Windows-", {"amd64", "x86_64"}),
     "windows-11": ("Windows-", {"amd64", "x86_64"}),
 }
 WINDOWS_POLICY_LIMITATION = (
-    "windows-2025 is Windows Server evidence; D-020 specifies Windows 11 x86_64, "
-    "so this matrix cannot close that platform-policy gap"
+    "windows-2025 is supplemental Windows Server evidence, not Windows 11; "
+    "Windows 11 still needs a separate test run"
 )
 
 
@@ -150,7 +151,7 @@ def verify_cell(cell: CellEvidence, expected_benchmark_project: Path) -> str:
 def _verify_os_release(cell_id: str, environment: JsonObject) -> None:
     runner, _, _ = cell_id.rpartition("-py")
     release = object_value(environment.get("os_release"), "OS release identity")
-    if runner == "ubuntu-24.04":
+    if runner in {"ubuntu-24.04", "ubuntu-24.04-arm64"}:
         valid = release.get("id") == "ubuntu" and release.get("version_id") == "24.04"
     elif runner.startswith("macos-"):
         valid = release.get("id") == "macos" and str(

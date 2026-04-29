@@ -5,3 +5,4 @@ recursive-include model_cards *.md
 recursive-include schemas *.json
 recursive-include tests *.py
 recursive-include tools *.py
+recursive-include tools/linux Dockerfile *.sh *.md

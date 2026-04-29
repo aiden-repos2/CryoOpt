@@ -44,8 +44,8 @@ from cryoopt.contracts.reproducibility import (
 from cryoopt.io.reproducibility_json import write_reproducibility_report
 
 INCOMPLETE_PLATFORM_LIMITATION = (
-    "evidence does not contain both Python versions for Ubuntu 24.04 x86_64, one "
-    "declared macOS 14+ arm64 release, and Windows 11 x86_64 workstation"
+    "evidence does not contain both Python versions for Ubuntu 24.04 on one "
+    "declared architecture and one macOS 14+ arm64 release"
 )
 
 
@@ -153,6 +153,8 @@ def aggregate(
         "status": "passed_with_policy_limitation" if limitations else "passed",
         "release_status": "blocked" if limitations else "not_determined",
         "platform_matrix_qualifies": qualifies,
+        "platform_policy": "ubuntu24-macos-arm64-v1",
+        "deferred_platforms": ["Windows 11 x86_64"],
         "source_revision": source_revision,
         "benchmark_project_sha256": sha256(expected_benchmark_project),
         "expected_cells": list(expected),
@@ -170,16 +172,19 @@ def platform_matrix_qualifies(cells: Sequence[str]) -> bool:
         if not separator:
             return False
         by_runner.setdefault(runner, set()).add(python_version)
-    macos = tuple(runner for runner in by_runner if runner.startswith("macos-"))
     required_versions = {"3.12", "3.13"}
-    return (
-        len(by_runner) == 3
-        and len(macos) == 1
-        and int(macos[0].removeprefix("macos-")) >= 14
-        and by_runner.get("ubuntu-24.04") == required_versions
-        and by_runner.get(macos[0]) == required_versions
-        and by_runner.get("windows-11") == required_versions
+    macos = any(
+        runner.startswith("macos-")
+        and runner.removeprefix("macos-").isdigit()
+        and int(runner.removeprefix("macos-")) >= 14
+        and versions == required_versions
+        for runner, versions in by_runner.items()
     )
+    ubuntu = any(
+        by_runner.get(runner) == required_versions
+        for runner in ("ubuntu-24.04", "ubuntu-24.04-arm64")
+    )
+    return macos and ubuntu
 
 
 def _write_summary(path: Path, payload: JsonObject) -> None:

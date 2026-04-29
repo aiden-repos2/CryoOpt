@@ -3,6 +3,7 @@ import shutil
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
 from tests.matrix_evidence_support import run_tool, write_cell
 
 from cryoopt.io.reproducibility_json import load_reproducibility_report
@@ -99,6 +100,44 @@ def test_complete_windows_11_matrix_is_platform_qualifying(tmp_path: Path) -> No
     assert summary["platform_matrix_qualifies"] is True
     assert summary["platform_policy_limitations"] == []
     assert len(summary["reproducibility"]) == 15
+
+
+@pytest.mark.parametrize("ubuntu", ("ubuntu-24.04", "ubuntu-24.04-arm64"))
+def test_macos_linux_matrix_qualifies_without_windows(
+    tmp_path: Path,
+    ubuntu: str,
+) -> None:
+    evidence = tmp_path / "evidence"
+    cells = tuple(
+        f"{runner}-py{python}"
+        for runner in (ubuntu, "macos-26")
+        for python in ("3.12", "3.13")
+    )
+    for cell in cells:
+        runner, _, python = cell.rpartition("-py")
+        is_linux = runner.startswith("ubuntu-")
+        machine = "aarch64" if ubuntu.endswith("arm64") else "x86_64"
+        write_cell(
+            evidence,
+            cell,
+            python_version=f"{python}.9",
+            platform_name="Linux-test" if is_linux else "macOS-26.0-arm64",
+            machine=machine if is_linux else "arm64",
+            os_release={
+                "id": "ubuntu" if is_linux else "macos",
+                "version_id": "24.04" if is_linux else "26.0",
+            },
+        )
+    output = tmp_path / "summary.json"
+    result = run_tool(evidence, output, tmp_path / "reports", cells)
+    summary = json.loads(output.read_text(encoding="utf-8"))
+
+    assert result.returncode == 0, result.stderr
+    assert summary["status"] == "passed"
+    assert summary["platform_policy"] == "ubuntu24-macos-arm64-v1"
+    assert summary["platform_matrix_qualifies"] is True
+    assert summary["deferred_platforms"] == ["Windows 11 x86_64"]
+    assert len(summary["reproducibility"]) == 6
 
 
 def test_matrix_evidence_rejects_a_missing_expected_cell(tmp_path: Path) -> None:
