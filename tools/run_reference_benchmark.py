@@ -1,6 +1,7 @@
 """Time the supported-size calculation workflow."""
 
 import argparse
+import hashlib
 import json
 import statistics
 import sys
@@ -20,6 +21,7 @@ DEFAULT_PROJECT = (
 
 def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, object]:
     durations: list[float] = []
+    result_fingerprints: list[str] = []
     result: AnalysisRun | None = None
     for index in range(repetitions + 1):
         started = perf_counter()
@@ -32,15 +34,23 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
         result = outcome
         if index > 0:
             durations.append(elapsed)
+            result_fingerprints.append(result.result_fingerprint)
     assert result is not None
     if len(result.stage_balances) != 10 or len(result.contributions) != 200:
         raise RuntimeError("performance fixture has an unexpected calculation size")
     median_s = statistics.median(durations)
+    if len(set(result_fingerprints)) != 1:
+        raise RuntimeError("performance repetitions changed result fingerprint")
     environment = current_environment()
     return {
         "benchmark_schema_version": 1,
         "project": project.name,
+        "project_sha256": f"sha256:{hashlib.sha256(project.read_bytes()).hexdigest()}",
+        "project_fingerprint": result.input.project_fingerprint,
         "scenario_id": result.input.scenario_id,
+        "scenario_fingerprint": result.input.input_fingerprint,
+        "result_fingerprint": result.result_fingerprint,
+        "result_fingerprints": result_fingerprints,
         "stage_count": len(result.stage_balances),
         "load_path_count": len(result.contributions),
         "repetitions": repetitions,

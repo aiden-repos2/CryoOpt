@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src/cryoopt"
+TOOLS = ROOT / "tools"
 
 LAYER_RULES = {
     "foundation": frozenset({"foundation"}),
@@ -137,6 +138,13 @@ def test_production_files_remain_below_review_trigger() -> None:
         path
         for path in SOURCE.rglob("*.py")
         if len(path.read_text().splitlines()) > 300
+    ]
+    assert oversized == []
+
+
+def test_tool_files_remain_below_review_trigger() -> None:
+    oversized = [
+        path for path in TOOLS.glob("*.py") if len(path.read_text().splitlines()) > 300
     ]
     assert oversized == []
 

@@ -2,193 +2,17 @@
 
 import argparse
 import json
-import os
 import platform
-import subprocess
-import sys
-import tempfile
+import re
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
-type JsonObject = dict[str, Any]
-
-
-class SmokeFailure(RuntimeError):
-    pass
-
-
-def _run_cli(name: str, arguments: Sequence[str]) -> JsonObject:
-    completed = subprocess.run(
-        [sys.executable, "-m", "cryoopt", name, *arguments],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if completed.returncode != 0:
-        raise SmokeFailure(f"{name} exited with {completed.returncode}")
-    try:
-        payload = json.loads(completed.stdout)
-    except json.JSONDecodeError as exc:
-        raise SmokeFailure(f"{name} did not emit JSON") from exc
-    if not isinstance(payload, dict):
-        raise SmokeFailure(f"{name} emitted a non-object JSON value")
-    return payload
-
-
-def _require(condition: bool, message: str) -> None:
-    if not condition:
-        raise SmokeFailure(message)
-
-
-def _require_file(path: Path, payload: JsonObject) -> None:
-    _require(path.is_file(), f"missing file: {path.name}")
-    persisted = json.loads(path.read_text(encoding="utf-8"))
-    _require(persisted == payload, f"file differs from stdout: {path.name}")
-
-
-def _materialize_project(path: Path) -> tuple[str, str]:
-    from cryoopt.application.reference_projects import load_reference_project
-    from cryoopt.io.project_json import canonical_project_json
-
-    project = load_reference_project()
-    scenarios = project.scenarios
-    if len(scenarios) == 1:
-        baseline = scenarios[0]
-        candidate = baseline.model_copy(
-            update={
-                "scenario_id": "installed-smoke-candidate",
-                "name": "Installed smoke candidate",
-                "description": "Synthetic installed-package smoke scenario.",
-            }
-        )
-        project = project.model_copy(update={"scenarios": (*scenarios, candidate)})
-        scenarios = project.scenarios
-    path.write_bytes(canonical_project_json(project))
-    return scenarios[0].scenario_id, scenarios[1].scenario_id
-
-
-def _exercise(workspace: Path) -> JsonObject:
-    from cryoopt import (
-        AnalysisRun,
-        analyze_project_bytes,
-        validate_project_bytes,
-        verify_export_bundle,
-    )
-
-    project_path = workspace / "project.json"
-    validation_path = workspace / "validation.json"
-    run_path = workspace / "run.json"
-    diff_path = workspace / "diff.json"
-    export_path = workspace / "export"
-    baseline_id, candidate_id = _materialize_project(project_path)
-
-    project_bytes = project_path.read_bytes()
-    api_validation = validate_project_bytes(project_bytes)
-    _require(api_validation.status.value == "valid", "Python API validation failed")
-    api_analysis = analyze_project_bytes(project_bytes, scenario_id=baseline_id)
-    if not isinstance(api_analysis, AnalysisRun):
-        raise SmokeFailure("Python API analysis failed")
-    _require(
-        api_analysis.status.calculation_status.value == "complete",
-        "Python API analysis was not complete",
-    )
-
-    validation = _run_cli(
-        "validate",
-        (str(project_path), "--output", str(validation_path), "--compact"),
-    )
-    _require(validation.get("status") == "valid", "validation was not valid")
-    _require_file(validation_path, validation)
-
-    analysis = _run_cli(
-        "analyze",
-        (
-            str(project_path),
-            "--scenario",
-            baseline_id,
-            "--output",
-            str(run_path),
-            "--compact",
-        ),
-    )
-    _require(analysis.get("run_schema_version") == 1, "analysis schema mismatch")
-    _require_file(run_path, analysis)
-
-    diff = _run_cli(
-        "compare",
-        (
-            str(project_path),
-            "--baseline",
-            baseline_id,
-            "--scenario",
-            baseline_id,
-            "--scenario",
-            candidate_id,
-            "--output",
-            str(diff_path),
-            "--compact",
-        ),
-    )
-    _require(
-        diff.get("comparison_status") == "complete",
-        "scenario diff was not complete",
-    )
-    _require_file(diff_path, diff)
-
-    manifest = _run_cli(
-        "export",
-        (str(run_path), "--output", str(export_path), "--figures", "svg"),
-    )
-    _require(manifest.get("artifact_type") == "analysis_run", "wrong export type")
-    _require_file(export_path / "manifest.json", manifest)
-    entries = manifest.get("files")
-    if not isinstance(entries, list):
-        raise SmokeFailure("export manifest files are missing")
-    expected_files = {"manifest.json"}
-    expected_files.update(str(item["filename"]) for item in entries)
-    actual_files = {item.name for item in export_path.iterdir()}
-    _require(actual_files == expected_files, "export bundle contents differ")
-    svg_files = {name for name in actual_files if name.endswith(".svg")}
-    _require(bool(svg_files), "export bundle does not contain an SVG figure")
-    verified = verify_export_bundle(export_path)
-    _require(
-        verified.checksum == manifest.get("artifact_hash"),
-        "public bundle verification returned a different file",
-    )
-
-    expected_workspace = {
-        project_path,
-        validation_path,
-        run_path,
-        diff_path,
-        export_path,
-    }
-    _require(
-        set(workspace.iterdir()) == expected_workspace,
-        "unexpected smoke file",
-    )
-    return {
-        "analyze": analysis["status"]["calculation_status"],
-        "api_analyze": api_analysis.status.calculation_status.value,
-        "api_validate": api_validation.status.value,
-        "compare": diff["comparison_status"],
-        "export_files": len(expected_files),
-        "svg_files": len(svg_files),
-        "validate": validation["status"],
-    }
-
-
-def _run_in_temporary_directory() -> JsonObject:
-    original = Path.cwd()
-    with tempfile.TemporaryDirectory(prefix="cryoopt-installed-smoke-") as temporary:
-        try:
-            os.chdir(temporary)
-            results = _exercise(Path(temporary))
-        finally:
-            os.chdir(original)
-    return results
+if TYPE_CHECKING:
+    from tools.installed_smoke_workflow import JsonObject, run_installed_smoke
+else:
+    from installed_smoke_workflow import JsonObject, run_installed_smoke
 
 
 def _emit(payload: JsonObject, report_path: Path | None) -> None:
@@ -199,33 +23,155 @@ def _emit(payload: JsonObject, report_path: Path | None) -> None:
     print(text, end="")
 
 
+def _validated_arguments(
+    parser: argparse.ArgumentParser, arguments: argparse.Namespace
+) -> None:
+    if arguments.cell_id is not None and (
+        not arguments.cell_id.strip() or len(arguments.cell_id) > 100
+    ):
+        parser.error("cell ID must contain 1 to 100 non-whitespace characters")
+    if (
+        arguments.source_revision is not None
+        and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", arguments.source_revision)
+        is None
+    ):
+        parser.error("source revision must be a 40- or 64-character lowercase hash")
+    distribution_values = (
+        arguments.distribution_kind,
+        arguments.distribution_filename,
+        arguments.distribution_sha256,
+    )
+    if any(item is not None for item in distribution_values) and any(
+        item is None for item in distribution_values
+    ):
+        parser.error("distribution identity fields must be provided together")
+    if (
+        arguments.distribution_sha256 is not None
+        and re.fullmatch(r"sha256:[0-9a-f]{64}", arguments.distribution_sha256) is None
+    ):
+        parser.error("distribution SHA-256 is invalid")
+
+
+def _candidate(arguments: argparse.Namespace) -> JsonObject:
+    distribution = None
+    if arguments.distribution_kind is not None:
+        distribution = {
+            "filename": arguments.distribution_filename,
+            "kind": arguments.distribution_kind,
+            "sha256": arguments.distribution_sha256,
+        }
+    return {
+        "distribution": distribution,
+        "source_revision": arguments.source_revision,
+    }
+
+
+def _environment() -> JsonObject:
+    environment: JsonObject = {
+        "cryoopt_version": "unavailable",
+        "machine": platform.machine(),
+        "os_release": _os_release(),
+        "platform": platform.platform(),
+        "python_version": platform.python_version(),
+    }
+    from cryoopt.application.runtime_environment import current_environment
+
+    environment["cryoopt_version"] = version("cryoopt")
+    environment.update(current_environment().model_dump(mode="json", exclude_none=True))
+    return environment
+
+
+def _os_release() -> JsonObject:
+    system = platform.system()
+    if system == "Linux":
+        linux_release = platform.freedesktop_os_release()
+        return {
+            "id": linux_release.get("ID"),
+            "version_id": linux_release.get("VERSION_ID"),
+        }
+    if system == "Darwin":
+        return {"id": "macos", "version_id": platform.mac_ver()[0]}
+    if system == "Windows":
+        release, version_value, _, _ = platform.win32_ver()
+        return {
+            "edition": platform.win32_edition(),
+            "id": "windows",
+            "release": release,
+            "version_id": version_value,
+        }
+    return {"id": system.lower(), "version_id": platform.release()}
+
+
+def _validate_output_paths(
+    parser: argparse.ArgumentParser,
+    report: Path | None,
+    run_file: Path | None,
+    export_bundle: Path | None,
+) -> None:
+    files = tuple(item for item in (report, run_file) if item is not None)
+    if len(set(files)) != len(files):
+        parser.error("report and run file paths must be distinct")
+    if export_bundle is not None and any(
+        item == export_bundle or export_bundle in item.parents for item in files
+    ):
+        parser.error("report and run file cannot be inside the export bundle")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--cell-id")
+    parser.add_argument("--source-revision")
+    parser.add_argument("--distribution-kind", choices=("wheel", "sdist"))
+    parser.add_argument("--distribution-filename")
+    parser.add_argument("--distribution-sha256")
+    parser.add_argument("--run-file", type=Path)
+    parser.add_argument("--export-bundle", type=Path)
     arguments = parser.parse_args(argv)
-    environment = {
+    _validated_arguments(parser, arguments)
+    report = arguments.report.resolve() if arguments.report is not None else None
+    run_file = arguments.run_file.resolve() if arguments.run_file is not None else None
+    export_bundle = (
+        arguments.export_bundle.resolve()
+        if arguments.export_bundle is not None
+        else None
+    )
+    _validate_output_paths(parser, report, run_file, export_bundle)
+    candidate = _candidate(arguments)
+    environment: JsonObject = {
         "cryoopt_version": "unavailable",
         "machine": platform.machine(),
         "platform": platform.platform(),
         "python_version": platform.python_version(),
     }
     try:
-        environment["cryoopt_version"] = version("cryoopt")
-        results = _run_in_temporary_directory()
-    except Exception as exc:  # The smoke boundary must report every failure as JSON.
+        environment = _environment()
+        results = run_installed_smoke(
+            run_file=run_file,
+            export_bundle=export_bundle,
+        )
+    except Exception as exc:  # The smoke boundary records every failure as JSON.
         _emit(
             {
+                "candidate": candidate,
+                "cell_id": arguments.cell_id,
                 "environment": environment,
                 "error": type(exc).__name__,
                 "message": str(exc),
                 "status": "failed",
             },
-            arguments.report,
+            report,
         )
         return 1
     _emit(
-        {"environment": environment, "results": results, "status": "passed"},
-        arguments.report,
+        {
+            "candidate": candidate,
+            "cell_id": arguments.cell_id,
+            "environment": environment,
+            "results": results,
+            "status": "passed",
+        },
+        report,
     )
     return 0
 

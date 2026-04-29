@@ -1,7 +1,9 @@
 """Exercise a built CryoOpt distribution in a clean virtual environment."""
 
 import argparse
+import hashlib
 import os
+import shutil
 import subprocess
 import tempfile
 import venv
@@ -40,6 +42,11 @@ def main() -> int:
     parser.add_argument("--kind", choices=tuple(PATTERNS), required=True)
     parser.add_argument("--distribution-dir", type=Path, default=ROOT / "dist")
     parser.add_argument("--smoke-report", type=Path, required=True)
+    parser.add_argument("--cell-id")
+    parser.add_argument("--source-revision")
+    parser.add_argument("--distribution-copy-directory", type=Path)
+    parser.add_argument("--run-file", type=Path)
+    parser.add_argument("--export-bundle", type=Path)
     parser.add_argument("--benchmark-project", type=Path)
     parser.add_argument("--benchmark-report", type=Path)
     arguments = parser.parse_args()
@@ -47,7 +54,21 @@ def main() -> int:
         parser.error("benchmark project and report must be provided together")
 
     package = _distribution(arguments.distribution_dir, arguments.kind)
+    package_digest = f"sha256:{hashlib.sha256(package.read_bytes()).hexdigest()}"
+    if arguments.distribution_copy_directory is not None:
+        copy_directory = arguments.distribution_copy_directory.resolve()
+        copy_directory.mkdir(parents=True, exist_ok=True)
+        copy_path = copy_directory / package.name
+        if copy_path.exists():
+            parser.error("preserved distribution already exists")
+        shutil.copyfile(package, copy_path)
     smoke_report = arguments.smoke_report.resolve()
+    run_file = arguments.run_file.resolve() if arguments.run_file is not None else None
+    export_bundle = (
+        arguments.export_bundle.resolve()
+        if arguments.export_bundle is not None
+        else None
+    )
     benchmark_project = (
         arguments.benchmark_project.resolve()
         if arguments.benchmark_project is not None
@@ -58,6 +79,12 @@ def main() -> int:
         if arguments.benchmark_report is not None
         else None
     )
+    if benchmark_project is not None and benchmark_report is not None:
+        archived_project = benchmark_report.parent / "benchmark-project.json"
+        archived_project.parent.mkdir(parents=True, exist_ok=True)
+        if archived_project.exists():
+            parser.error("archived benchmark project already exists")
+        shutil.copyfile(benchmark_project, archived_project)
     child_environment = os.environ.copy()
     for name in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV"):
         child_environment.pop(name, None)
@@ -76,14 +103,35 @@ def main() -> int:
         )
         if install_status != 0:
             return install_status
+        dependency_status = _run(
+            [str(python), "-m", "pip", "check"],
+            workspace,
+            child_environment,
+        )
+        if dependency_status != 0:
+            return dependency_status
 
-        statuses = [
-            _run(
-                [str(python), str(SMOKE_HELPER), "--report", str(smoke_report)],
-                workspace,
-                child_environment,
-            )
+        smoke_command = [
+            str(python),
+            str(SMOKE_HELPER),
+            "--report",
+            str(smoke_report),
+            "--distribution-kind",
+            arguments.kind,
+            "--distribution-filename",
+            package.name,
+            "--distribution-sha256",
+            package_digest,
         ]
+        if arguments.cell_id is not None:
+            smoke_command.extend(("--cell-id", arguments.cell_id))
+        if arguments.source_revision is not None:
+            smoke_command.extend(("--source-revision", arguments.source_revision))
+        if run_file is not None:
+            smoke_command.extend(("--run-file", str(run_file)))
+        if export_bundle is not None:
+            smoke_command.extend(("--export-bundle", str(export_bundle)))
+        statuses = [_run(smoke_command, workspace, child_environment)]
         if benchmark_project is not None and benchmark_report is not None:
             statuses.append(
                 _run(
@@ -99,13 +147,6 @@ def main() -> int:
                     child_environment,
                 )
             )
-        statuses.append(
-            _run(
-                [str(python), "-m", "pip", "check"],
-                workspace,
-                child_environment,
-            )
-        )
     return 0 if all(status == 0 for status in statuses) else 1
 
 
