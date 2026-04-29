@@ -31,7 +31,7 @@ jobs:
       - name: Lint
         run: python -m ruff check src tests tools
       - name: Type check
-        run: python -m mypy src tests
+        run: python -m mypy src tests tools
       - name: Test
         run: python -m coverage run -m pytest
       - name: Coverage
@@ -40,15 +40,42 @@ jobs:
         run: python -m build --wheel
       - name: Verify wheel in a clean environment
         run: >-
-          python tools/verify_distribution.py --kind wheel --smoke-report ci-evidence/smoke.json --benchmark-project examples/performance/reference_10_stage_200_paths/project.json --benchmark-report ci-evidence/benchmark.json
+          python tools/verify_distribution.py --kind wheel --smoke-report ci-evidence/smoke.json --cell-id ${{ matrix.os }}-py${{ matrix.python }} --source-revision ${{ github.sha }} --run-file ci-evidence/sealed-run.json --export-bundle ci-evidence/export --distribution-copy-directory ci-evidence/distribution --benchmark-project examples/performance/reference_10_stage_200_paths/project.json --benchmark-report ci-evidence/benchmark.json
       - name: Upload installed-wheel evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: cryoopt-wheel-${{ matrix.os }}-py${{ matrix.python }}
-          path: |
-            ci-evidence/smoke.json
-            ci-evidence/benchmark.json
+          path: ci-evidence
+          if-no-files-found: warn
+
+  hosted-matrix-evidence:
+    name: Hosted matrix evidence preflight
+    needs: quality
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install evidence dependencies
+        run: python -m pip install .
+      - name: Download installed-wheel evidence
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cryoopt-wheel-*
+          path: matrix-evidence
+      - name: Hosted matrix evidence preflight
+        run: >-
+          python tools/aggregate_matrix_evidence.py --evidence-root matrix-evidence --output ci-evidence/matrix-summary.json --reports-directory ci-evidence/reproducibility --expected-source-revision ${{ github.sha }} --expected-benchmark-project examples/performance/reference_10_stage_200_paths/project.json
+      - name: Upload matrix reconciliation
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cryoopt-hosted-matrix-preflight
+          path: ci-evidence
           if-no-files-found: warn
 
   package:
@@ -66,11 +93,11 @@ jobs:
         run: python -m build --sdist
       - name: Verify source distribution in a clean environment
         run: >-
-          python tools/verify_distribution.py --kind sdist --smoke-report ci-evidence/sdist-smoke.json
+          python tools/verify_distribution.py --kind sdist --smoke-report ci-evidence/sdist-smoke.json --source-revision ${{ github.sha }} --distribution-copy-directory ci-evidence/distribution
       - name: Upload source-distribution evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: cryoopt-sdist-ubuntu-24.04-py3.12
-          path: ci-evidence/sdist-smoke.json
+          path: ci-evidence
           if-no-files-found: warn

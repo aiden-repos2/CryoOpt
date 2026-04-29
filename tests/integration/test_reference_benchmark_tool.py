@@ -34,6 +34,10 @@ def test_reference_benchmark_writes_environment_and_timing_evidence(
     assert payload["passed"] is True
     assert payload["stage_count"] == 10
     assert payload["load_path_count"] == 200
+    assert payload["project_sha256"].startswith("sha256:")
+    assert payload["project_fingerprint"].startswith("sha256:")
+    assert payload["scenario_fingerprint"].startswith("sha256:")
+    assert payload["result_fingerprints"] == [payload["result_fingerprint"]]
     environment = payload["environment"]
     assert environment["cryoopt_version"]
     dependency_names = {item.partition("==")[0] for item in environment["dependencies"]}
