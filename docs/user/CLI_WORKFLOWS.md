@@ -8,6 +8,8 @@ development checkout from the repository root:
 python -m pip install -e ".[dev]"
 ```
 
+For library use, see [Python API workflows](PYTHON_API_WORKFLOWS.md).
+
 ## Commands
 
 ```text
@@ -37,6 +39,9 @@ be absent or an empty directory; a nonempty directory is preserved and rejected.
 Run exports support PNG, SVG, or both for the heat-budget, stage-margin, and
 contribution figures. `none` is the default. Scenario diffs accept
 only `none`.
+
+The v0.1 application services are synchronous. They do not expose progress or
+cancellation callbacks; downstream clients must not invent those semantics.
 
 Successful and handled runtime outcomes write exactly one JSON result or typed
 error envelope to standard output. For `validate`, `analyze`, and `compare`,
