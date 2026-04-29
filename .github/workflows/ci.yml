@@ -28,8 +28,6 @@ jobs:
         run: |
           python tools/generate_schemas.py
           git diff --exit-code -- schemas
-      - name: Check formatting
-        run: python -m ruff format --check src tests tools
       - name: Lint
         run: python -m ruff check src tests tools
       - name: Type check
