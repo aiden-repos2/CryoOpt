@@ -91,7 +91,8 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
 
 def _build_figure(spec: FigureSpec) -> Figure:
     width = min(16.0, max(8.0, 0.65 * len(spec.categories)))
-    figure = Figure(figsize=(width, 4.8), dpi=120, layout="constrained")
+    figure = Figure(figsize=(width, 5.4), dpi=120, layout="constrained")
+    figure.set_layout_engine("constrained", rect=(0.0, 0.12, 1.0, 0.88))
     axes = figure.subplots()
     figure.suptitle(spec.title, fontsize=13, fontweight="bold")
     axes.set_title(_status_line(spec), loc="left")
@@ -159,7 +160,7 @@ def _build_figure(spec: FigureSpec) -> Figure:
     if notes:
         figure.text(
             0.01,
-            0.035,
+            0.062,
             " | ".join(notes),
             fontsize=7,
         )
@@ -186,7 +187,7 @@ def _status_line(spec: FigureSpec) -> str:
     return (
         f"Scenario {context.scenario_id} | calculation: "
         f"{context.calculation_status} | applicability: "
-        f"{context.applicability_status} | evidence: "
+        f"{context.applicability_status}\nevidence: "
         f"{context.evidence_status} | feasibility: "
         f"{context.feasibility_status} | diagnostics: "
         f"{len(context.diagnostic_codes)}"
@@ -198,13 +199,14 @@ def _add_context_footer(figure: Figure, spec: FigureSpec) -> None:
     result = context.result_fingerprint.removeprefix("sha256:")[:12]
     figure.text(
         0.01,
-        0.008,
+        0.012,
         (
             f"Project {context.project_id} | Scenario {context.scenario_id} | "
-            f"Run {context.run_id} | CryoOpt {context.package_version} | "
+            f"Run {context.run_id}\nCryoOpt {context.package_version} | "
             f"Result {result}"
         ),
         fontsize=6,
+        va="bottom",
     )
 
 
