@@ -26,5 +26,6 @@ for the assumptions behind those calculations.
 ## Guides
 
 - [CLI commands and exports](docs/user/CLI_WORKFLOWS.md)
+- [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
 - [Custom cables](docs/user/CUSTOM_CABLES.md)
 - [Run tests and build packages](CONTRIBUTING.md)
