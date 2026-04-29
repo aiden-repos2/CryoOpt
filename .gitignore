@@ -11,3 +11,7 @@ htmlcov/
 build/
 dist/
 .DS_Store
+out/
+/ci-evidence/
+/matrix-evidence/
+/windows-evidence/
