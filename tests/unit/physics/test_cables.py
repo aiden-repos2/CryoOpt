@@ -207,3 +207,42 @@ def test_unknown_or_misordered_anchors_fail_visibly() -> None:
             {"ambient": 300.0, "stage-50k": 4.0, "stage-4k": 50.0},
         )
     assert order.value.code == "CBL_ANCHOR_ORDER_INVALID"
+
+
+@pytest.mark.parametrize("metric", ["mass", "delay", "attenuation"])
+def test_optional_metric_overflow_preserves_other_metrics_and_heat(metric: str) -> None:
+    cable = _cable(
+        density_kg_m3=1.0e308 if metric == "mass" else 8000.0,
+        phase_velocity_m_s=1.0e-320 if metric == "delay" else 2.0e8,
+        attenuation_db_m=1.0e308 if metric == "attenuation" else 0.3,
+    )
+    constituent = replace(cable.construction.constituents[0], cross_section_m2=1.0)
+    cable = replace(
+        cable,
+        construction=replace(cable.construction, constituents=(constituent,)),
+        anchors=(CableAnchor("warm", 0.0), CableAnchor("cold", 10.0)),
+    )
+
+    result = evaluate_cable(cable, {"warm": 300.0, "cold": 4.0})
+
+    assert result.segments[0].heat_current_w == pytest.approx(355.2)
+    assert (result.mass_kg is None) == (metric == "mass")
+    assert (result.delay_s is None) == (metric == "delay")
+    assert (result.attenuation_db is None) == (metric == "attenuation")
+    assert (result.rf_power is None) == (metric == "attenuation")
+    assert result.diagnostic_codes == (f"CBL_OPTIONAL_{metric.upper()}_UNAVAILABLE",)
+
+
+def test_overflow_in_constituent_sum_has_a_structured_failure() -> None:
+    cable = _cable()
+    constituent = replace(
+        cable.construction.constituents[0], cross_section_m2=2.0e304
+    )
+    duplicate = replace(constituent, constituent_id="shield")
+    cable = replace(
+        cable,
+        construction=replace(cable.construction, constituents=(constituent, duplicate)),
+    )
+    with pytest.raises(ModelInputError) as exc_info:
+        evaluate_cable(cable, {"ambient": 300.0, "stage-50k": 50.0, "stage-4k": 4.0})
+    assert exc_info.value.code == "CBL_NONFINITE_RESULT"

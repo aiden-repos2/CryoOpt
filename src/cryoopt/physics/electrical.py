@@ -37,6 +37,8 @@ def electrical_power_w(
                     "duty_factor": source.duty_factor,
                 },
             )
+        if 0.0 in (source.duty_factor, source.current_a, source.resistance_ohm):
+            return 0.0
         try:
             value = source.duty_factor * source.current_a**2 * source.resistance_ohm
         except OverflowError as error:
