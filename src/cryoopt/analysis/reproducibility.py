@@ -1,6 +1,6 @@
 """Check two saved runs against the requested tolerances."""
 
-from decimal import Decimal
+from decimal import Context, Decimal, localcontext
 from typing import Literal, cast
 
 from cryoopt.analysis.reproducibility_models import ReproducibilityEvaluation
@@ -39,9 +39,10 @@ def compare_run_reproducibility(
             nonnumeric_mismatches=(),
         )
 
-    observations, missing = _observations(
-        numeric_values(baseline), numeric_values(candidate), policy
-    )
+    with localcontext(Context(prec=28)):
+        observations, missing = _observations(
+            numeric_values(baseline), numeric_values(candidate), policy
+        )
     categorical = _mismatches(nonnumeric_values(baseline), nonnumeric_values(candidate))
     nonnumeric = tuple(sorted((*missing, *categorical), key=lambda item: item.path))
     exact_identity = baseline.result_fingerprint == candidate.result_fingerprint

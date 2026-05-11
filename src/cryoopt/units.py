@@ -1,7 +1,7 @@
 """Pint registry and explicit project-to-SI conversion boundary."""
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Context, Decimal, localcontext
 from math import isfinite
 
 from pint import DimensionalityError, UndefinedUnitError, UnitRegistry
@@ -43,9 +43,17 @@ def to_si(value: float, unit: str, target_unit: str) -> float:
     if not isfinite(value):
         raise UnitConversionError(value, unit, target_unit, "value is not finite")
     try:
-        zero = UNIT_REGISTRY.Quantity(0.0, unit).to(target_unit).magnitude
-        one = UNIT_REGISTRY.Quantity(1.0, unit).to(target_unit).magnitude
+        quantity = UNIT_REGISTRY.Quantity(value, unit)
+        # Pint distinguishes logarithmic converters on quantities; their
+        # exponential conversion cannot be reconstructed from zero and one.
+        if quantity._is_logarithmic:
+            result = float(quantity.to(target_unit).magnitude)
+        else:
+            zero = UNIT_REGISTRY.Quantity(0.0, unit).to(target_unit).magnitude
+            one = UNIT_REGISTRY.Quantity(1.0, unit).to(target_unit).magnitude
+            result = _affine_conversion(value, zero, one)
     except (
+        ArithmeticError,
         AssertionError,
         DimensionalityError,
         UndefinedUnitError,
@@ -53,23 +61,28 @@ def to_si(value: float, unit: str, target_unit: str) -> float:
     ) as exc:
         # Pint asserts while probing some incompatible logarithmic compound units.
         raise UnitConversionError(value, unit, target_unit, str(exc)) from exc
-    # Apply Pint's affine conversion with decimal text values so equivalent
-    # authored units normalize to the same binary64 fingerprint input.
-    offset = Decimal(str(zero))
-    scale = Decimal(str(one)) - offset
-    result = float(offset + Decimal(str(value)) * scale)
     if not isfinite(result):
         raise UnitConversionError(value, unit, target_unit, "conversion is not finite")
     return 0.0 if result == 0.0 else result
 
 
+def _affine_conversion(value: float, zero: float, one: float) -> float:
+    # Decimal text preserves equivalent authored units; the caller's Decimal
+    # precision and rounding must not change scientific input fingerprints.
+    with localcontext(Context(prec=28)):
+        offset = Decimal(str(zero))
+        scale = Decimal(str(one)) - offset
+        return float(offset + Decimal(str(value)) * scale)
+
+
 def absolute_temperature_k(value: float, unit: str) -> float:
     """Convert an absolute temperature to kelvin and require T > 0."""
-    if unit.strip().lower().startswith("delta_"):
+    temperature_k = to_si(value, unit, "K")
+    canonical_unit = str(UNIT_REGISTRY.Unit(unit))
+    if any(part.startswith("delta_") for part in canonical_unit.split()):
         raise UnitConversionError(
             value, unit, "K", "temperature difference is not absolute"
         )
-    temperature_k = to_si(value, unit, "K")
     if temperature_k <= 0.0:
         raise UnitConversionError(
             value, unit, "K", "absolute temperature must exceed 0 K"

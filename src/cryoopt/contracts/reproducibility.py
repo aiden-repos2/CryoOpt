@@ -1,7 +1,7 @@
 """Reproducibility report for two saved runs and their tolerances."""
 
 from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation, localcontext
 from enum import StrEnum
 from typing import Literal
 
@@ -161,13 +161,15 @@ def _validate_observation_evidence(
     observation: ReproducibilityObservation,
     policy: ReproducibilityTolerancePolicy,
 ) -> None:
-    baseline = Decimal.from_float(observation.baseline_value)
-    candidate = Decimal.from_float(observation.candidate_value)
-    expected_error = abs(baseline - candidate)
-    rule = policy.rule_for(observation.quantity_kind)
-    expected_limit = Decimal.from_float(rule.absolute_tolerance) + (
-        Decimal.from_float(rule.relative_tolerance) * max(abs(baseline), abs(candidate))
-    )
+    with localcontext(Context(prec=28)):
+        baseline = Decimal.from_float(observation.baseline_value)
+        candidate = Decimal.from_float(observation.candidate_value)
+        expected_error = abs(baseline - candidate)
+        rule = policy.rule_for(observation.quantity_kind)
+        expected_limit = Decimal.from_float(rule.absolute_tolerance) + (
+            Decimal.from_float(rule.relative_tolerance)
+            * max(abs(baseline), abs(candidate))
+        )
     if Decimal(observation.absolute_error_decimal) != expected_error:
         raise ValueError("observation error contradicts its numeric values")
     if Decimal(observation.tolerance_limit_decimal) != expected_limit:
