@@ -1,8 +1,11 @@
-from decimal import Decimal
+from decimal import Decimal, Inexact, Rounded, localcontext
 
+import pytest
+from tests.integration.test_catalog_resolution import _catalog_case
 from tests.reproducibility_support import sealed_run, tolerance_policy
 
 from cryoopt.analysis.reproducibility import compare_run_reproducibility
+from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.reproducibility import (
     ObservationStatus,
@@ -28,6 +31,29 @@ def test_equal_scientific_results_are_exact_across_execution_contexts() -> None:
     assert result.nonnumeric_mismatches == ()
     assert result.observations
     assert all(item.status is ObservationStatus.EXACT for item in result.observations)
+
+
+@pytest.mark.parametrize("keep_some_snapshots", (False, True))
+def test_optional_catalog_payloads_do_not_change_scientific_compatibility(
+    reference_bytes: bytes, keep_some_snapshots: bool
+) -> None:
+    data, registry = _catalog_case(reference_bytes)
+    current = analyze_project_bytes(data, catalog_registry=registry)
+    assert isinstance(current, AnalysisRun)
+    entries = tuple(
+        entry
+        if keep_some_snapshots and index
+        else entry.model_copy(update={"record_snapshot": None})
+        for index, entry in enumerate(current.catalog_snapshot)
+    )
+    legacy = seal_analysis_run(current.model_copy(update={"catalog_snapshot": entries}))
+
+    result = compare_run_reproducibility(legacy, current, tolerance_policy())
+
+    assert legacy.checksum != current.checksum
+    assert legacy.result_fingerprint == current.result_fingerprint
+    assert result.status is ReproducibilityStatus.EXACT
+    assert result.compatibility_mismatches == ()
 
 
 def test_quantity_specific_rules_cover_every_supported_kind() -> None:
@@ -97,6 +123,27 @@ def test_numerical_difference_beyond_its_rule_is_outside_tolerance() -> None:
     assert result.status is ReproducibilityStatus.OUTSIDE_TOLERANCE
     assert mass.status is ObservationStatus.OUTSIDE_TOLERANCE
     assert result.nonnumeric_mismatches == ()
+
+
+@pytest.mark.parametrize("precision", (4, 80))
+def test_diff_is_independent_of_ambient_decimal_context(precision: int) -> None:
+    baseline = sealed_run(0)
+    candidate = _with_trade_metrics(sealed_run(1), mass_kg=_mass(baseline) + 5e-7)
+    policy = tolerance_policy(mass=(1e-6, 1e-9))
+    expected = compare_run_reproducibility(baseline, candidate, policy)
+
+    with localcontext() as context:
+        context.prec = precision
+        context.traps[Inexact] = True
+        context.traps[Rounded] = True
+        context.clear_flags()
+
+        actual = compare_run_reproducibility(baseline, candidate, policy)
+
+        assert actual == expected
+        assert context.prec == precision
+        assert context.traps[Inexact] and context.traps[Rounded]
+        assert not any(context.flags.values())
 
 
 def test_categorical_and_missing_values_are_explicit_mismatches() -> None:
