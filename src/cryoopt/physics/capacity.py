@@ -3,6 +3,7 @@
 import math
 from itertools import pairwise
 
+import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from cryoopt.domain.curves import CapacityCurve, ConstantCapacity, TabulatedCapacity
@@ -72,5 +73,19 @@ def _evaluate_table(curve: TabulatedCapacity, temperature_k: float) -> float:
                 "allowed_maximum_k": temperatures[-1],
             },
         )
-    interpolator = PchipInterpolator(temperatures, capacities, extrapolate=False)
-    return float(interpolator(temperature_k))
+    try:
+        with np.errstate(over="raise", divide="raise", invalid="raise"):
+            interpolator = PchipInterpolator(
+                temperatures, capacities, extrapolate=False
+            )
+            return float(interpolator(temperature_k))
+    except (ArithmeticError, ValueError) as error:
+        raise ModelInputError(
+            "CAP_RESULT_INVALID",
+            "capacity interpolation exceeds the finite numerical domain",
+            context={
+                "supplied_temperature_k": temperature_k,
+                "operation": "capacity_interpolation",
+                "failure": type(error).__name__,
+            },
+        ) from error

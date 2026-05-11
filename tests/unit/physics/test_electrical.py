@@ -152,3 +152,14 @@ def test_extreme_finite_attenuation_retains_finite_rf_limits() -> None:
     assert all(
         math.isfinite(value) for value in (result.output_power_w, result.lost_power_w)
     )
+
+
+@pytest.mark.parametrize(("resistance_ohm", "duty_factor"), [(0.0, 1.0), (1.0, 0.0)])
+def test_zero_i2r_factor_preserves_exact_zero_for_large_finite_current(
+    resistance_ohm: float, duty_factor: float
+) -> None:
+    source = DcI2RSource(
+        "zero-power", "SM-ELC-001", "1.0.0", (), ORIGIN, "Synthetic.",
+        1.0e200, resistance_ohm, duty_factor,
+    )
+    assert electrical_power_w(source) == 0.0

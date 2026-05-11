@@ -91,3 +91,19 @@ def test_invalid_capacity_table_is_rejected() -> None:
         evaluate_capacity_w(curve, 1.5)
 
     assert exc_info.value.code == "CAP_TABLE_INVALID"
+
+
+def test_finite_knots_with_overflowing_slopes_have_a_structured_failure() -> None:
+    curve = TabulatedCapacity(
+        (
+            CapacityKnot(1.0, 1.0e308),
+            CapacityKnot(2.0, 0.0),
+            CapacityKnot(3.0, 1.0e308),
+        )
+    )
+
+    with pytest.raises(ModelInputError) as exc_info:
+        evaluate_capacity_w(curve, 2.5)
+
+    assert exc_info.value.code == "CAP_RESULT_INVALID"
+    assert exc_info.value.context["operation"] == "capacity_interpolation"

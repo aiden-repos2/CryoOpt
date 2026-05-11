@@ -110,6 +110,28 @@ def test_capacity_configuration_mismatch_is_labeled_screening_only(
     }
 
 
+def test_capacity_numeric_failure_preserves_valid_contributions(
+    reference_bytes: bytes,
+) -> None:
+    document = json.loads(reference_bytes)
+    record = document["scenarios"][0]["system"]["nodes"][1]["capacity"]["record"]
+    record["capacity_model"] = {
+        "model_kind": "pchip_table",
+        "knots": [
+            {"temperature": {"value": temperature, "unit": "K"},
+             "capacity": {"value": capacity, "unit": "W"}}
+            for temperature, capacity in ((3.0, 1.0e308), (4.0, 0.0), (5.0, 1.0e308))
+        ],
+    }
+
+    result = evaluate_components(_scenario(document))
+
+    assert all(item.status is ContributionStatus.VALID for item in result.contributions)
+    assert result.capacities[0].capacity_w is None
+    assert result.capacities[0].diagnostic_codes == ("CAP_RESULT_INVALID",)
+    assert result.diagnostics[0].code == "CAP_RESULT_INVALID"
+
+
 def test_cable_kernel_failure_becomes_typed_invalid_contributions(
     reference_bytes: bytes,
 ) -> None:

@@ -52,6 +52,8 @@ def evaluate_cable(
         missing.append("CBL_OPTIONAL_MASS_UNAVAILABLE")
     speed_m_s = _propagation_speed_m_s(cable)
     delay_s = total_length_m / speed_m_s if speed_m_s is not None else None
+    if delay_s is not None and not math.isfinite(delay_s):
+        delay_s = None
     if delay_s is None:
         missing.append("CBL_OPTIONAL_DELAY_UNAVAILABLE")
     attenuation_db, attenuation_issue = _attenuation_db(cable, total_length_m)
@@ -91,12 +93,27 @@ def _evaluate_segment(
         )
         for constituent in cable.construction.constituents
     )
+    try:
+        heat_w = math.fsum(heat_parts)
+    except (OverflowError, ValueError) as error:
+        if isinstance(error, ModelInputError):
+            raise
+        raise ModelInputError(
+            "CBL_NONFINITE_RESULT",
+            "cable segment heat exceeds the finite numerical domain",
+            context={"operation": "cable_segment_conduction", "segment_index": index},
+        ) from error
+    if not math.isfinite(heat_w):
+        raise ModelInputError(
+            "CBL_NONFINITE_RESULT", "cable segment heat is not finite",
+            context={"operation": "cable_segment_conduction", "segment_index": index},
+        )
     return CableSegmentResult(
         segment_index=index,
         warm_node_id=warm.node_id,
         cold_node_id=cold.node_id,
         length_m=length_m,
-        heat_current_w=math.fsum(heat_parts),
+        heat_current_w=heat_w,
     )
 
 
@@ -104,7 +121,7 @@ def _mass_kg(cable: CableAssembly, length_m: float) -> float | None:
     parts: list[float] = []
     for item in cable.construction.constituents:
         density = item.density_kg_m3
-        if density is None:
+        if density is None or not math.isfinite(density) or density <= 0.0:
             return None
         parts.append(
             cable.count
@@ -113,14 +130,25 @@ def _mass_kg(cable: CableAssembly, length_m: float) -> float | None:
             * length_m
             * density
         )
-    return math.fsum(parts)
+    try:
+        mass_kg = math.fsum(parts)
+    except (OverflowError, ValueError):
+        return None
+    return mass_kg if math.isfinite(mass_kg) and mass_kg >= 0.0 else None
 
 
 def _propagation_speed_m_s(cable: CableAssembly) -> float | None:
     record = cable.construction
+    if record.phase_velocity_m_s is not None and record.velocity_factor is not None:
+        return None
     if record.phase_velocity_m_s is not None:
-        return record.phase_velocity_m_s
-    if record.velocity_factor is not None:
+        speed_m_s = record.phase_velocity_m_s
+        return speed_m_s if math.isfinite(speed_m_s) and speed_m_s > 0.0 else None
+    if (
+        record.velocity_factor is not None
+        and math.isfinite(record.velocity_factor)
+        and 0.0 < record.velocity_factor <= 1.0
+    ):
         return record.velocity_factor * SPEED_OF_LIGHT_M_S
     return None
 
@@ -143,6 +171,8 @@ def _attenuation_db(
     record = cable.construction
     if (
         record.attenuation_db_m is None
+        or not math.isfinite(record.attenuation_db_m)
+        or record.attenuation_db_m < 0.0
         or record.attenuation_reference_frequency_hz is None
         or record.attenuation_reference_temperature_k is None
     ):
@@ -153,7 +183,10 @@ def _attenuation_db(
         != record.attenuation_reference_temperature_k
     ):
         return None, "CBL_PRODUCT_DATA_MISMATCH"
-    return record.attenuation_db_m * length_m, None
+    attenuation_db = record.attenuation_db_m * length_m
+    if not math.isfinite(attenuation_db):
+        return None, "CBL_OPTIONAL_ATTENUATION_UNAVAILABLE"
+    return attenuation_db, None
 
 
 def _validate_topology(
