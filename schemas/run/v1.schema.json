@@ -839,6 +839,17 @@
           "title": "Record Id",
           "type": "string"
         },
+        "record_snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/cryoopt__contracts__immutable_mapping__FrozenMapping_str_JsonValue___2"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "record_version": {
           "maxLength": 64,
           "minLength": 1,

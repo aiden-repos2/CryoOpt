@@ -1,6 +1,5 @@
 """Independent preparation of one selected project scenario."""
 
-from cryoopt.application.catalog_resources import load_project_catalogs
 from cryoopt.application.project_failures import (
     catalog_failure,
     missing_catalog_failure,
@@ -8,6 +7,7 @@ from cryoopt.application.project_failures import (
 )
 from cryoopt.application.project_preparation import PreparedProject
 from cryoopt.application.project_source import ParsedProject
+from cryoopt.application.scenario_catalogs import resolve_scenario_catalogs
 from cryoopt.catalogs.project_resolution import resolve_project_scenario
 from cryoopt.catalogs.registry import CatalogRegistry, CatalogResolutionError
 from cryoopt.contracts.record_references import record_references
@@ -32,22 +32,7 @@ def prepare_project_scenario(
         reference.catalog_id for reference in record_references(scenario.system)
     )
     registry = catalog_registry
-    if catalog_ids and parsed.source_path is not None:
-        try:
-            registry = load_project_catalogs(
-                parsed.source_path,
-                project,
-                bundled_registry=catalog_registry,
-                catalog_ids=catalog_ids,
-            )
-        except CatalogResolutionError as exc:
-            return catalog_failure(
-                exc,
-                project,
-                parsed.source_name,
-                parsed.source_checksum,
-            )
-    if catalog_ids and registry is None:
+    if catalog_ids and registry is None and parsed.source_path is None:
         return missing_catalog_failure(
             project,
             parsed.source_name,
@@ -55,7 +40,12 @@ def prepare_project_scenario(
         )
     actual_registry = registry or CatalogRegistry()
     try:
-        resolved = resolve_project_scenario(project, scenario_id, actual_registry)
+        if catalog_ids and parsed.source_path is not None:
+            resolved, actual_registry = resolve_scenario_catalogs(
+                parsed.source_path, project, scenario_id, registry
+            )
+        else:
+            resolved = resolve_project_scenario(project, scenario_id, actual_registry)
     except CatalogResolutionError as exc:
         return catalog_failure(
             exc,

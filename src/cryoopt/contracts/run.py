@@ -61,6 +61,18 @@ class CatalogSnapshotEntry(FrozenContract):
     record_hash: Sha256Digest
     evidence_status: EvidenceStatus
     licensing_status: LicensingStatus
+    record_snapshot: FrozenMapping[str, JsonValue] | None = None
+
+    @model_validator(mode="after")
+    def validate_record_snapshot_identity(self) -> "CatalogSnapshotEntry":
+        snapshot = self.record_snapshot
+        if snapshot is not None and (
+            snapshot.get("source_kind") != "inline"
+            or snapshot.get("record_id") != self.record_id
+            or snapshot.get("record_version") != self.record_version
+        ):
+            raise ValueError("catalog record snapshot must match its pinned identity")
+        return self
 
 
 class ModelEvidenceSnapshot(FrozenContract):

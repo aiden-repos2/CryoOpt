@@ -67,6 +67,7 @@ def _snapshot_entry(
         record_id=record_id,
         record_version=record_version,
         record_hash=scientific_payload_fingerprint(record_payload),
+        record_snapshot=record_payload,
         evidence_status=_record_evidence_status(
             manifest.expected_evidence_status,
             catalog_entry.review_decision,

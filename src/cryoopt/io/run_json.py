@@ -64,7 +64,8 @@ def load_analysis_run(data: bytes) -> AnalysisRun:
 def analysis_run_json(run: AnalysisRun, *, indent: int | None = 2) -> bytes:
     _verify_run(run)
     payload = run.model_dump(mode="json", exclude_none=True)
-    return (
+    _check_limits(payload)
+    data = (
         json.dumps(
             payload,
             indent=indent,
@@ -74,6 +75,9 @@ def analysis_run_json(run: AnalysisRun, *, indent: int | None = 2) -> bytes:
         )
         + "\n"
     ).encode()
+    if len(data) > MAX_RUN_BYTES:
+        raise RunJsonError("RUN_FILE_TOO_LARGE", _size_message())
+    return data
 
 
 def _verify_run(run: AnalysisRun) -> None:
@@ -156,8 +160,8 @@ def _verify_run(run: AnalysisRun) -> None:
 
 def write_analysis_run(path: str | Path, run: AnalysisRun) -> None:
     destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
     data = analysis_run_json(run)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}.", dir=destination.parent
     )

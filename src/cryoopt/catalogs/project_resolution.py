@@ -74,6 +74,17 @@ def resolve_project_catalogs(
             context={"error_type": type(exc).__name__, "detail": str(exc)},
         ) from exc
 
+    consumed_catalogs = {item.catalog_id for item in resolver.trace}
+    for index, manifest in enumerate(project.catalog_manifests):
+        if manifest.catalog_id not in consumed_catalogs:
+            raise CatalogResolutionError(
+                "CAT_MANIFEST_UNUSED",
+                "catalog manifest is not used by any resolved project record",
+                context={
+                    "catalog_id": manifest.catalog_id,
+                    "path": f"/catalog_manifests/{index}",
+                },
+            )
     calculation = _calculation_project(project, scenarios)
     return ResolvedProjectCatalogs(
         source_project=project,

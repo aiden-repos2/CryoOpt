@@ -142,3 +142,18 @@ def test_bundled_catalog_requires_an_explicit_registry(tmp_path: Path) -> None:
         load_project_catalogs(project_path, project)
 
     assert raised.value.code == "CAT_BUNDLED_REGISTRY_REQUIRED"
+
+
+def test_catalog_symlink_loop_is_a_typed_resource_error(tmp_path: Path) -> None:
+    project_document, catalog_document = _documents()
+    project_path, project = _write_case(
+        tmp_path / "project", project_document, catalog_document
+    )
+    catalog_path = project_path.parent / "catalog.json"
+    catalog_path.unlink()
+    catalog_path.symlink_to("catalog.json")
+
+    with pytest.raises(CatalogResolutionError) as raised:
+        load_project_catalogs(project_path, project)
+
+    assert raised.value.code == "CAT_RESOURCE_UNAVAILABLE"

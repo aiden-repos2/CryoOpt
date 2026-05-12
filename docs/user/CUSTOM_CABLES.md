@@ -101,3 +101,17 @@ and condition with data applicable to the cable being modeled.
 
 Inline researcher data remains usable but unreviewed. CryoOpt reports that status
 and does not present it as validated reference data.
+
+## Reuse cable and material catalogs
+
+A cable catalog record can reference a material in a separate catalog. Declare
+both catalog manifests in the project, including the material catalog even when
+it is reached only through the cable. File-based analysis loads the catalogs
+needed by the selected scenario and follows those material references. A missing
+catalog used only by another scenario does not prevent analysis of the selected
+one. Full-project validation still checks every declared catalog.
+
+Saved runs include the original consumed catalog records as well as their resolved
+values. This keeps an inline material distinct from a catalog reference even when
+their properties and record names happen to match. Catalog CSV exchange supports
+the same tabulated curves as JSON, within the documented 50 MiB bundle limit.
