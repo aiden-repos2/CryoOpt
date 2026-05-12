@@ -69,13 +69,25 @@ def read_catalog_file(path: str | Path) -> CatalogFile:
 
 
 def canonical_catalog_json(catalog: CatalogFile) -> bytes:
-    payload = catalog.model_dump(mode="json", exclude_none=True)
-    if not isinstance(payload, dict):
-        raise TypeError("catalog payload must be a JSON object")
-    _verify_catalog_hash(catalog, payload)
-    return (
+    payload = verified_catalog_payload(catalog)
+    data = (
         json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
     ).encode()
+    if len(data) > MAX_CATALOG_BYTES:
+        raise CatalogJsonError(
+            "CATALOG_FILE_TOO_LARGE", f"catalog exceeds {MAX_CATALOG_BYTES} bytes"
+        )
+    return data
+
+
+def verified_catalog_payload(catalog: CatalogFile) -> dict[str, JsonValue]:
+    """Retain hash-significant omitted defaults and explicit nulls when present."""
+    canonical = catalog.model_dump(mode="json", exclude_none=True)
+    if catalog_content_hash(canonical) == catalog.manifest.content_hash:
+        return canonical
+    authored = catalog.model_dump(mode="json", exclude_unset=True)
+    _verify_catalog_hash(catalog, authored)
+    return authored
 
 
 def _verify_catalog_hash(

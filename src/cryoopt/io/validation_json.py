@@ -67,7 +67,8 @@ def validation_report_json(
         )
     _verify_valid_identity(report)
     payload = report.model_dump(mode="json", exclude_none=True)
-    return (
+    _check_limits(payload)
+    data = (
         json.dumps(
             payload,
             indent=indent,
@@ -77,6 +78,11 @@ def validation_report_json(
         )
         + "\n"
     ).encode()
+    if len(data) > MAX_VALIDATION_REPORT_BYTES:
+        raise ValidationJsonError(
+            "VALIDATION_FILE_TOO_LARGE", "validation report exceeds the size limit"
+        )
+    return data
 
 
 def _verify_valid_identity(report: ValidationReport) -> None:
@@ -106,8 +112,8 @@ def _verify_valid_identity(report: ValidationReport) -> None:
 
 def write_validation_report(path: str | Path, report: ValidationReport) -> None:
     destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
     data = validation_report_json(report)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}.", dir=destination.parent
     )

@@ -3,6 +3,9 @@
 import csv
 import io
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from threading import RLock
 
 from cryoopt.contracts.catalog_file import (
     MAX_CATALOG_CSV_ROWS,
@@ -20,6 +23,7 @@ CATALOG_CSV_COLUMNS = (
     "record_version",
     "record_json",
 )
+_FIELD_LIMIT_LOCK = RLock()
 
 
 class CatalogCsvError(ValueError):
@@ -54,6 +58,11 @@ def parse_catalog_records(data: bytes) -> tuple[CatalogFileEntry, ...]:
         raise CatalogCsvError(
             "CATALOG_CSV_UTF8_INVALID", "catalog records are not valid UTF-8"
         ) from exc
+    with _catalog_field_limit():
+        return _parse_table(text)
+
+
+def _parse_table(text: str) -> tuple[CatalogFileEntry, ...]:
     try:
         reader = csv.reader(io.StringIO(text, newline=""), strict=True)
         header = tuple(next(reader))
@@ -75,6 +84,18 @@ def parse_catalog_records(data: bytes) -> tuple[CatalogFileEntry, ...]:
             "CATALOG_CSV_INVALID", "catalog records CSV is malformed"
         ) from exc
     return tuple(records)
+
+
+@contextmanager
+def _catalog_field_limit() -> Iterator[None]:
+    # csv's process-wide default is smaller than supported tabulated records.
+    with _FIELD_LIMIT_LOCK:
+        original = csv.field_size_limit()
+        csv.field_size_limit(max(original, MAX_CATALOG_CSV_BYTES))
+        try:
+            yield
+        finally:
+            csv.field_size_limit(original)
 
 
 def _validate_header(header: tuple[str, ...]) -> None:

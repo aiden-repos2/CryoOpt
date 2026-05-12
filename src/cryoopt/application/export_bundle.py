@@ -9,6 +9,7 @@ from pathlib import Path
 
 from cryoopt.application.export_manifest import (
     ExportManifest,
+    ExportManifestError,
     export_manifest_json,
 )
 
@@ -63,6 +64,12 @@ def publish_export_bundle(
     manifest: ExportManifest,
 ) -> None:
     try:
+        manifest_data = export_manifest_json(manifest)
+    except ExportManifestError as exc:
+        raise ResultExportError(
+            ExportErrorKind.WRITE, "EXPORT_OUTPUT_INVALID", str(exc)
+        ) from exc
+    try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = Path(
             tempfile.mkdtemp(prefix=f".{destination.name}.", dir=destination.parent)
@@ -72,7 +79,7 @@ def publish_export_bundle(
     try:
         for item in files:
             (temporary / item.name).write_bytes(item.data)
-        (temporary / "manifest.json").write_bytes(export_manifest_json(manifest))
+        (temporary / "manifest.json").write_bytes(manifest_data)
         _publish_directory(temporary, destination)
     except ResultExportError:
         shutil.rmtree(temporary, ignore_errors=True)
