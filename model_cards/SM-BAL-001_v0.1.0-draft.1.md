@@ -33,6 +33,11 @@ For refrigerated stage `i`, using valid records from `SM-NET-001`:
 
 `Q_heating_required,i = max(-Q_signed,i, 0)`.
 
+In floating-point evaluation, compute the signed value from the original signed
+entries using `math.fsum`, not by subtracting separately rounded gross totals.
+Near cancellation, those displayed gross totals can appear equal while a small
+signed residual remains.
+
 The complete system edge ledger includes boundary reservoirs. Passive edge
 entries must cancel globally. Sources, refrigerator removal, and explicit heaters
 remain separately identifiable external terms.

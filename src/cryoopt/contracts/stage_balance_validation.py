@@ -1,6 +1,6 @@
 """Truth-table validation for stage thermal-balance results."""
 
-from math import fsum
+from math import fsum, ulp
 
 from cryoopt.contracts.balances import StageBalance
 from cryoopt.contracts.capacity import CapacityBasis
@@ -71,11 +71,20 @@ def _validate_ledger(stage: StageBalance) -> bool:
     ):
         raise ValueError("complete gross totals must equal known subtotals")
     expected_signed = fsum((stage.gross_heat_in_w, -stage.gross_heat_out_w))
-    if stage.signed_balance_w != expected_signed:
-        raise ValueError("signed balance must equal gross input minus gross output")
+    # Gross sums each round once; direct signed summation can retain a residual
+    # lost when two separately rounded gross values nearly cancel.
+    rounding_bound = fsum(
+        (
+            ulp(stage.gross_heat_in_w),
+            ulp(stage.gross_heat_out_w),
+            ulp(stage.signed_balance_w),
+        )
+    )
+    if abs(stage.signed_balance_w - expected_signed) > rounding_bound:
+        raise ValueError("signed balance must reconcile with gross input and output")
     if stage.cooling_required_w != max(
-        expected_signed, 0.0
-    ) or stage.heating_required_w != max(-expected_signed, 0.0):
+        stage.signed_balance_w, 0.0
+    ) or stage.heating_required_w != max(-stage.signed_balance_w, 0.0):
         raise ValueError("cooling and heating must decompose the signed balance")
     return True
 

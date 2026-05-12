@@ -10,7 +10,7 @@
       "model_version": "1.0.0",
       "card_version": "0.1.0-draft.1",
       "applicability_note": "Draft model card packaged for traceability; scientific review is pending.",
-      "card_hash": "sha256:ab3d92ea203e91b83860169631f2639f30e2806adb6aa382d30550a4a04c7281"
+      "card_hash": "sha256:fd782e1806e848cf53480f2dfc4f36ef391078f03fe2900c07c50ba28c72089d"
     },
     {
       "model_id": "SM-CAP-001",

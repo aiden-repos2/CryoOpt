@@ -3,6 +3,7 @@
 from itertools import pairwise
 
 from cryoopt.analysis.capacity_accounting import capacity_accounting
+from cryoopt.analysis.contribution_ids import contribution_id
 from cryoopt.analysis.model_failures import applicability_for, diagnostic_for
 from cryoopt.analysis.provenance import data_reference
 from cryoopt.analysis.results import EvaluatedCable
@@ -47,7 +48,9 @@ def evaluate_cable_paths(
         return contributions, EvaluatedCable(cable, None), (diagnostic,)
     contributions = tuple(
         Contribution(
-            contribution_id=f"{cable.cable_id}-segment-{segment.segment_index:03d}",
+            contribution_id=contribution_id(
+                cable.cable_id, "segment", f"{segment.segment_index:03d}"
+            ),
             owner_id=cable.cable_id,
             requirement=RequirementClass.REQUIRED,
             status=ContributionStatus.VALID,
@@ -114,7 +117,9 @@ def _invalid_segments(
         )
         contributions.append(
             Contribution(
-                contribution_id=f"{cable.cable_id}-segment-{index:03d}",
+                contribution_id=contribution_id(
+                    cable.cable_id, "segment", f"{index:03d}"
+                ),
                 owner_id=cable.cable_id,
                 requirement=RequirementClass.REQUIRED,
                 status=ContributionStatus.INVALID,
