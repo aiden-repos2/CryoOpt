@@ -49,6 +49,10 @@ error envelope to standard output. For `validate`, `analyze`, and `compare`,
 atomically and may not overwrite the source project. Command-syntax errors use
 argparse's standard error output.
 
+Output-size and serialization failures return exit 7 with an explanatory message.
+Existing output files are preserved if the output exceeds the size
+accepted by its reader.
+
 ## Reference examples
 
 Validate and analyze the
@@ -124,6 +128,11 @@ same numerical result even when the files differ.
 Export reads the saved values without rerunning the models. CSV tables
 preserve precision, SI units, IDs, statuses and diagnostics. Each entry in
 `manifest.json` lists a file, its media type, size and checksum.
+
+New runs also include the original catalog records they use.
+Readers use them to distinguish nested references from inline materials with
+identical properties. Older version-1 runs without these payloads remain readable
+when their original reference reconstruction is unambiguous.
 
 Local catalog files are bounded and parsed as strict JSON. Their resolved paths
 must remain under the project directory, and their manifest identity, version,

@@ -19,7 +19,7 @@ class ExportManifestError(ValueError):
 
 def export_manifest_json(manifest: ExportManifest, *, indent: int | None = 2) -> bytes:
     payload = manifest.model_dump(mode="json", exclude_none=True)
-    return (
+    data = (
         json.dumps(
             payload,
             ensure_ascii=False,
@@ -29,6 +29,11 @@ def export_manifest_json(manifest: ExportManifest, *, indent: int | None = 2) ->
         )
         + "\n"
     ).encode()
+    if len(data) > MAX_EXPORT_MANIFEST_BYTES:
+        raise ExportManifestError(
+            "EXPORT_MANIFEST_TOO_LARGE", "export manifest exceeds the size limit"
+        )
+    return data
 
 
 def read_export_manifest_bytes(path: str | Path) -> bytes:

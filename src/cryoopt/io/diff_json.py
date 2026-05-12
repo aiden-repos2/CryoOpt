@@ -54,7 +54,8 @@ def load_scenario_diff(data: bytes) -> ScenarioDiff:
 def scenario_diff_json(diff: ScenarioDiff, *, indent: int | None = 2) -> bytes:
     _verify_diff(diff)
     payload = diff.model_dump(mode="json", exclude_none=True)
-    return (
+    _check_limits(payload)
+    data = (
         json.dumps(
             payload,
             indent=indent,
@@ -64,12 +65,15 @@ def scenario_diff_json(diff: ScenarioDiff, *, indent: int | None = 2) -> bytes:
         )
         + "\n"
     ).encode()
+    if len(data) > MAX_DIFF_BYTES:
+        raise DiffJsonError("COMPARISON_FILE_TOO_LARGE", _size_message())
+    return data
 
 
 def write_scenario_diff(path: str | Path, diff: ScenarioDiff) -> None:
     destination = Path(path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
     data = scenario_diff_json(diff)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}.", dir=destination.parent
     )

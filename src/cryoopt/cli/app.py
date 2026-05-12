@@ -9,6 +9,9 @@ from cryoopt.cli.analyze import run_analyze
 from cryoopt.cli.compare import run_compare
 from cryoopt.cli.export import run_export
 from cryoopt.cli.validate import run_validate
+from cryoopt.io.diff_json import DiffJsonError
+from cryoopt.io.run_json import RunJsonError
+from cryoopt.io.validation_json import ValidationJsonError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,11 +73,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     try:
         return int(arguments.handler(arguments))
-    except OSError as exc:
+    except (OSError, RunJsonError, DiffJsonError, ValidationJsonError) as exc:
         envelope = {
             "status": "output_error",
             "exit_code": 7,
             "error_type": type(exc).__name__,
+            "message": str(exc),
         }
         print(json.dumps(envelope, sort_keys=True), file=sys.stdout)
         return 7

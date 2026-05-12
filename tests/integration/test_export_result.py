@@ -18,6 +18,7 @@ from cryoopt.application.export_result import (
 )
 from cryoopt.application.run_context import RunContext
 from cryoopt.contracts.run import AnalysisRun, RunEnvironment
+from cryoopt.io import export_manifest as manifest_io
 from cryoopt.io.diff_json import write_scenario_diff
 from cryoopt.io.run_json import write_analysis_run
 from cryoopt.visualization import RenderedFigure
@@ -101,6 +102,23 @@ def test_diff_export_uses_diff_tables_and_identity(tmp_path: Path) -> None:
         "comparison_summary.csv",
     )
     _assert_manifest_reconciles(destination)
+
+
+def test_oversized_manifest_leaves_no_partial_export(
+    tmp_path: Path,
+    reference_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, _ = _run_path(tmp_path, reference_bytes)
+    destination = tmp_path / "bundle"
+    monkeypatch.setattr(manifest_io, "MAX_EXPORT_MANIFEST_BYTES", 100)
+
+    with pytest.raises(ResultExportError) as raised:
+        export_result_file(source, destination)
+
+    assert raised.value.code == "EXPORT_OUTPUT_INVALID"
+    assert not destination.exists()
+    assert tuple(tmp_path.iterdir()) == (source,)
 
 
 def test_run_figures_are_lazy_normalized_and_manifested(
