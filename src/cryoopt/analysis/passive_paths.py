@@ -1,6 +1,7 @@
 """Map passive-path kernels to signed contribution records."""
 
 from cryoopt.analysis.capacity_accounting import capacity_accounting
+from cryoopt.analysis.contribution_ids import contribution_id
 from cryoopt.analysis.model_failures import applicability_for, diagnostic_for
 from cryoopt.analysis.provenance import data_reference
 from cryoopt.contracts.contributions import (
@@ -103,4 +104,4 @@ def _heat_w(path: ThermalPath, temperature_a_k: float, temperature_b_k: float) -
 
 def _contribution_id(path: ThermalPath) -> str:
     suffix = "conduction" if isinstance(path, ConductiveSupport) else "radiation"
-    return f"{path.path_id}-{suffix}"
+    return contribution_id(path.path_id, suffix)

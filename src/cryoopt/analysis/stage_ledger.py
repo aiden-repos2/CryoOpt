@@ -53,7 +53,7 @@ def evaluate_stage_ledger(
             located, heat_in, heat_out, None, None, None, None, None,
             False, False,
         )
-    signed_balance = finite_sum((heat_in, -heat_out))
+    signed_balance = finite_sum(signed_entries)
     if signed_balance is None:
         return StageLedgerEvaluation(
             located, heat_in, heat_out, None, None, None, None, None,

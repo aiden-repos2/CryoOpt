@@ -116,6 +116,35 @@ def test_complete_total_basis_stage_is_immutable_and_self_consistent() -> None:
         stage.margin_w = 0.0
 
 
+def test_signed_ledger_preserves_residual_lost_by_rounded_gross_totals() -> None:
+    payload = _positive_stage(load_w=1e-17).model_dump()
+    payload.update(
+        known_heat_in_subtotal_w=1.0,
+        known_heat_out_subtotal_w=1.0,
+        gross_heat_in_w=1.0,
+        gross_heat_out_w=1.0,
+    )
+
+    stage = StageBalance.model_validate(payload)
+
+    assert stage.signed_balance_w == 1e-17
+    assert stage.cooling_required_w == 1e-17
+    assert stage.heating_required_w == 0.0
+
+
+def test_gross_ledger_rounding_bound_rejects_material_disagreement() -> None:
+    payload = _positive_stage(load_w=1e-12).model_dump()
+    payload.update(
+        known_heat_in_subtotal_w=1.0,
+        known_heat_out_subtotal_w=1.0,
+        gross_heat_in_w=1.0,
+        gross_heat_out_w=1.0,
+    )
+
+    with pytest.raises(ValidationError, match="signed balance must reconcile"):
+        StageBalance.model_validate(payload)
+
+
 def test_total_basis_must_compare_the_full_signed_balance() -> None:
     payload = _positive_stage().model_dump()
     payload["capacity_comparison_balance_w"] = 2.0

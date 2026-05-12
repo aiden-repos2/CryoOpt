@@ -3,6 +3,7 @@
 import math
 
 from cryoopt.analysis.capacity_accounting import capacity_accounting
+from cryoopt.analysis.contribution_ids import contribution_id
 from cryoopt.analysis.model_failures import diagnostic_for
 from cryoopt.contracts.contributions import (
     AuthoredSourceReference,
@@ -62,7 +63,7 @@ def _evaluate_fixed(
             source,
             source.receiving_stage_id,
             heat_w,
-            f"{source.source_id}-fixed",
+            contribution_id(source.source_id, "fixed"),
             nodes,
         ),
     ), ()
@@ -89,7 +90,7 @@ def _evaluate_electrical(
             source,
             item.stage_id,
             total_w * item.fraction,
-            f"{source.source_id}-electrical-{item.stage_id}",
+            contribution_id(source.source_id, "electrical", item.stage_id),
             nodes,
         )
         for item in source.deposition
@@ -143,11 +144,13 @@ def _invalid_local(
     code: str,
     nodes: dict[str, ThermalNode],
 ) -> Contribution:
-    kind = "fixed" if isinstance(source, (FixedHeatSource, EmpiricalHeatSource)) else (
-        f"electrical-{stage_id}"
+    identifier = (
+        contribution_id(source.source_id, "fixed")
+        if isinstance(source, (FixedHeatSource, EmpiricalHeatSource))
+        else contribution_id(source.source_id, "electrical", stage_id)
     )
     return Contribution(
-        contribution_id=f"{source.source_id}-{kind}",
+        contribution_id=identifier,
         owner_id=source.source_id,
         requirement=RequirementClass.REQUIRED,
         status=ContributionStatus.INVALID,
