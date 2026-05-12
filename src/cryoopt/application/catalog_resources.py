@@ -68,7 +68,7 @@ def load_project_catalogs(
 def _project_directory(project_path: str | Path) -> Path:
     try:
         return Path(project_path).absolute().parent.resolve(strict=True)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         raise CatalogResolutionError(
             "CAT_PROJECT_DIRECTORY_UNAVAILABLE",
             "project directory could not be resolved",
@@ -85,7 +85,7 @@ def _load_local_catalog(
     candidate = project_directory / manifest.resource_path
     try:
         resolved = candidate.resolve(strict=True)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         raise CatalogResolutionError(
             "CAT_RESOURCE_UNAVAILABLE",
             "catalog resource could not be resolved",

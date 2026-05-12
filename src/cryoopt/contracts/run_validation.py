@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from cryoopt.contracts.catalog_snapshot_validation import validate_catalog_snapshot
 from cryoopt.contracts.model_selections import SYSTEM_MODEL_IDS, selected_model_versions
 from cryoopt.contracts.project import Scenario
 from cryoopt.contracts.provenance import EvidenceStatus
-from cryoopt.contracts.record_references import record_references
 from cryoopt.version import (
     DOCUMENT_HASH_POLICY,
     PROJECT_FINGERPRINT_POLICY,
@@ -174,16 +174,7 @@ def _validate_evidence(run: "AnalysisRun", scenario: Scenario) -> None:
         item.catalog_id: item
         for item in run.input.source_project_snapshot.catalog_manifests
     }
-    expected_records = {
-        (item.catalog_id, item.record_id, item.record_version)
-        for item in record_references(scenario.system)
-    }
-    actual_records = {
-        (item.catalog_id, item.record_id, item.record_version)
-        for item in run.catalog_snapshot
-    }
-    if actual_records != expected_records:
-        raise ValueError("run catalog snapshot must pin every consumed record")
+    validate_catalog_snapshot(scenario, run.catalog_snapshot)
     for entry in run.catalog_snapshot:
         manifest = manifests.get(entry.catalog_id)
         if (

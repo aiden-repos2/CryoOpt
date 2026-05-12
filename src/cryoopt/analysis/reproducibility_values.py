@@ -57,6 +57,9 @@ def compatibility_values(run: AnalysisRun) -> dict[str, str]:
         "/catalog_snapshot",
         run.catalog_snapshot,
         lambda item: f"{item.catalog_id}/{item.record_id}/{item.record_version}",
+        transform=lambda item: item.model_dump(
+            mode="json", exclude={"record_snapshot"}
+        ),
     )
     _records_by_key(
         values,

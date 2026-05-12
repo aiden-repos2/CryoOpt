@@ -8,8 +8,9 @@ from cryoopt.contracts.diagnostics import Diagnostic
 from cryoopt.contracts.model_selections import SYSTEM_MODEL_IDS, selected_model_versions
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.record_references import record_references
-from cryoopt.contracts.run import AnalysisRun, CatalogSnapshotEntry
+from cryoopt.contracts.run import AnalysisRun
 from cryoopt.io.model_evidence import verify_model_evidence_snapshots
+from cryoopt.io.run_catalog_intent import catalog_intent_matches
 from cryoopt.io.run_fingerprints import (
     document_checksum,
     scientific_payload_fingerprint,
@@ -114,7 +115,7 @@ def source_scenario_matches_calculation(run: AnalysisRun) -> bool:
         (item.catalog_id, item.record_id, item.record_version): item
         for item in run.catalog_snapshot
     }
-    return _intent_matches(expected, actual, records)
+    return catalog_intent_matches(expected, actual, records)
 
 
 def _calculation_project(run: AnalysisRun) -> SystemProject:
@@ -137,94 +138,6 @@ def _calculation_project(run: AnalysisRun) -> SystemProject:
     )
 
 
-def _intent_matches(
-    expected: JsonValue,
-    actual: JsonValue,
-    records: dict[tuple[str, str, str], CatalogSnapshotEntry],
-) -> bool:
-    if isinstance(expected, dict):
-        if expected.get("source_kind") == "catalog":
-            return _resolved_reference_matches(expected, actual, records)
-        if not isinstance(actual, dict) or expected.keys() != actual.keys():
-            return False
-        return all(
-            _intent_matches(value, actual[key], records)
-            for key, value in expected.items()
-        )
-    if isinstance(expected, list):
-        return (
-            isinstance(actual, list)
-            and len(expected) == len(actual)
-            and all(
-                _intent_matches(left, right, records)
-                for left, right in zip(expected, actual, strict=True)
-            )
-        )
-    return expected == actual
-
-
-def _resolved_reference_matches(
-    reference: dict[str, JsonValue],
-    actual: JsonValue,
-    records: dict[tuple[str, str, str], CatalogSnapshotEntry],
-) -> bool:
-    if not isinstance(actual, dict) or actual.get("source_kind") != "inline":
-        return False
-    identity = (
-        reference.get("catalog_id"),
-        reference.get("record_id"),
-        reference.get("record_version"),
-    )
-    if any(not isinstance(item, str) for item in identity):
-        return False
-    key = (str(identity[0]), str(identity[1]), str(identity[2]))
-    entry = records.get(key)
-    if entry is None:
-        return False
-    if actual.get("record_id") != key[1] or actual.get("record_version") != key[2]:
-        return False
-    restored = _restore_nested_references(actual, records, preserve_root=True)
-    return scientific_payload_fingerprint(restored) == entry.record_hash
-
-
-def _restore_nested_references(
-    value: JsonValue,
-    records: dict[tuple[str, str, str], CatalogSnapshotEntry],
-    *,
-    preserve_root: bool = False,
-) -> JsonValue:
-    if isinstance(value, list):
-        return [_restore_nested_references(item, records) for item in value]
-    if not isinstance(value, dict):
-        return value
-    restored = {
-        key: _restore_nested_references(item, records) for key, item in value.items()
-    }
-    if preserve_root or restored.get("source_kind") != "inline":
-        return restored
-    record_id = restored.get("record_id")
-    record_version = restored.get("record_version")
-    if not isinstance(record_id, str) or not isinstance(record_version, str):
-        return restored
-    record_hash = scientific_payload_fingerprint(restored)
-    matches = tuple(
-        item
-        for item in records.values()
-        if item.record_id == record_id
-        and item.record_version == record_version
-        and item.record_hash == record_hash
-    )
-    if len(matches) != 1:
-        return restored
-    entry = matches[0]
-    return {
-        "source_kind": "catalog",
-        "catalog_id": entry.catalog_id,
-        "record_id": entry.record_id,
-        "record_version": entry.record_version,
-    }
-
-
 def _result_payload(run: AnalysisRun) -> dict[str, object]:
     stable_input = {
         "project_id": run.input.project_id,
@@ -238,7 +151,12 @@ def _result_payload(run: AnalysisRun) -> dict[str, object]:
         "run_schema_version": run.run_schema_version,
         "engine_package_version": run.engine.package_version,
         "input": stable_input,
-        "catalog_snapshot": _contracts_json(run.catalog_snapshot),
+        "catalog_snapshot": [
+            entry.model_dump(
+                mode="json", exclude_none=True, exclude={"record_snapshot"}
+            )
+            for entry in run.catalog_snapshot
+        ],
         "evidence_snapshot": _contracts_json(run.evidence_snapshot),
         "numerical_policy": _contract_json(run.numerical_policy),
         "contributions": _contracts_json(run.contributions),

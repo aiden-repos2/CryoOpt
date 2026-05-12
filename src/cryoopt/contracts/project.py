@@ -5,7 +5,11 @@ from typing import Literal
 from pydantic import Field, FiniteFloat, JsonValue, model_validator
 
 from cryoopt.contracts.base import FrozenContract
-from cryoopt.contracts.catalog import CatalogManifestReference, ConditionText
+from cryoopt.contracts.catalog import (
+    CatalogManifestReference,
+    ConditionText,
+    RecordReference,
+)
 from cryoopt.contracts.identifiers import (
     Identifier,
     ModelId,
@@ -107,7 +111,14 @@ class SystemProject(FrozenContract):
             names = ", ".join(missing)
             raise ValueError(f"record references undeclared catalogs: {names}")
         unused = sorted(declared - referenced)
-        if unused:
+        has_catalog_construction = any(
+            isinstance(cable.construction, RecordReference)
+            for scenario in self.scenarios
+            for cable in scenario.system.cable_assemblies
+        )
+        # A catalog cable may refer to a material in another declared catalog.
+        # Only resolution can establish its complete dependency set.
+        if unused and not has_catalog_construction:
             raise ValueError("catalog manifests must be referenced by a record")
 
     def _validate_model_policy(self) -> None:
