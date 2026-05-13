@@ -12,8 +12,15 @@ case "$cryoopt_architecture" in
   *) exit 2 ;;
 esac
 cryoopt_cell="$cryoopt_runner-py$cryoopt_python_version"
-cryoopt_evidence="/output/$cryoopt_cell"
-mkdir -p "$cryoopt_evidence"
+cryoopt_evidence_root=${CRYOOPT_EVIDENCE_ROOT:-/output}
+cryoopt_evidence="$cryoopt_evidence_root/$cryoopt_cell"
+cryoopt_sdist_evidence="$cryoopt_evidence_root/sdist-$cryoopt_cell"
+if [ -e "$cryoopt_evidence" ] || [ -L "$cryoopt_evidence" ] ||
+   [ -e "$cryoopt_sdist_evidence" ] || [ -L "$cryoopt_sdist_evidence" ]; then
+  echo 'Evidence destinations must not exist; choose a fresh output directory.' >&2
+  exit 2
+fi
+mkdir "$cryoopt_evidence"
 exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 
 "$cryoopt_python" -m pip install -e '.[dev]'
@@ -33,6 +40,6 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
   --benchmark-project examples/performance/reference_10_stage_200_paths/project.json \
   --benchmark-report "$cryoopt_evidence/benchmark.json"
 "$cryoopt_python" tools/verify_distribution.py --kind sdist \
-  --smoke-report "/output/sdist-$cryoopt_cell/smoke.json" \
+  --smoke-report "$cryoopt_sdist_evidence/smoke.json" \
   --source-revision "$cryoopt_revision" \
-  --distribution-copy-directory "/output/sdist-$cryoopt_cell/distribution"
+  --distribution-copy-directory "$cryoopt_sdist_evidence/distribution"
