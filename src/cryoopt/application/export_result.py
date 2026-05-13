@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 from typing import Literal
 
+from cryoopt.application.contributor_export import stage_contributors_csv
 from cryoopt.application.export_bundle import (
     BundleFile,
     ExportErrorKind,
@@ -99,7 +100,7 @@ def _export_files(
     if isinstance(document, AnalysisRun):
         files = [
             BundleFile(item.name, item.data, "text/csv; charset=utf-8")
-            for item in run_csv_files(document)
+            for item in (*run_csv_files(document), stage_contributors_csv(document))
         ]
         files.extend(_run_figure_files(document, formats))
     else:
