@@ -1,5 +1,10 @@
 """Public CryoOpt validation, analysis, and scenario diff API."""
 
+from cryoopt.analysis.stage_contributors import (
+    StageContributorBreakdown,
+    StageContributorRow,
+    rank_stage_contributors,
+)
 from cryoopt.application.alpha_api import *  # noqa: F403
 from cryoopt.application.alpha_api import __all__ as _alpha_names
 from cryoopt.application.analyze_project import (
@@ -148,6 +153,8 @@ __all__ = [
     "RunJsonError",
     "ScenarioDiff",
     "ScenarioSelectionError",
+    "StageContributorBreakdown",
+    "StageContributorRow",
     "SystemProject",
     "ToleranceRule",
     "ValidationJsonError",
@@ -179,6 +186,7 @@ __all__ = [
     "load_scenario_diff",
     "load_system_project",
     "load_validation_report",
+    "rank_stage_contributors",
     "read_catalog_csv",
     "read_catalog_file",
     "read_diff_bytes",

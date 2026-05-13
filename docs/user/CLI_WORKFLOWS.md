@@ -129,6 +129,15 @@ Export reads the saved values without rerunning the models. CSV tables
 preserve precision, SI units, IDs, statuses and diagnostics. Each entry in
 `manifest.json` lists a file, its media type, size and checksum.
 
+Run bundles include `stage_contributors.csv`: a per-stage ranking of positive
+incoming heat, followed by outgoing, zero, and unavailable contributions. Only
+incoming heat receives a rank. Blank heat cells mean unavailable, not zero;
+known subtotals and completeness flags prevent a partial ranking from appearing
+to be a complete budget. Each cable segment keeps its own row. The original
+stage and contribution statuses remain in the table.
+Stages without contributions have no ranked rows; their summary remains in
+`stages.csv`.
+
 New runs also include the original catalog records they use.
 Readers use them to distinguish nested references from inline materials with
 identical properties. Older version-1 runs without these payloads remain readable

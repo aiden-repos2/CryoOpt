@@ -42,6 +42,32 @@ run = analyze_project_file(
 )
 ```
 
+## Rank heat contributors at a stage
+
+```python
+from cryoopt import rank_stage_contributors
+
+for breakdown in rank_stage_contributors(outcome, "stage-4k"):
+    print(breakdown.stage.known_heat_in_subtotal_w)
+    print(breakdown.required_contributions_complete)
+    for row in breakdown.rows:
+        print(row.incoming_rank, row.contribution.owner_id,
+              row.direction, row.signed_heat_w)
+```
+
+Ranks order positive incoming heat from largest to smallest, using unrounded
+watts and contribution IDs to break exact ties. Outgoing heat, zero heat, and
+unavailable contributions remain visible but unranked. Unavailable heat is
+`None`, not zero. Separate cable segments remain separate rows, even when they
+belong to the same cable. Each row retains its original contribution and status.
+
+If required contributions are missing, the known subtotal and ranking describe
+only the available inputs, not a complete budget. Missing cooling-capacity data
+does not discard known heat contributions; inspect the stage status separately.
+Omit `stage_id` to return every refrigerated stage in the run's order. An unknown
+stage ID raises `ValueError`. Ranking does not change the saved run or calculate
+new physical results.
+
 ## Compare named scenarios
 
 ```python
@@ -95,6 +121,11 @@ assert verify_export_bundle(bundle_path) == manifest
 Writers reject invalid files and use atomic replacement where applicable.
 Export requires a new or empty destination and refuses to replace a nonempty
 directory.
+
+The export bundle includes `stage_contributors.csv` with the same ranking,
+signed heat, completeness flags, and statuses. The lower-level `run_csv_files`
+function returns the base tables; the full export service adds this
+ranked view.
 
 ## Bytes and catalog inputs
 
