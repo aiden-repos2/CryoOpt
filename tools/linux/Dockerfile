@@ -7,4 +7,6 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python
 ENV MPLBACKEND=Agg
 RUN uv python install 3.12 3.13
 RUN uv venv --seed --python 3.12 /opt/py3.12 && uv venv --seed --python 3.13 /opt/py3.13
+COPY run_archive.py /opt/check-tools/run_archive.py
 WORKDIR /opt/cryoopt-check
+ENTRYPOINT ["/opt/py3.12/bin/python", "/opt/check-tools/run_archive.py"]
