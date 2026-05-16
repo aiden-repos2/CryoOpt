@@ -1099,6 +1099,17 @@
           ],
           "default": null
         },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "record_id": {
           "maxLength": 128,
           "minLength": 1,
@@ -1208,6 +1219,17 @@
           "title": "Origin Note",
           "type": "string"
         },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "record_id": {
           "maxLength": 128,
           "minLength": 1,
@@ -1292,6 +1314,17 @@
           "title": "Origin Note",
           "type": "string"
         },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "record_id": {
           "maxLength": 128,
           "minLength": 1,
@@ -1354,6 +1387,17 @@
           "minLength": 1,
           "title": "Origin Note",
           "type": "string"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RecordProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "record_id": {
           "maxLength": 128,
@@ -1800,6 +1844,65 @@
       "title": "RadiationSurface",
       "type": "object"
     },
+    "RecordProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceCitation"
+          },
+          "maxItems": 100,
+          "title": "Citations",
+          "type": "array"
+        },
+        "license": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceLicense"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "reviews": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReviewReference"
+          },
+          "maxItems": 100,
+          "title": "Reviews",
+          "type": "array"
+        },
+        "uncertainties": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/UncertaintyStatement"
+          },
+          "maxItems": 1000,
+          "title": "Uncertainties",
+          "type": "array"
+        }
+      },
+      "title": "RecordProvenance",
+      "type": "object"
+    },
     "RecordReference": {
       "additionalProperties": false,
       "properties": {
@@ -1837,6 +1940,64 @@
         "record_version"
       ],
       "title": "RecordReference",
+      "type": "object"
+    },
+    "ReviewDecision": {
+      "enum": [
+        "approved",
+        "pending",
+        "quarantined",
+        "rejected"
+      ],
+      "title": "ReviewDecision",
+      "type": "string"
+    },
+    "ReviewReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "checklist_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Checklist Version",
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/ReviewDecision"
+        },
+        "review_date": {
+          "format": "date",
+          "title": "Review Date",
+          "type": "string"
+        },
+        "review_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Review Id",
+          "type": "string"
+        },
+        "reviewer": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Reviewer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "review_id",
+        "checklist_version",
+        "decision",
+        "reviewer",
+        "review_date"
+      ],
+      "title": "ReviewReference",
       "type": "object"
     },
     "RfTradeCase": {
@@ -1926,6 +2087,146 @@
       "title": "Severity",
       "type": "string"
     },
+    "SourceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "authors": {
+          "default": [],
+          "items": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Authors",
+          "type": "array"
+        },
+        "citation": {
+          "maxLength": 10000,
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
+        "locator": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locator"
+        },
+        "organization": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Organization"
+        },
+        "persistent_id": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Persistent Id"
+        },
+        "publisher": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Publisher"
+        },
+        "retrieved_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved Date"
+        },
+        "source_type": {
+          "default": "unknown",
+          "enum": [
+            "primary_literature",
+            "thesis",
+            "standard",
+            "manufacturer",
+            "repository",
+            "laboratory",
+            "secondary_compilation",
+            "engineering_estimate",
+            "unknown"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "citation"
+      ],
+      "title": "SourceCitation",
+      "type": "object"
+    },
     "SourceKind": {
       "enum": [
         "bundled",
@@ -1934,6 +2235,110 @@
       ],
       "title": "SourceKind",
       "type": "string"
+    },
+    "SourceLicense": {
+      "additionalProperties": false,
+      "properties": {
+        "attribution": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribution"
+        },
+        "conditions": {
+          "anyOf": [
+            {
+              "maxLength": 10000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conditions"
+        },
+        "copyright_holder": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Copyright Holder"
+        },
+        "identifier": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Identifier"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "redistribution": {
+          "default": "unknown",
+          "enum": [
+            "allowed",
+            "metadata_only",
+            "user_supplied",
+            "permission_required",
+            "prohibited",
+            "unknown"
+          ],
+          "title": "Redistribution",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "title": "SourceLicense",
+      "type": "object"
     },
     "SystemDefinition": {
       "additionalProperties": false,
@@ -2203,6 +2608,166 @@
         "temperature"
       ],
       "title": "ThermalNode",
+      "type": "object"
+    },
+    "UncertaintyStatement": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "default": "unknown",
+          "enum": [
+            "random",
+            "systematic",
+            "combined",
+            "unknown"
+          ],
+          "title": "Component",
+          "type": "string"
+        },
+        "confidence_level": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence Level"
+        },
+        "correlation_group": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Group"
+        },
+        "coverage_factor": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Coverage Factor"
+        },
+        "distribution": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Distribution"
+        },
+        "kind": {
+          "default": "unknown",
+          "enum": [
+            "standard",
+            "expanded",
+            "interval",
+            "tolerance",
+            "resolution",
+            "unknown"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "lower_bound": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "property_name": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Property Name",
+          "type": "string"
+        },
+        "relative": {
+          "default": false,
+          "title": "Relative",
+          "type": "boolean"
+        },
+        "source_type": {
+          "default": "unknown",
+          "enum": [
+            "measured",
+            "published",
+            "fitted",
+            "manufacturer_tolerance",
+            "engineering_judgment",
+            "unknown"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "upper_bound": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QuantityValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "property_name"
+      ],
+      "title": "UncertaintyStatement",
       "type": "object"
     },
     "ValidationEnvironment": {
