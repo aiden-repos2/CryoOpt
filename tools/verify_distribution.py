@@ -142,6 +142,8 @@ def main() -> int:
                         str(benchmark_project),
                         "--output",
                         str(benchmark_report),
+                        "--run-file",
+                        str(benchmark_report.parent / "benchmark-run.json"),
                     ],
                     workspace,
                     child_environment,

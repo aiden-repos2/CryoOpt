@@ -12,6 +12,7 @@ from time import perf_counter
 from cryoopt.application.analyze_project import analyze_project_file
 from cryoopt.application.runtime_environment import current_environment
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.io.run_json import write_analysis_run
 
 ROOT = Path(__file__).parents[1]
 DEFAULT_PROJECT = (
@@ -19,7 +20,15 @@ DEFAULT_PROJECT = (
 )
 
 
-def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, object]:
+def measure(
+    project: Path,
+    repetitions: int,
+    threshold_s: float,
+    *,
+    run_file: Path | None = None,
+) -> dict[str, object]:
+    if run_file is not None and (run_file.exists() or run_file.is_symlink()):
+        raise ValueError("benchmark run file already exists")
     durations: list[float] = []
     result_fingerprints: list[str] = []
     result: AnalysisRun | None = None
@@ -42,8 +51,8 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
     if len(set(result_fingerprints)) != 1:
         raise RuntimeError("performance repetitions changed result fingerprint")
     environment = current_environment()
-    return {
-        "benchmark_schema_version": 1,
+    report: dict[str, object] = {
+        "benchmark_schema_version": 1 if run_file is None else 2,
         "project": project.name,
         "project_sha256": f"sha256:{hashlib.sha256(project.read_bytes()).hexdigest()}",
         "project_fingerprint": result.input.project_fingerprint,
@@ -63,6 +72,10 @@ def measure(project: Path, repetitions: int, threshold_s: float) -> dict[str, ob
             **environment.model_dump(mode="json", exclude_none=True),
         },
     }
+    if run_file is not None:
+        write_analysis_run(run_file, result)
+        report["run_checksum"] = result.checksum
+    return report
 
 
 def main() -> int:
@@ -71,13 +84,21 @@ def main() -> int:
     parser.add_argument("--repetitions", type=int, default=5)
     parser.add_argument("--threshold-seconds", type=float, default=5.0)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--run-file", type=Path)
     arguments = parser.parse_args()
     if arguments.repetitions < 1 or arguments.threshold_seconds <= 0:
         parser.error("repetitions and threshold must be positive")
+    if (
+        arguments.output is not None
+        and arguments.run_file is not None
+        and (arguments.output.resolve() == arguments.run_file.resolve())
+    ):
+        parser.error("benchmark report and run file paths must be distinct")
     report = measure(
         arguments.project,
         arguments.repetitions,
         arguments.threshold_seconds,
+        run_file=arguments.run_file,
     )
     text = json.dumps(report, indent=2, sort_keys=True) + "\n"
     if arguments.output is not None:
