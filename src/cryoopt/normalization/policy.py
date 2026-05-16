@@ -103,7 +103,7 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
             "source_kind record_id record_version source_conditions capacity_basis "
             "baseline_configuration_id held_constant_conditions capacity_model"
         ),
-        _fields("origin_note"),
+        _fields("origin_note provenance"),
     ),
     ConstantCapacity: FieldPolicy(_fields("model_kind capacity temperature_domain")),
     TabulatedCapacity: FieldPolicy(
@@ -122,7 +122,7 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
             "source_kind record_id record_version source_conditions "
             "material_grade conductivity_model"
         ),
-        _fields("origin_note subject"),
+        _fields("origin_note subject provenance"),
     ),
     ConstantConductivity: FieldPolicy(
         _fields("model_kind conductivity temperature_domain")
@@ -142,7 +142,7 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
         _fields(
             "source_kind record_id record_version source_conditions temperature_domain"
         ),
-        _fields("origin_note subject geometry_description"),
+        _fields("origin_note subject geometry_description provenance"),
     ),
     CableAssembly: FieldPolicy(
         _fields(
@@ -159,7 +159,7 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
             "attenuation_reference_frequency attenuation_reference_temperature "
             "attenuation_conditions"
         ),
-        _fields("origin_note subject"),
+        _fields("origin_note subject provenance"),
     ),
     CableConstituent: FieldPolicy(
         _fields("constituent_id multiplicity cross_section material density")

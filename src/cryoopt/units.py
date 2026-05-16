@@ -5,6 +5,7 @@ from decimal import Context, Decimal, localcontext
 from math import isfinite
 
 from pint import DimensionalityError, UndefinedUnitError, UnitRegistry
+from pint.errors import PintError
 
 UNIT_REGISTRY: UnitRegistry[float] = UnitRegistry(autoconvert_offset_to_baseunit=True)
 
@@ -100,3 +101,54 @@ def normalize_to_supported_si(value: float, unit: str) -> tuple[float, str]:
         except UnitConversionError:
             continue
     raise UnitConversionError(value, unit, "supported SI unit", "unsupported dimension")
+
+
+def linear_magnitude_si(value: float, unit: str, *, relative: bool = False) -> float:
+    """Validate linear zero-offset magnitude units and convert their value."""
+    target = _base_unit(unit, require_linear=True)
+    return to_si(value, unit, "dimensionless" if relative else target)
+
+
+def quantity_bounds_in_order(
+    lower_value: float,
+    lower_unit: str,
+    upper_value: float,
+    upper_unit: str,
+) -> bool:
+    """Compare bounds without rounding a narrow interval down to zero."""
+    target = _base_unit(lower_unit)
+    lower = to_si(lower_value, lower_unit, target)
+    upper = to_si(upper_value, upper_unit, target)
+    if lower != upper:
+        return lower < upper
+    try:
+        if UNIT_REGISTRY.Unit(lower_unit) == UNIT_REGISTRY.Unit(upper_unit):
+            return lower_value <= upper_value
+        converted = float(
+            UNIT_REGISTRY.Quantity(upper_value, upper_unit).to(lower_unit).magnitude
+        )
+    except (ArithmeticError, AssertionError, PintError, ValueError) as exc:
+        raise UnitConversionError(
+            upper_value, upper_unit, lower_unit, str(exc)
+        ) from exc
+    if not isfinite(converted):
+        raise UnitConversionError(
+            upper_value, upper_unit, lower_unit, "bound conversion is not finite"
+        )
+    return lower_value <= converted
+
+
+def _base_unit(unit: str, *, require_linear: bool = False) -> str:
+    try:
+        quantity = UNIT_REGISTRY.Quantity(1.0, unit)
+        if require_linear and not quantity._is_multiplicative:
+            raise ValueError("magnitude requires linear zero-offset units")
+        return str(quantity.to_base_units().units)
+    except (
+        ArithmeticError,
+        AssertionError,
+        AttributeError,
+        PintError,
+        ValueError,
+    ) as exc:
+        raise UnitConversionError(1.0, unit, "compatible SI units", str(exc)) from exc

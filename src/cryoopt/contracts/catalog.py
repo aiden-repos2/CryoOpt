@@ -9,6 +9,7 @@ from pydantic import Field, StringConstraints, model_validator
 from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.identifiers import Identifier, Sha256Digest, Version
 from cryoopt.contracts.provenance import EvidenceStatus
+from cryoopt.contracts.record_provenance import RecordProvenance
 
 
 class SourceKind(StrEnum):
@@ -71,3 +72,4 @@ class InlineRecordIdentity(FrozenContract):
     record_version: Version
     origin_note: str = Field(min_length=1, max_length=2000)
     source_conditions: tuple[ConditionText, ...] = Field(min_length=1)
+    provenance: RecordProvenance | None = None

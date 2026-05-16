@@ -67,6 +67,10 @@ does not discard known heat contributions; inspect the stage status separately.
 Omit `stage_id` to return every refrigerated stage in the run's order. An unknown
 stage ID raises `ValueError`. Ranking does not change the saved run or calculate
 new physical results.
+The ranking covers the full heat-flow ledger, including baseline loads that an
+incremental cooling curve may exclude. Their classification remains in
+`row.contribution.capacity_accounting`. Required-contribution completeness
+does not imply that stage totals or cooling-capacity calculations succeeded.
 
 ## Compare named scenarios
 

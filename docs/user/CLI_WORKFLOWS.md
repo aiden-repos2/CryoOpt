@@ -137,6 +137,12 @@ to be a complete budget. Each cable segment keeps its own row. The original
 stage and contribution statuses remain in the table.
 Stages without contributions have no ranked rows; their summary remains in
 `stages.csv`.
+Ranks describe the full heat-flow ledger, even when capacity is compared only
+against incremental loads. This includes heat already covered by a capacity
+curve's baseline; inspect `stages.csv` and `contributions.csv`'s
+`capacity_accounting_json` for the capacity check. Required-contribution
+completeness does not itself mean that totals or cooling-capacity data are
+available.
 
 New runs also include the original catalog records they use.
 Readers use them to distinguish nested references from inline materials with

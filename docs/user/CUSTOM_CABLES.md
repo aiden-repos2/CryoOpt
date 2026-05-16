@@ -102,6 +102,14 @@ and condition with data applicable to the cable being modeled.
 Inline researcher data remains usable but unreviewed. CryoOpt reports that status
 and does not present it as validated reference data.
 
+Add optional `provenance` to the construction and to each material record when
+you have structured citations, license information, uncertainty descriptions, or
+record references. Each constituent can cite its own property source. See the
+[record metadata example](RECORD_METADATA.md) for the exact object to add.
+Metadata is preserved through project and catalog exchange, including nested
+custom materials; it does not change nominal cable calculations or propagate
+uncertainty into results.
+
 ## Reuse cable and material catalogs
 
 A cable catalog record can reference a material in a separate catalog. Declare
