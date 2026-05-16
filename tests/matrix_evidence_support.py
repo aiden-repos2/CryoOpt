@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from cryoopt.application.analyze_project import analyze_project_file
 from cryoopt.application.export_result import export_result_file
 from cryoopt.contracts.run import AnalysisRun, RunEnvironment
 from cryoopt.io.export_manifest import export_manifest_json
@@ -98,20 +99,32 @@ def write_cell(
     canonical = ROOT / "examples/performance/reference_10_stage_200_paths/project.json"
     benchmark_project.write_bytes(canonical.read_bytes())
     project_sha256 = f"sha256:{hashlib.sha256(canonical.read_bytes()).hexdigest()}"
+    outcome = analyze_project_file(canonical, scenario_id="reference-200-paths")
+    assert isinstance(outcome, AnalysisRun)
+    benchmark_run = seal_analysis_run(
+        outcome.model_copy(
+            update={
+                "run_id": f"benchmark-{cell_id}",
+                "environment": environment,
+            }
+        )
+    )
+    write_analysis_run(directory / "benchmark-run.json", benchmark_run)
     benchmark = {
-        "benchmark_schema_version": 1,
+        "benchmark_schema_version": 2,
         "durations_s": [0.1] * 5,
         "environment": benchmark_environment,
         "load_path_count": 200,
         "median_s": 0.1,
         "passed": True,
         "project": "project.json",
-        "project_fingerprint": "sha256:" + "b" * 64,
+        "project_fingerprint": benchmark_run.input.project_fingerprint,
         "project_sha256": project_sha256,
         "repetitions": 5,
-        "result_fingerprint": "sha256:" + "d" * 64,
-        "result_fingerprints": ["sha256:" + "d" * 64] * 5,
-        "scenario_fingerprint": "sha256:" + "e" * 64,
+        "result_fingerprint": benchmark_run.result_fingerprint,
+        "result_fingerprints": [benchmark_run.result_fingerprint] * 5,
+        "run_checksum": benchmark_run.checksum,
+        "scenario_fingerprint": benchmark_run.input.input_fingerprint,
         "scenario_id": "reference-200-paths",
         "stage_count": 10,
         "threshold_s": 5.0,

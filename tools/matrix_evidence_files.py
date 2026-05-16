@@ -13,15 +13,20 @@ else:
 
 from cryoopt.contracts.export import ExportManifest
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.io.project_json import read_system_project
 
 
 def verify_benchmark(
-    cell_id: str, report: JsonObject, project: Path, canonical_project: Path
+    cell_id: str,
+    report: JsonObject,
+    project: Path,
+    canonical_project: Path,
+    run: AnalysisRun,
 ) -> None:
     durations = report.get("durations_s")
     fingerprints = report.get("result_fingerprints")
     if (
-        report.get("benchmark_schema_version") != 1
+        report.get("benchmark_schema_version") != 2
         or project.is_symlink()
         or not project.is_file()
         or report.get("project_sha256") != sha256(project)
@@ -53,6 +58,24 @@ def verify_benchmark(
         or report["median_s"] >= report["threshold_s"]
     ):
         raise MatrixEvidenceError(f"{cell_id} benchmark evidence is invalid")
+    if read_system_project(project) != run.input.source_project_snapshot:
+        raise MatrixEvidenceError(
+            f"{cell_id} benchmark source project differs from archived input"
+        )
+    expected = {
+        "run_checksum": run.checksum,
+        "project_sha256": run.input.source_checksum,
+        "project_fingerprint": run.input.project_fingerprint,
+        "scenario_id": run.input.scenario_id,
+        "scenario_fingerprint": run.input.input_fingerprint,
+        "result_fingerprint": run.result_fingerprint,
+        "stage_count": len(run.stage_balances),
+        "load_path_count": len(run.contributions),
+    }
+    if any(report.get(key) != value for key, value in expected.items()) or (
+        run.diagnostics or run.status.calculation_status.value != "complete"
+    ):
+        raise MatrixEvidenceError(f"{cell_id} benchmark run differs from its report")
 
 
 def verify_export(cell_id: str, manifest: ExportManifest, run: AnalysisRun) -> None:

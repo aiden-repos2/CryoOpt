@@ -53,10 +53,12 @@ class CellEvidence:
     smoke_path: Path
     benchmark_path: Path
     benchmark_project_path: Path
+    benchmark_run_path: Path
     run_path: Path
     export_path: Path
     smoke: JsonObject
     benchmark: JsonObject
+    benchmark_run: AnalysisRun
     run: AnalysisRun
     export: ExportManifest
 
@@ -87,19 +89,23 @@ def load_cells(root: Path) -> dict[str, CellEvidence]:
         directory = smoke_path.parent
         benchmark_path = directory / "benchmark.json"
         benchmark_project_path = directory / "benchmark-project.json"
+        benchmark_run_path = directory / "benchmark-run.json"
         run_path = directory / "sealed-run.json"
         export_path = directory / "export"
-        if run_path.is_symlink() or not run_path.is_file():
-            raise MatrixEvidenceError(f"invalid sealed run: {run_path}")
+        for path in (run_path, benchmark_run_path):
+            if path.is_symlink() or not path.is_file():
+                raise MatrixEvidenceError(f"invalid sealed run: {path}")
         cells[cell_id] = CellEvidence(
             cell_id=cell_id,
             smoke_path=smoke_path,
             benchmark_path=benchmark_path,
             benchmark_project_path=benchmark_project_path,
+            benchmark_run_path=benchmark_run_path,
             run_path=run_path,
             export_path=export_path,
             smoke=smoke,
             benchmark=read_object(benchmark_path),
+            benchmark_run=load_analysis_run(read_run_bytes(benchmark_run_path)),
             run=load_analysis_run(read_run_bytes(run_path)),
             export=verify_export_bundle(export_path),
         )
@@ -130,6 +136,11 @@ def verify_cell(cell: CellEvidence, expected_benchmark_project: Path) -> str:
     _verify_os_release(cell.cell_id, smoke_environment)
     _require_environment(cell.cell_id, smoke_environment, run_environment)
     _require_environment(cell.cell_id, benchmark_environment, run_environment)
+    _require_environment(
+        cell.cell_id,
+        benchmark_environment,
+        cell.benchmark_run.environment.model_dump(mode="json", exclude_none=True),
+    )
     version = smoke_environment.get("cryoopt_version")
     if version != cell.run.engine.package_version:
         raise MatrixEvidenceError(
@@ -137,12 +148,17 @@ def verify_cell(cell: CellEvidence, expected_benchmark_project: Path) -> str:
         )
     if benchmark_environment.get("cryoopt_version") != version:
         raise MatrixEvidenceError(f"{cell.cell_id} benchmark package version differs")
+    if cell.benchmark_run.engine.package_version != version:
+        raise MatrixEvidenceError(
+            f"{cell.cell_id} benchmark run package version differs"
+        )
     _verify_smoke_results(cell)
     verify_benchmark(
         cell.cell_id,
         cell.benchmark,
         cell.benchmark_project_path,
         expected_benchmark_project,
+        cell.benchmark_run,
     )
     verify_export(cell.cell_id, cell.export, cell.run)
     return _verify_candidate(cell)
@@ -242,6 +258,8 @@ def cell_summary(cell: CellEvidence) -> JsonObject:
         "benchmark_sha256": sha256(cell.benchmark_path),
         "benchmark_project_sha256": sha256(cell.benchmark_project_path),
         "benchmark_result_fingerprint": cell.benchmark["result_fingerprint"],
+        "benchmark_run_checksum": cell.benchmark_run.checksum,
+        "benchmark_run_file_sha256": sha256(cell.benchmark_run_path),
         "cell_id": cell.cell_id,
         "distribution": candidate["distribution"],
         "environment": cell.smoke["environment"],

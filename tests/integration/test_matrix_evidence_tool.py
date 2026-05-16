@@ -52,6 +52,13 @@ def test_matrix_evidence_reconciles_runs_and_blocks_server_substitution(
     assert len(diffs) == 1
     report = load_reproducibility_report((reports / diffs[0]["report"]).read_bytes())
     assert report.status.value == "exact"
+    benchmark_diffs = summary["benchmark_reproducibility"]
+    assert len(benchmark_diffs) == 1
+    benchmark_report = load_reproducibility_report(
+        (reports / benchmark_diffs[0]["report"]).read_bytes()
+    )
+    assert benchmark_report.status.value == "exact"
+    assert benchmark_diffs[0]["report"] != diffs[0]["report"]
 
 
 def test_complete_windows_11_matrix_is_platform_qualifying(tmp_path: Path) -> None:

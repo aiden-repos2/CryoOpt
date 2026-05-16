@@ -68,19 +68,19 @@ def _compare_runs(
     cells: Sequence[CellEvidence],
     reports_directory: Path,
     policy: ReproducibilityTolerancePolicy,
+    *,
+    benchmark: bool = False,
 ) -> list[JsonObject]:
-    if reports_directory.exists():
-        raise MatrixEvidenceError("reproducibility report directory already exists")
-    reports_directory.mkdir(parents=True)
     created_at = datetime.now(UTC)
+    prefix = "benchmark-" if benchmark else ""
     diffs: list[JsonObject] = []
     for index, (baseline, candidate) in enumerate(combinations(cells, 2), start=1):
         report = compare_run_objects(
-            baseline.run,
-            candidate.run,
+            baseline.benchmark_run if benchmark else baseline.run,
+            candidate.benchmark_run if benchmark else candidate.run,
             tolerance_policy=policy,
             context=ReproducibilityContext(
-                report_id=f"matrix-pair-{index:02d}",
+                report_id=f"matrix-{prefix}pair-{index:02d}",
                 created_at_utc=created_at,
             ),
         )
@@ -89,9 +89,10 @@ def _compare_runs(
             ReproducibilityStatus.WITHIN_TOLERANCE,
         }:
             raise MatrixEvidenceError(
-                f"{baseline.cell_id} and {candidate.cell_id} are {report.status.value}"
+                f"{prefix}{baseline.cell_id} and {candidate.cell_id} "
+                f"are {report.status.value}"
             )
-        filename = f"{baseline.cell_id}--{candidate.cell_id}.json"
+        filename = f"{prefix}{baseline.cell_id}--{candidate.cell_id}.json"
         write_reproducibility_report(reports_directory / filename, report)
         diffs.append(
             {
@@ -134,14 +135,17 @@ def aggregate(
             cell.benchmark["project_sha256"],
             cell.benchmark["project_fingerprint"],
             cell.benchmark["scenario_fingerprint"],
-            cell.benchmark["result_fingerprint"],
         )
         for cell in ordered
     }
     if len(benchmark_identities) != 1:
-        raise MatrixEvidenceError("matrix benchmark scientific identities differ")
+        raise MatrixEvidenceError("matrix benchmark input identities differ")
+    if reports_directory.exists():
+        raise MatrixEvidenceError("reproducibility report directory already exists")
+    reports_directory.mkdir(parents=True)
     policy = _policy()
     diffs = _compare_runs(ordered, reports_directory, policy)
+    benchmark_diffs = _compare_runs(ordered, reports_directory, policy, benchmark=True)
     limitations = []
     if any(item.startswith("windows-2025-") for item in expected):
         limitations.append(WINDOWS_POLICY_LIMITATION)
@@ -160,6 +164,7 @@ def aggregate(
         "expected_cells": list(expected),
         "cells": [cell_summary(item) for item in ordered],
         "reproducibility": diffs,
+        "benchmark_reproducibility": benchmark_diffs,
         "tolerance_policy": policy.model_dump(mode="json"),
         "platform_policy_limitations": limitations,
     }
