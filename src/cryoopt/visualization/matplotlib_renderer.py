@@ -13,6 +13,7 @@ from matplotlib.figure import Figure
 
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.visualization.specifications import FigureSpec, run_figure_specs
+from cryoopt.visualization.svg_clip_ids import normalize_svg_clip_ids
 
 type FigureFormat = Literal["png", "svg"]
 
@@ -82,9 +83,12 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
                 },
             )
         figure.clear()
+    data = buffer.getvalue()
+    if output_format == "svg":
+        data = normalize_svg_clip_ids(data)
     return RenderedFigure(
         name=f"{spec.figure_id}.{output_format}",
-        data=buffer.getvalue(),
+        data=data,
         media_type=_MEDIA_TYPES[output_format],
     )
 
@@ -93,9 +97,12 @@ def _build_figure(spec: FigureSpec) -> Figure:
     width = min(16.0, max(8.0, 0.65 * len(spec.categories)))
     figure = Figure(figsize=(width, 5.4), dpi=120, layout="constrained")
     figure.set_layout_engine("constrained", rect=(0.0, 0.12, 1.0, 0.88))
-    axes = figure.subplots()
+    grid = figure.add_gridspec(2, 1, height_ratios=(0.08, 1.0))
+    axes = figure.add_subplot(grid[1])
+    header = figure.add_subplot(grid[0])
+    header.set_axis_off()
     figure.suptitle(spec.title, fontsize=13, fontweight="bold")
-    axes.set_title(_status_line(spec), loc="left")
+    header.set_title(_status_line(spec), loc="left")
     _add_context_footer(figure, spec)
     if not spec.categories or _all_values_missing(spec):
         axes.set_axis_off()
@@ -150,7 +157,12 @@ def _build_figure(spec: FigureSpec) -> Figure:
         label.set_horizontalalignment("right")
     axes.ticklabel_format(axis="y", style="sci", scilimits=(-3, 3), useMathText=True)
     axes.grid(axis="y", linestyle=":", linewidth=0.6, alpha=0.7)
-    axes.legend(frameon=False, ncols=min(3, len(spec.series)))
+    header.legend(
+        *axes.get_legend_handles_labels(),
+        frameon=False,
+        loc="center",
+        ncols=min(3, len(spec.series)),
+    )
     flagged = _flagged_categories(spec)
     notes = []
     if flagged:

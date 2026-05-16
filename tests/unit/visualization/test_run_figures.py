@@ -146,6 +146,7 @@ def test_matplotlib_output_is_sorted_typed_and_deterministic(
         else:
             assert item.media_type == "image/svg+xml"
             assert b"<svg" in item.data[:1000]
+            assert b'<clipPath id="cryoopt-clip-0">' in item.data
             assert b"1970-01-01T00:00:00Z" in item.data
             assert run.input.project_id.encode() in item.data
             assert run.result_fingerprint.encode() in item.data
