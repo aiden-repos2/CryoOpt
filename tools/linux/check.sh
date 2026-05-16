@@ -40,6 +40,6 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
   --benchmark-project examples/performance/reference_10_stage_200_paths/project.json \
   --benchmark-report "$cryoopt_evidence/benchmark.json"
 "$cryoopt_python" tools/verify_distribution.py --kind sdist \
-  --smoke-report "$cryoopt_sdist_evidence/smoke.json" \
+  --smoke-report "$cryoopt_sdist_evidence/sdist-smoke.json" \
   --source-revision "$cryoopt_revision" \
   --distribution-copy-directory "$cryoopt_sdist_evidence/distribution"
