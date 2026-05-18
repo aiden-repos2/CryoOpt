@@ -36,7 +36,12 @@ def test_declared_dependencies_match_production_imports_and_runtime_capture() ->
         if name != "cryoopt" and name not in sys.stdlib_module_names
     }
 
-    assert declared == imported | set(ANALYSIS_DEPENDENCIES)
+    optional = {"PySide6": "pyside6", "plotly": "plotly", "reportlab": "reportlab"}
+    assert declared == (imported - optional.keys()) | set(ANALYSIS_DEPENDENCIES)
+    extras = configuration["project"]["optional-dependencies"]
+    desktop = {_requirement_name(item) for item in extras["desktop"]}
+    assert desktop == set(optional.values())
+    assert not desktop & declared
 
 
 def test_source_distribution_manifest_carries_developer_and_test_inputs() -> None:

@@ -26,10 +26,23 @@ LAYER_RULES = {
             "physics",
             "analysis",
             "visualization",
+            "reporting",
             "application",
         }
     ),
     "visualization": frozenset({"foundation", "contracts", "visualization"}),
+    "reporting": frozenset({"foundation", "contracts", "visualization", "reporting"}),
+    "gui": frozenset(
+        {
+            "foundation",
+            "contracts",
+            "application",
+            "io",
+            "visualization",
+            "reporting",
+            "gui",
+        }
+    ),
     "cli": frozenset({"foundation", "contracts", "io", "application", "cli"}),
 }
 
@@ -45,10 +58,8 @@ FOUNDATION_FILES = {
 ROOT_MODULES = FOUNDATION_FILES | {"__init__.py", "__main__.py"}
 DEFERRED_PACKAGES = {
     "cost",
-    "gui",
     "optimization",
     "quantum",
-    "reporting",
 }
 PROHIBITED_CATCH_ALL_FILES = {
     "common.py",
@@ -113,6 +124,15 @@ def test_third_party_dependencies_stay_with_owners() -> None:
             name == "matplotlib" or name.startswith("matplotlib.") for name in imports
         ):
             assert owner == "visualization", path
+        for package, allowed_owner in (
+            ("PySide6", "gui"),
+            ("plotly", "visualization"),
+            ("reportlab", "reporting"),
+        ):
+            if any(
+                name == package or name.startswith(package + ".") for name in imports
+            ):
+                assert owner == allowed_owner, path
 
 
 def test_scientific_dependencies_stay_in_physics() -> None:
@@ -124,7 +144,7 @@ def test_scientific_dependencies_stay_in_physics() -> None:
 
 
 def test_deferred_dependencies_are_absent() -> None:
-    prohibited = {"pandas", "plotly", "pymoo"}
+    prohibited = {"pandas", "pymoo"}
     imported_roots = {
         name.split(".", maxsplit=1)[0]
         for path in SOURCE.rglob("*.py")
