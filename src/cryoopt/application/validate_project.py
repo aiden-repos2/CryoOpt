@@ -25,13 +25,15 @@ def validate_project_bytes(
     data: bytes,
     *,
     source_name: str = "project.json",
+    source_path: str | Path | None = None,
     catalog_registry: CatalogRegistry | None = None,
 ) -> ValidationReport:
-    """Validate bounded bytes without evaluating any scientific model."""
+    """Validate bytes; an explicit source path enables confined local catalogs."""
     return _report(
         prepare_project_bytes(
             data,
             source_name=source_name,
+            source_path=source_path,
             catalog_registry=catalog_registry,
         )
     )

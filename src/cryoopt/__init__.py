@@ -17,8 +17,10 @@ from cryoopt.application.compare_project import (
     DiffSelectionError,
     ProjectDiffOutcome,
     compare_project_bytes,
+    compare_project_execution_bytes,
     compare_project_file,
 )
+from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.export_result import (
     ExportErrorKind,
     ExportManifest,
@@ -130,6 +132,7 @@ __all__ = [
     "CatalogCsvMetadata",
     "CatalogFile",
     "CatalogJsonError",
+    "DiffExecution",
     "DiffJsonError",
     "DiffSelectionError",
     "CsvFile",
@@ -169,6 +172,7 @@ __all__ = [
     "catalog_csv_files",
     "catalog_csv_metadata_json",
     "compare_project_bytes",
+    "compare_project_execution_bytes",
     "compare_project_file",
     "compare_run_bytes",
     "compare_run_files",
