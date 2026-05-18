@@ -26,6 +26,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+desktop = [
+  "PySide6>=6.11.2,<6.12",
+  "plotly>=7.0,<8",
+  "reportlab>=5.0.1,<6",
+]
+plotly = ["plotly>=7.0,<8"]
+pdf = ["reportlab>=5.0.1,<6"]
+desktop-dev = ["pytest-qt>=4.5,<5", "pypdf>=6,<7"]
+desktop-build = ["pyinstaller>=6.22.2,<7"]
 dev = [
   "build>=1.2,<2",
   "coverage[toml]>=7.6,<8",
