@@ -34,7 +34,7 @@ class ProjectSession:
         self.source_path: str | None = None
         self.source_hash: str | None = None
         self._data = draft_bytes(draft)
-        self._saved = self._data
+        self._saved: bytes | None = self._data
         self._undo: list[bytes] = []
         self._redo: list[bytes] = []
         self._history_limit = history_limit
@@ -142,6 +142,10 @@ class ProjectSession:
 
     def mark_saved(self, data: bytes, path: str, source_hash: str) -> None:
         self._saved = draft_bytes(load_project_json(data))
+        self.source_path, self.source_hash = path, source_hash
+
+    def mark_recovered(self, path: str | None, source_hash: str | None) -> None:
+        self._saved = None
         self.source_path, self.source_hash = path, source_hash
 
     def _replace(self, data: bytes) -> None:

@@ -79,3 +79,23 @@ def test_invalid_draft_rejected_without_destroying_session() -> None:
         session.edit({"n": float("nan")})
     assert session.draft == {"n": 1}
     assert session.generation == 0
+
+
+def test_recovered_draft_never_claims_to_be_saved() -> None:
+    session = ProjectSession({"schema_version": 1, "value": "1e-"})
+    session.mark_recovered("/source.json", "sha256:source")
+    assert session.dirty
+    assert session.source_path == "/source.json"
+
+
+def test_invalid_validation_does_not_destroy_last_valid_snapshot(
+    reference_bytes: bytes,
+) -> None:
+    session = ProjectSession(load_project_json(reference_bytes))
+    valid = validate_project_bytes(reference_bytes)
+    session.finish(session.request("validate"), valid)
+    session.edit({"schema_version": 1})
+    invalid = validate_project_bytes(session.data)
+    session.finish(session.request("validate"), invalid)
+    assert session.validation is invalid
+    assert session.last_valid_report is valid
