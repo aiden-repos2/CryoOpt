@@ -58,9 +58,14 @@ def prepare_project_bytes(
     data: bytes,
     *,
     source_name: str = "project.json",
+    source_path: str | Path | None = None,
     catalog_registry: CatalogRegistry | None = None,
 ) -> ProjectPreparationOutcome:
-    parsed = parse_project_bytes(data, source_name=source_name)
+    parsed = parse_project_bytes(
+        data,
+        source_name=source_name,
+        source_path=Path(source_path) if source_path is not None else None,
+    )
     if isinstance(parsed, ValidationReport):
         return parsed
     return prepare_parsed_project(parsed, catalog_registry=catalog_registry)

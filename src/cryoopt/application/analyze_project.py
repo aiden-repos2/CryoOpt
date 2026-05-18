@@ -56,11 +56,16 @@ def analyze_project_bytes(
     *,
     scenario_id: str | None = None,
     source_name: str = "project.json",
+    source_path: str | Path | None = None,
     catalog_registry: CatalogRegistry | None = None,
     context: RunContext | None = None,
 ) -> AnalysisOutcome:
     if scenario_id is not None:
-        parsed = parse_project_bytes(data, source_name=source_name)
+        parsed = parse_project_bytes(
+            data,
+            source_name=source_name,
+            source_path=Path(source_path) if source_path is not None else None,
+        )
         if isinstance(parsed, ValidationReport):
             return parsed
         return _analyze_parsed_scenario(
@@ -72,6 +77,7 @@ def analyze_project_bytes(
     prepared = prepare_project_bytes(
         data,
         source_name=source_name,
+        source_path=source_path,
         catalog_registry=catalog_registry,
     )
     if isinstance(prepared, ValidationReport):

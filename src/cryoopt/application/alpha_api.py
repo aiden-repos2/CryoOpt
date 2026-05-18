@@ -3,6 +3,7 @@
 from pathlib import Path as _Path
 
 from cryoopt.application.compare_project import DiffSelectionError, ProjectDiffOutcome
+from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.export_result import (
     ExportManifest,
     ResultExportError,
@@ -19,6 +20,7 @@ from cryoopt.io.diff_json import (
     write_scenario_diff,
 )
 
+ComparisonExecution = DiffExecution
 ComparisonJsonError = DiffJsonError
 ComparisonSelectionError = DiffSelectionError
 ExportArtifactError = ResultExportError
@@ -54,6 +56,7 @@ def comparison_csv_files(comparison: ScenarioDiff) -> tuple[CsvFile, ...]:
 
 
 __all__ = [
+    "ComparisonExecution",
     "ComparisonJsonError",
     "ComparisonSelectionError",
     "ExportArtifactError",

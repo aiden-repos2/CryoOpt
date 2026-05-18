@@ -16,6 +16,7 @@ from cryoopt.application.diff_context import (
     DiffContext,
     default_diff_context,
 )
+from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.project_preparation import (
     PreparedProject,
 )
@@ -62,7 +63,7 @@ def compare_project_file(
         catalog_registry=catalog_registry,
         context=context,
         run_contexts=run_contexts,
-    )
+    ).diff
 
 
 def compare_project_bytes(
@@ -71,11 +72,41 @@ def compare_project_bytes(
     baseline_scenario_id: str,
     scenario_ids: Sequence[str] | None = None,
     source_name: str = "project.json",
+    source_path: str | Path | None = None,
     catalog_registry: CatalogRegistry | None = None,
     context: DiffContext | None = None,
     run_contexts: Mapping[str, RunContext] | None = None,
 ) -> ProjectDiffOutcome:
-    parsed = parse_project_bytes(data, source_name=source_name)
+    outcome = compare_project_execution_bytes(
+        data,
+        baseline_scenario_id=baseline_scenario_id,
+        scenario_ids=scenario_ids,
+        source_name=source_name,
+        source_path=source_path,
+        catalog_registry=catalog_registry,
+        context=context,
+        run_contexts=run_contexts,
+    )
+    return outcome.diff if isinstance(outcome, DiffExecution) else outcome
+
+
+def compare_project_execution_bytes(
+    data: bytes,
+    *,
+    baseline_scenario_id: str,
+    scenario_ids: Sequence[str] | None = None,
+    source_name: str = "project.json",
+    source_path: str | Path | None = None,
+    catalog_registry: CatalogRegistry | None = None,
+    context: DiffContext | None = None,
+    run_contexts: Mapping[str, RunContext] | None = None,
+) -> DiffExecution | ValidationReport:
+    """Compare once, retaining exact outcomes for plots and reports without reruns."""
+    parsed = parse_project_bytes(
+        data,
+        source_name=source_name,
+        source_path=Path(source_path) if source_path is not None else None,
+    )
     if isinstance(parsed, ValidationReport):
         return parsed
     return _compare_parsed_project(
@@ -126,7 +157,7 @@ def _compare_parsed_project(
     catalog_registry: CatalogRegistry | None,
     context: DiffContext | None,
     run_contexts: Mapping[str, RunContext] | None,
-) -> ScenarioDiff:
+) -> DiffExecution:
     selected = _selected_scenario_ids(parsed, baseline_scenario_id, scenario_ids)
     supplied_contexts = _selected_run_contexts(selected, run_contexts)
     actual_contexts = {
@@ -165,13 +196,14 @@ def _compare_parsed_project(
         tuple(outcomes),
         baseline_scenario_id=baseline_scenario_id,
     )
-    return build_scenario_diff(
+    document = build_scenario_diff(
         parsed,
         tuple(runs),
         diff,
         context or default_diff_context(),
         reports=reports,
     )
+    return DiffExecution(document, tuple(runs), tuple(reports.values()))
 
 
 def _selected_scenario_ids(
@@ -224,5 +256,6 @@ __all__ = [
     "ProjectDiffOutcome",
     "compare_prepared_project",
     "compare_project_bytes",
+    "compare_project_execution_bytes",
     "compare_project_file",
 ]
