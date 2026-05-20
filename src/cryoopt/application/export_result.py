@@ -47,6 +47,28 @@ def export_result_file(
     destination = Path(output_directory)
     formats = _normalize_formats(figure_formats)
     document = _load_document(source)
+    return _export_document(document, destination, formats, source=source)
+
+
+def export_result_bytes(
+    data: bytes,
+    output_directory: str | Path,
+    *,
+    figure_formats: tuple[str, ...] = (),
+) -> ExportManifest:
+    """Verify a sealed in-memory result and export without a source file or analysis."""
+    formats = _normalize_formats(figure_formats)
+    document = _load_document_bytes(data)
+    return _export_document(document, Path(output_directory), formats)
+
+
+def _export_document(
+    document: AnalysisRun | ScenarioDiff,
+    destination: Path,
+    formats: tuple[FigureFormat, ...],
+    *,
+    source: Path | None = None,
+) -> ExportManifest:
     check_export_destination(source, destination)
     files = _export_files(document, formats)
     manifest = _manifest(document, formats, files)
@@ -63,6 +85,10 @@ def _load_document(path: Path) -> AnalysisRun | ScenarioDiff:
             "EXPORT_ARTIFACT_INVALID",
             "source file could not be read as a bounded result",
         ) from exc
+    return _load_document_bytes(data)
+
+
+def _load_document_bytes(data: bytes) -> AnalysisRun | ScenarioDiff:
     try:
         return load_analysis_run(data)
     except RunJsonError:
@@ -189,5 +215,6 @@ __all__ = [
     "ExportManifest",
     "ResultExportError",
     "export_manifest_json",
+    "export_result_bytes",
     "export_result_file",
 ]

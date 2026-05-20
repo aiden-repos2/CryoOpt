@@ -7,6 +7,7 @@ from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.export_result import (
     ExportManifest,
     ResultExportError,
+    export_result_bytes,
     export_result_file,
 )
 from cryoopt.contracts.diff import ScenarioDiff
@@ -26,6 +27,7 @@ ComparisonSelectionError = DiffSelectionError
 ExportArtifactError = ResultExportError
 ProjectComparisonOutcome = ProjectDiffOutcome
 ScenarioComparisonArtifact = ScenarioDiff
+export_artifact_bytes = export_result_bytes
 load_scenario_comparison = load_scenario_diff
 read_comparison_bytes = read_diff_bytes
 
@@ -63,6 +65,7 @@ __all__ = [
     "ProjectComparisonOutcome",
     "ScenarioComparisonArtifact",
     "comparison_csv_files",
+    "export_artifact_bytes",
     "export_artifact_file",
     "load_scenario_comparison",
     "read_comparison_bytes",

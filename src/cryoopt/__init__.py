@@ -26,6 +26,7 @@ from cryoopt.application.export_result import (
     ExportManifest,
     ResultExportError,
     export_manifest_json,
+    export_result_bytes,
     export_result_file,
 )
 from cryoopt.application.reference_projects import (
@@ -179,6 +180,7 @@ __all__ = [
     "compare_run_objects",
     "diff_csv_files",
     "default_reproducibility_context",
+    "export_result_bytes",
     "export_result_file",
     "export_manifest_json",
     "load_analysis_run",
