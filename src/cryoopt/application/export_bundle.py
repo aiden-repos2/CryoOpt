@@ -52,8 +52,10 @@ def validated_bundle_files(files: list[BundleFile]) -> tuple[BundleFile, ...]:
     return ordered
 
 
-def check_export_destination(source: Path, destination: Path) -> None:
-    if destination.is_symlink() or destination.resolve() == source.resolve():
+def check_export_destination(source: Path | None, destination: Path) -> None:
+    if destination.is_symlink() or (
+        source is not None and destination.resolve() == source.resolve()
+    ):
         _destination_error("export destination cannot be the source file")
     _ensure_destination_empty(destination)
 
