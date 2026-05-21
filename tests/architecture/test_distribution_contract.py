@@ -17,7 +17,10 @@ def test_distribution_metadata_names_runtime_and_typing_contracts() -> None:
 
     assert project["readme"] == "README.md"
     assert project["license"] == "BSD-3-Clause"
-    assert project["scripts"] == {"cryoopt": "cryoopt.cli.app:main"}
+    assert project["scripts"] == {
+        "cryoopt": "cryoopt.cli.app:main",
+        "cryoopt-desktop": "cryoopt.gui.app:main",
+    }
     assert "Typing :: Typed" in project["classifiers"]
     assert package_data == ["py.typed", "resources/*.json"]
     assert (SOURCE / "py.typed").is_file()

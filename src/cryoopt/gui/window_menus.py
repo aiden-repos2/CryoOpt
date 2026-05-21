@@ -1,0 +1,119 @@
+"""Desktop commands and keyboard shortcuts, separate from their workflows."""
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+from PySide6.QtGui import QAction, QKeySequence
+from PySide6.QtWidgets import QToolBar
+
+if TYPE_CHECKING:
+    from cryoopt.gui.main_window import MainWindow
+
+
+def install_menus(window: "MainWindow") -> dict[str, QAction]:
+    groups: tuple[
+        tuple[str, tuple[tuple[str, str, str, Callable[[], object]], ...]], ...
+    ] = (
+        (
+            "&File",
+            (
+                ("new", "&New", "Ctrl+N", window.project_actions.new),
+                ("open", "&Open...", "Ctrl+O", window.project_actions.open),
+                ("example", "Open &synthetic example", "", window.open_example),
+                ("save", "&Save project", "Ctrl+S", window.project_actions.save),
+                (
+                    "save_as",
+                    "Save project &as...",
+                    "Ctrl+Shift+S",
+                    window.project_actions.save_as,
+                ),
+                (
+                    "draft",
+                    "Save local &draft...",
+                    "",
+                    window.project_actions.save_draft,
+                ),
+                ("recover", "Inspect &recovery copies...", "", window.recovery.inspect),
+                ("close", "&Close", "Ctrl+W", window.close),
+            ),
+        ),
+        (
+            "&Edit",
+            (
+                ("undo", "&Undo", "Ctrl+Z", window.undo),
+                ("redo", "&Redo", "Ctrl+Shift+Z", window.redo),
+            ),
+        ),
+        (
+            "&Analysis",
+            (
+                ("validate", "&Validate", "Ctrl+L", window.analysis.validate),
+                (
+                    "analyze",
+                    "&Analyze selected scenario",
+                    "Ctrl+R",
+                    window.analysis.analyze,
+                ),
+                (
+                    "compare",
+                    "&Compare scenarios...",
+                    "Ctrl+Shift+R",
+                    window.analysis.compare,
+                ),
+                ("cancel", "&Discard pending result", "Escape", window.jobs.cancel),
+            ),
+        ),
+        (
+            "&Report",
+            (
+                (
+                    "report",
+                    "&Compose report...",
+                    "Ctrl+P",
+                    window.result_actions.compose_report,
+                ),
+                (
+                    "pdf",
+                    "&Export current PDF...",
+                    "Ctrl+Shift+P",
+                    window.result_actions.export_pdf,
+                ),
+            ),
+        ),
+        (
+            "E&xport",
+            (
+                ("json", "Sealed result &JSON...", "", window.exports.result_json),
+                (
+                    "bundle",
+                    "&CSV and static figure bundle...",
+                    "",
+                    window.exports.bundle,
+                ),
+                (
+                    "chart",
+                    "Selected &chart (PNG/SVG/HTML)...",
+                    "",
+                    window.exports.selected_chart,
+                ),
+            ),
+        ),
+    )
+    actions: dict[str, QAction] = {}
+    for title, entries in groups:
+        menu = window.menuBar().addMenu(title)
+        for identifier, label, shortcut, callback in entries:
+            action = QAction(label, window)
+            action.setObjectName(identifier)
+            if shortcut:
+                action.setShortcut(QKeySequence(shortcut))
+            action.triggered.connect(callback)
+            menu.addAction(action)
+            actions[identifier] = action
+    toolbar = QToolBar("Primary project actions", window)
+    toolbar.setObjectName("primary-actions")
+    toolbar.setMovable(False)
+    for identifier in ("open", "save", "validate", "analyze", "compare", "cancel"):
+        toolbar.addAction(actions[identifier])
+    window.addToolBar(toolbar)
+    return actions

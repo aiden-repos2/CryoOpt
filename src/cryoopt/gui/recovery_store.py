@@ -153,10 +153,20 @@ class RecoveryStore:
         _write_private(destination, recovery_bytes(record), overwrite=True)
         return destination
 
-    def discard(self, session_id: str) -> None:
+    def discard(
+        self, session_id: str, *, expected: RecoveryRecord | None = None
+    ) -> None:
         destination = self.directory / (str(UUID(session_id)) + ".cryodraft")
         if destination.is_symlink():
             raise ValueError("Refusing a symbolic-link recovery record.")
+        if destination.exists():
+            current = read_recovery(destination)
+            if current.session_id != session_id or (
+                expected is not None and current != expected
+            ):
+                raise ValueError(
+                    "Recovery copy changed since inspection; it was not discarded."
+                )
         destination.unlink(missing_ok=True)
 
 
