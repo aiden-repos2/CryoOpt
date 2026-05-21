@@ -23,6 +23,16 @@ and 5 mW of cooling power. Its reserve is 20%. The [model cards](model_cards/)
 describe equations, units and limits. See [scientific sources](docs/science/)
 for the assumptions behind those calculations.
 
+## Desktop
+
+```sh
+python -m pip install -e ".[desktop]"
+cryoopt-desktop examples/first_slice/project.json
+```
+
+Use **File → Open** to load a project and **Analysis** to validate the inputs
+or calculate the selected scenario. Save a draft to keep incomplete inputs.
+
 ## Guides
 
 - [CLI commands and exports](docs/user/CLI_WORKFLOWS.md)

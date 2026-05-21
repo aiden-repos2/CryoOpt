@@ -7,6 +7,8 @@ from threading import Event
 
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Slot
 
+from cryoopt.contracts.validation import ValidationReport
+from cryoopt.gui.project_storage import SaveValidationError
 from cryoopt.gui.session_requests import SessionRequest
 
 
@@ -15,6 +17,7 @@ class TaskFailure:
     message: str
     expected: bool
     developer_traceback: str | None = None
+    validation_report: ValidationReport | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +49,12 @@ class _Work(QRunnable):
         if not self.cancelled.is_set():
             try:
                 outcome = self.operation()
+            except SaveValidationError as exc:
+                failure = TaskFailure(
+                    f"Save validation: {exc.report.status.value}. {exc}",
+                    True,
+                    validation_report=exc.report,
+                )
             except (OSError, ValueError) as exc:
                 failure = TaskFailure(str(exc)[:2000], True)
             except Exception:

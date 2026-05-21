@@ -46,6 +46,7 @@ dev = [
 
 [project.scripts]
 cryoopt = "cryoopt.cli.app:main"
+cryoopt-desktop = "cryoopt.gui.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -73,6 +74,10 @@ files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
 module = ["scipy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["reportlab.*"]
 ignore_missing_imports = true
 
 [tool.ruff]
