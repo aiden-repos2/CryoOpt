@@ -1,0 +1,82 @@
+"""Interactive view selection and its equivalent accessible source table."""
+
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QComboBox, QLabel, QTabWidget, QVBoxLayout, QWidget
+
+from cryoopt.gui.plot_view import PlotView
+from cryoopt.gui.view_table import ViewTable
+from cryoopt.visualization.view_plot_data import available_metrics
+from cryoopt.visualization.view_types import ViewSpec
+
+
+class ResultsView(QWidget):
+    view_requested = Signal(object, object)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._views: tuple[ViewSpec, ...] = ()
+        layout = QVBoxLayout(self)
+        self.status = QLabel("No analysis result.")
+        self.status.setWordWrap(True)
+        self.status.setAccessibleName("Result status and source identity")
+        layout.addWidget(self.status)
+        self.selector = QComboBox()
+        self.selector.setAccessibleName("Result view")
+        self.selector.currentIndexChanged.connect(self._selected)
+        layout.addWidget(self.selector)
+        self.metrics = QComboBox()
+        self.metrics.setAccessibleName("Chart metric")
+        self.metrics.currentIndexChanged.connect(self._metric_selected)
+        layout.addWidget(self.metrics)
+        self.notices = QLabel()
+        self.notices.setWordWrap(True)
+        self.notices.setAccessibleName("View limitations and status")
+        layout.addWidget(self.notices)
+        self.tabs = QTabWidget()
+        self.table = ViewTable()
+        self.plot = PlotView()
+        self.tabs.addTab(self.table, "&Table")
+        self.tabs.addTab(self.plot, "&Chart")
+        layout.addWidget(self.tabs, 1)
+
+    @property
+    def selected_view(self) -> ViewSpec | None:
+        index = self.selector.currentIndex()
+        return self._views[index] if 0 <= index < len(self._views) else None
+
+    def set_views(self, views: tuple[ViewSpec, ...]) -> None:
+        self._views = views
+        self.selector.blockSignals(True)
+        self.selector.clear()
+        self.selector.addItems([view.title for view in views])
+        self.selector.blockSignals(False)
+        self._selected(self.selector.currentIndex())
+
+    def _selected(self, index: int) -> None:
+        view = self.selected_view
+        self.table.set_view(view)
+        self.plot.clear()
+        self.metrics.blockSignals(True)
+        self.metrics.clear()
+        self.metrics.addItem("Default chart metrics", None)
+        if view is not None:
+            for metric in available_metrics(view):
+                self.metrics.addItem(metric, metric)
+        self.metrics.blockSignals(False)
+        if view is None:
+            self.notices.clear()
+            return
+        self.notices.setText(
+            "\n".join(
+                (
+                    *(f"{tag.name}: {tag.value}" for tag in view.statuses),
+                    *view.notices,
+                )
+            )
+        )
+        self._metric_selected(0)
+
+    def _metric_selected(self, index: int) -> None:
+        view = self.selected_view
+        if view is not None:
+            self.view_requested.emit(view, self.metrics.currentData())
