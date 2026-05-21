@@ -63,7 +63,8 @@ def load_analysis_run(data: bytes) -> AnalysisRun:
 
 def analysis_run_json(run: AnalysisRun, *, indent: int | None = 2) -> bytes:
     _verify_run(run)
-    payload = run.model_dump(mode="json", exclude_none=True)
+    # Failed results contain required nulls; keep them without changing hash policy.
+    payload = run.model_dump(mode="json", exclude_none=False)
     _check_limits(payload)
     data = (
         json.dumps(
