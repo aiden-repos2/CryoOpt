@@ -53,7 +53,8 @@ def load_scenario_diff(data: bytes) -> ScenarioDiff:
 
 def scenario_diff_json(diff: ScenarioDiff, *, indent: int | None = 2) -> bytes:
     _verify_diff(diff)
-    payload = diff.model_dump(mode="json", exclude_none=True)
+    # Required nullable cells must survive persistence; hash policy is unchanged.
+    payload = diff.model_dump(mode="json", exclude_none=False)
     _check_limits(payload)
     data = (
         json.dumps(
