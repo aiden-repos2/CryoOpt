@@ -98,6 +98,9 @@ class MainWindow(QMainWindow):
         self.builder.draft_changed.connect(self._edited)
         self.diagnostics.focus_requested.connect(self._focus_diagnostic)
         self.results.view_requested.connect(self.result_actions.render_view)
+        self.results.temperature_requested.connect(
+            self.result_actions.change_temperature
+        )
         self.report.figure_requested.connect(self.result_actions.render_report_figure)
         self.results.plot.disposed.connect(self.lifecycle.browser_closed)
         self.bind_session(self.session)

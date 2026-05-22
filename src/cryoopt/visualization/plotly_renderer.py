@@ -31,7 +31,10 @@ def plotly_html(view: ViewSpec, *, metric_id: str | None = None) -> str:
         },
     }
     if view.kind == "cooling_curve":
-        layout["xaxis"] = {"type": "linear", "title": "Temperature (K)"}
+        temperature_label = next(
+            column.label for column in view.columns if column.column_id == "temperature"
+        )
+        layout["xaxis"] = {"type": "linear", "title": temperature_label}
         layout["yaxis"] = {"type": "linear", "title": "Capacity (W)"}
     elif view.rows and (metrics := selected_metrics(view, metric_id)):
         unit = row_cell(view, view.rows[0], metrics[0]).display_unit

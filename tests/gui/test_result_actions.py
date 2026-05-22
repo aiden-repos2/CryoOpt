@@ -118,3 +118,37 @@ def test_pdf_dialog_cannot_export_replaced_session_report(
     qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0)
     assert not path.exists()
     assert "report changed" in window.statusBar().currentMessage()
+
+
+def test_display_unit_change_keeps_result_identity_and_sets_report_policy(
+    window: MainWindow,
+    qtbot: QtBot,
+    reference_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    window.bind_session(ProjectSession(load_project_json(reference_bytes)))
+    window.analysis.analyze()
+    qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
+    outcome = window.session.result
+    generation = window.session.generation
+    index = next(
+        i for i, view in enumerate(window.results.views) if view.kind == "cooling_curve"
+    )
+    window.results.selector.setCurrentIndex(index)
+    original = window.results.selected_view
+    assert original is not None
+    window.results.temperature.setCurrentText("mK")
+    qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
+    shown = window.results.selected_view
+    assert shown is not None and shown.view_id == original.view_id
+    assert shown.rows[0].cells[1].display_unit == "mK"
+    assert window.session.result is outcome
+    assert window.session.generation == generation
+    assert window.session.result_current and not window.session.dirty
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.No
+    )
+    window.result_actions.compose_report()
+    qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
+    assert window.report.document is not None
+    assert window.report.document.policy.temperature_unit == "mK"

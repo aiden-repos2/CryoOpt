@@ -214,7 +214,11 @@ def _cooling(axes: Axes, view: ViewSpec) -> None:
                 xycoords="axes fraction",
                 va="top",
             )
-    axes.set_xlabel("Temperature (K)")
+    axes.set_xlabel(
+        next(
+            column.label for column in view.columns if column.column_id == "temperature"
+        )
+    )
     axes.set_ylabel("Capacity (W)")
     axes.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=2, fontsize=8)
     axes.grid(linestyle=":", linewidth=0.6)
