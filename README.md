@@ -39,3 +39,4 @@ or calculate the selected scenario. Save a draft to keep incomplete inputs.
 - [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
 - [Custom cables](docs/user/CUSTOM_CABLES.md)
 - [Run tests and build packages](CONTRIBUTING.md)
+- [Build the desktop app](tools/desktop/README.md)
