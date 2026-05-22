@@ -35,6 +35,7 @@ or calculate the selected scenario. Save a draft to keep incomplete inputs.
 
 ## Guides
 
+- [Desktop workflows](docs/user/DESKTOP_WORKFLOWS.md)
 - [CLI commands and exports](docs/user/CLI_WORKFLOWS.md)
 - [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
 - [Custom cables](docs/user/CUSTOM_CABLES.md)

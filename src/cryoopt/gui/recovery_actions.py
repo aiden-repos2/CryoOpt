@@ -130,9 +130,16 @@ class RecoveryActions:
         discard.setEnabled(is_private_record)
         dialog.addButton(QMessageBox.StandardButton.Cancel)
         dialog.exec()
+        if not self.window.session.accepts(request):
+            self.window.show_message(
+                "The project changed while inspecting recovery; inspect the copy again."
+            )
+            return
         clicked = dialog.clickedButton()
         if clicked == recover:
-            if not self.window.confirm_abandon():
+            if not self.window.confirm_abandon() or not self.window.session.accepts(
+                request
+            ):
                 return
             session = ProjectSession(load_project_json(outcome.data))
             session.mark_recovered(outcome.source_path, outcome.source_hash)
