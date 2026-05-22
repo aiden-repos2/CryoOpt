@@ -1,0 +1,132 @@
+# Desktop workflows
+
+CryoOpt uses the same calculations in the desktop app, CLI and Python package.
+
+## Install and launch
+
+From this checkout with Python 3.12 or 3.13:
+
+```console
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install ".[desktop]"
+cryoopt-desktop
+cryoopt-desktop examples/first_slice/project.json
+```
+
+Use `pip install -e ".[desktop]"` for an editable development installation. The
+equivalent module launcher is `python -m cryoopt.gui.app`. Plain `pip install .`
+remains a headless installation.
+
+Linux needs Qt system libraries; the [desktop build guide](../../tools/desktop/README.md)
+provides the separate test-image workflow, standalone build commands, dependency
+notices and limitations. An offscreen/Xvfb test is not native desktop evidence.
+
+## Open or build a system
+
+1. Choose **File → Open**, or **Open synthetic example** to explore the analytical
+   example. The example is not a manufacturer refrigerator.
+2. Choose a scenario, stage, path, cable or load in the System Builder tree.
+   **Edit…** opens nested fields; **Up** returns to their parent.
+3. **Add value…** and **Add item** offer explicit types. **Options** can remove a
+   field, inspect nested fields or apply a displayed schema default.
+4. Enter stable IDs, values, units, applicability conditions and source data.
+   Missing fields, explicit nulls and invalid numeric text remain distinct.
+5. Choose **Analysis → Validate**. Select a diagnostic to read its full context
+   and remedy. Enter focuses its field, or the nearest available parent.
+
+**New** starts an incomplete draft; it does not guess a refrigerator. Defaults
+are not silently substituted while typing. List order does not change stable
+IDs. Undo/redo keeps a bounded history without discarding the current draft.
+
+### Custom cables and catalogs
+
+Inline records expose cable constituents, geometry, material curves, segments,
+thermal intercepts and optional electrical/mass properties. Standard construction
+types and custom composites are supported. See [Custom cables](CUSTOM_CABLES.md).
+A product label such as UT-085 or NbTi does not supply an assumed property set.
+
+Catalog references require exact IDs, versions, record identities and manifests.
+References and manifests are editable; there is no online vendor browser.
+Local resources resolve beneath the project folder. An unsaved draft can use
+the opened project's folder without writing a temporary project. **Save As**
+checks catalogs relative to the destination; it does not copy them automatically.
+
+## Analyze and compare
+
+Choose the scenario in the top selector, then **Analyze selected scenario**.
+**Compare scenarios** requires an explicit selection and baseline. Failed
+scenarios remain visible; an unavailable delta is not zero.
+
+The Results tab provides directed heat flow, stage budgets, cooling data, cable
+contributions and scenario differences where applicable. Each view has an exact source
+table, status text and source details. Cooling plots show authored knots/domain
+and the saved operating point, not a newly evaluated curve.
+
+Select a chart metric and K or mK for temperature display. The chart and table
+use the same displayed values; original values/units remain in source details.
+Display choices do not change the calculation or its identity. Zero, unavailable,
+outgoing, incomplete, screening-only and unreviewed results stay distinct.
+
+Work runs in the background. **Discard pending result** acknowledges cancellation
+immediately, but an already-running calculation may finish before its result is
+discarded. Editing marks old results stale; they remain inspectable but cannot
+be exported as current. File publication cannot be cancelled once it starts.
+
+## Reports and exports
+
+**Report → Compose report** uses the current immutable run/scenario diff. Choose
+whether to include researcher-authored prose; No is the default. Raw catalog
+payloads, local paths and diagnostic context dumps remain excluded. This filter
+does not guarantee that arbitrary names or notes contain no private information.
+
+The preview exposes twelve sections, exact tables, statuses, citations and every
+binding, figures, source identities and the audit appendix. Figure zoom offers
+Fit, 100%, 150% and 200%. Inspect it before **Export current PDF**. Temperature
+display is recorded in the report policy; separately listed authored-unit fields
+still describe original input units.
+
+The Export menu offers sealed result JSON; full-precision CSV bundles (optionally
+with run PNG/SVG figures); and the selected chart as PNG, SVG or offline HTML.
+Version 1 of the scenario export remains CSV-only; selected-chart export also supports
+scenario views. Choose an empty bundle directory. File replacement needs
+confirmation, and exports cannot replace the open project. If a project/result
+changes during a destination dialog, choose the command again.
+
+## Save, recover, upgrade and remove
+
+**Save project** validates and atomically writes schema 1. Failed writes preserve
+the previous file. A conflicting external edit is rejected; reopen it or select
+another destination. **Save local draft** writes a separate `.cryodraft`, including
+invalid form text; it does not certify a valid project.
+
+Dirty sessions also get best-effort private recovery copies in the OS per-user
+application-data folder. **Inspect recovery copies** lists their actual paths
+and offers recover, view differences or explicit discard. Recovery opens an
+editable copy and never overwrites its source. Storage is bounded to 20 records;
+full storage does not silently remove old work. Corrupt/unsupported copies are
+rejected and left intact for inspection. Recovery is not a substitute for saving
+or backups. Closing prompts for unsaved work and running operations.
+
+Schema 1 is the only published project format here. Unknown/future versions are
+rejected; there is no invented converter for an unpublished schema. A future
+supported migration must show changes and save separately before acceptance.
+
+To upgrade, back up projects, quit the app and install the chosen wheel/checkout
+in an isolated environment. Keep the previous environment until your projects
+open, validate and reproduce expected results. Replace a standalone app's whole
+bundle, retaining the old copy for rollback. Uninstall by removing only that
+chosen application/environment. Project and recovery files are separate and
+are not implicitly erased.
+
+## Keyboard and support
+
+Menus show the platform's shortcuts for New/Open/Save, Undo/Redo, Validate,
+Analyze, Compare and reports. Tab/Shift+Tab navigate controls; Enter activates a
+diagnostic. Escape discards a pending result when available. All charts have
+keyboard-accessible tables; report figures have exact-value tables too.
+
+For a bug report, provide CryoOpt/Python/OS versions, the action, diagnostic code
+and a minimal shareable project. Remove private paths and data before sharing a
+project, draft, traceback or report. State whether the problem occurred in a
+source installation, standalone bundle or virtual display.

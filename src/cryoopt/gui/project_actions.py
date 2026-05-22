@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from cryoopt.gui.output_destination import protect_project_output
 from cryoopt.gui.project_session import ProjectSession
 from cryoopt.gui.project_storage import (
     OpenedProject,
@@ -25,14 +26,18 @@ class ProjectActions:
         self.window = window
 
     def new(self) -> None:
-        if self.window.confirm_abandon():
+        session, generation = self.window.session, self.window.session.generation
+        if self.window.confirm_abandon() and self._unchanged(session, generation):
             self.window.bind_session(ProjectSession({"schema_version": 1}))
             self.window.show_message(
                 "New incomplete draft. Enter your system's inputs explicitly."
             )
 
     def open(self) -> None:
-        if not self.window.confirm_abandon():
+        session, generation = self.window.session, self.window.session.generation
+        if not self.window.confirm_abandon() or not self._unchanged(
+            session, generation
+        ):
             return
         path, _ = QFileDialog.getOpenFileName(
             self.window,
@@ -40,7 +45,7 @@ class ProjectActions:
             "",
             "Projects (*.json);;Local drafts (*.cryodraft)",
         )
-        if path:
+        if path and self._unchanged(session, generation):
             self.open_path(path)
 
     def open_path(self, path: str) -> None:
@@ -58,6 +63,7 @@ class ProjectActions:
         self._save(path, expected, True)
 
     def save_as(self) -> None:
+        session, generation = self.window.session, self.window.session.generation
         path, _ = QFileDialog.getSaveFileName(
             self.window,
             "Save project as",
@@ -65,13 +71,14 @@ class ProjectActions:
             "CryoOpt project (*.json)",
             options=QFileDialog.Option.DontConfirmOverwrite,
         )
-        if not path:
+        if not path or not self._unchanged(session, generation):
             return
         self.window.jobs.start(
             "open", lambda _: _inspect_destination(path), self._save_destination
         )
 
     def save_draft(self) -> None:
+        session, generation = self.window.session, self.window.session.generation
         path, _ = QFileDialog.getSaveFileName(
             self.window,
             "Save local draft",
@@ -90,7 +97,9 @@ class ProjectActions:
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes or not self._unchanged(
+            session, generation
+        ):
             return
         source_hash = self.window.session.source_hash
 
@@ -98,10 +107,19 @@ class ProjectActions:
             record = make_recovery(
                 request.session_id, request.data, request.source_path, source_hash
             )
-            write_draft(path, record, overwrite=True)
+            destination = protect_project_output(path, request.source_path)
+            write_draft(destination, record, overwrite=True)
             return path
 
         self.window.jobs.start("save", write, self._draft_saved, mutating=True)
+
+    def _unchanged(self, session: ProjectSession, generation: int) -> bool:
+        if self.window.session is session and session.generation == generation:
+            return True
+        self.window.show_message(
+            "The project changed while a dialog was open; choose the action again."
+        )
+        return False
 
     def _opened(self, request: SessionRequest, outcome: object) -> None:
         if not isinstance(outcome, OpenedProject):
@@ -130,6 +148,11 @@ class ProjectActions:
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
+        if not self.window.session.accepts(request):
+            self.window.show_message(
+                "The project changed while confirming this save; choose Save As again."
+            )
+            return
         self._save(path, expected, expected is not None)
 
     def _save(self, path: str, expected: str | None, overwrite: bool) -> None:
