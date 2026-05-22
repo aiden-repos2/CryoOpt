@@ -3,7 +3,7 @@
 from typing import Any
 
 from reportlab.lib import colors
-from reportlab.platypus import LongTable, TableStyle
+from reportlab.platypus import CondPageBreak, LongTable, TableStyle
 
 from cryoopt.reporting.audit_layout import audit_layout
 from cryoopt.reporting.document import ReportDocument
@@ -36,7 +36,8 @@ def _table(rows: list[list[Any]], widths: list[float]) -> Any:
 
 
 def view_table(view: ViewSpec, styles: dict[str, Any], width: float) -> list[Any]:
-    result = [paragraph(view.title, styles["subheading"])]
+    # Reserve a table opening without keeping the whole paginated table together.
+    result = [CondPageBreak(100), paragraph(view.title, styles["subheading"])]
     result.append(paragraph(f"Table: {view.view_id}", styles["caption"]))
     if not view.rows:
         return [

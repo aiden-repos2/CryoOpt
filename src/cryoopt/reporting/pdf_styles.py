@@ -40,7 +40,7 @@ def report_styles() -> dict[str, Any]:
             fontSize=6.5,
             leading=8.5,
             spaceAfter=2,
-            keepWithNext=True,
+            keepWithNext=False,
         ),
         "title": ParagraphStyle(
             "title",
