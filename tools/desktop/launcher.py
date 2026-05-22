@@ -1,0 +1,12 @@
+"""Frozen launcher; diagnostic mode writes only beneath an explicit output path."""
+
+import sys
+
+from cryoopt.gui.app import main
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--bundle-smoke":
+        from tools.desktop.smoke_runtime import main as smoke_main
+
+        raise SystemExit(smoke_main(sys.argv[2:]))
+    raise SystemExit(main())

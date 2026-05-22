@@ -1,0 +1,79 @@
+# Build and test the desktop app
+
+Use Python 3.12 or 3.13 on the target platform.
+
+## Build a fresh one-folder application
+
+From a clean checkout and isolated virtual environment:
+
+```sh
+python -m pip install ".[dev,desktop,desktop-dev,desktop-build]"
+python -m tools.desktop.build --output out/desktop-build
+```
+
+Use `--exploratory` explicitly for uncommitted work. It records the dirty state,
+copies exact inputs before building, and refuses a source change during that
+copy. Archived sources require `--source-revision COMMIT`; the Linux runner
+independently checks the archive's embedded commit ID. Existing output paths are
+never reused. No command installs into Applications, `/opt`, or a user profile.
+
+Use a new output directory for each build.
+
+PyInstaller's Qt hooks collect the WebEngine helper, ICU data, resource packs,
+translations, and Qt plugins. Package data includes Plotly's offline JavaScript,
+CryoOpt's reference resources, and ReportLab's Vera fonts. Frozen smoke testing
+must demonstrate these actually work; merely finding files is insufficient.
+
+## Temporary installation, smoke, and removal
+
+On macOS:
+
+```sh
+python -m tools.desktop.verify_bundle \
+  --bundle out/desktop-build/dist/CryoOpt.app \
+  --output out/desktop-smoke
+```
+
+On Linux use `dist/CryoOpt`. The verifier copies the complete bundle into a new
+temporary directory, removes Python/Qt search overrides, and runs outside the
+checkout. It exercises the actual shell, background validation and analysis,
+offline Plotly, accessible source tables, report preview/PDF/fonts, save,
+run-file loading, and local draft recovery. It preserves screenshots, figures,
+PDF, logs and diagnostics, then removes the temporary installation only.
+
+`--qt-platform offscreen` is an explicitly labeled widget check; omit it for
+the host desktop. `--upgrade-from PREVIOUS_BUNDLE` first smokes the old copy,
+preserves a rollback copy, installs the new bundle and smokes it. A same-build
+replacement is labeled a reinstall, not a version upgrade. This tests bundle
+replacement, not migration from an unsupported scientific schema.
+
+For manual installation, copy the whole `.app` or Linux directory into a chosen
+user-owned directory. Launch `CryoOpt.app/Contents/MacOS/CryoOpt` or
+`CryoOpt/CryoOpt`. Quit before upgrading; keep the old bundle until verification
+passes. Remove that exact application directory to uninstall. User projects and
+recovery copies are separate and must not be removed implicitly. No file
+associations, auto-updater or privileged installer are added.
+
+## Dedicated Ubuntu desktop environment
+
+The older `tools/linux` image tests the core only and lacks Qt system libraries.
+Build this separate image from the small tooling context:
+
+```sh
+docker build -f tools/desktop/Dockerfile -t cryoopt-ubuntu-desktop tools
+git archive HEAD | docker run --rm -i \
+  --mount type=bind,source=ABSOLUTE_NEW_OUTPUT,target=/output \
+  cryoopt-ubuntu-desktop 3.12 "$(git rev-parse HEAD)"
+```
+
+Repeat with 3.13. The container runs as a non-root user, uses Xvfb, records the
+archive identity, installs the archived package, runs lint/type checks, a source
+desktop smoke and the full test suite, builds distributions, then builds and
+smokes an isolated Linux bundle. Use a writable, task-specific output directory.
+Chromium sandboxing is not disabled;
+a sandbox/permission failure is a reported environment blocker, not permission
+to use privileged containers or silently add `--no-sandbox`.
+
+## Installation and notices
+
+Copy the entire application bundle to a user-writable folder. Quit before replacing it. Keep projects and recovery copies separate. macOS builds use local ad-hoc signing. Test a new installation on its target OS before relying on it.

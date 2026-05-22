@@ -15,3 +15,5 @@ out/
 /ci-evidence/
 /matrix-evidence/
 /windows-evidence/
+/output/pdf/
+/tmp/pdfs/

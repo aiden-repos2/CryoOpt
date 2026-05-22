@@ -1,0 +1,119 @@
+"""Verify an exact source archive in the dedicated non-root Ubuntu Qt image."""
+
+import argparse
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from tools.linux.run_archive import unpack_source
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("python_version", choices=("3.12", "3.13"))
+    parser.add_argument("source_revision")
+    arguments = parser.parse_args()
+    output = Path("/output") / f"desktop-py{arguments.python_version}"
+    output.mkdir(exist_ok=False)
+    python = f"/opt/py{arguments.python_version}/bin/python"
+    with tempfile.TemporaryDirectory(prefix="cryoopt-desktop-source-") as temporary:
+        workspace = Path(temporary)
+        archive = workspace / "source.tar"
+        with archive.open("wb") as stream:
+            shutil.copyfileobj(sys.stdin.buffer, stream)
+        source = workspace / "source"
+        unpack_source(archive, source, arguments.source_revision)
+        evidence = {
+            "source_revision": arguments.source_revision,
+            "execution_context": (
+                "Ubuntu Docker; architecture is recorded by the build; "
+                "Xvfb, not native desktop"
+            ),
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "selected_python": arguments.python_version,
+            "os_release": platform.freedesktop_os_release(),
+        }
+        (output / "source.json").write_text(json.dumps(evidence, indent=2) + "\n")
+        environment = os.environ.copy()
+        environment.pop("PYTHONPATH", None)
+        commands = (
+            [
+                python,
+                "-m",
+                "pip",
+                "install",
+                str(source) + "[dev,desktop,desktop-dev,desktop-build]",
+            ],
+            [python, "-m", "pip", "check"],
+            [python, "-m", "ruff", "check", "src", "tests", "tools"],
+            [python, "-m", "mypy", "src", "tests", "tools"],
+            [
+                "xvfb-run",
+                "-a",
+                python,
+                "-m",
+                "tools.desktop.smoke_runtime",
+                "--output",
+                str(output / "source-smoke"),
+            ],
+            [
+                "xvfb-run",
+                "-a",
+                python,
+                "-m",
+                "pytest",
+                "-q",
+                "--junitxml",
+                str(output / "source-tests.xml"),
+            ],
+            [python, "-m", "build", "--outdir", str(output / "distributions")],
+            [
+                python,
+                "-m",
+                "tools.desktop.build",
+                "--source",
+                str(source),
+                "--source-revision",
+                arguments.source_revision,
+                "--output",
+                str(output / "build"),
+            ],
+            [
+                "xvfb-run",
+                "-a",
+                python,
+                "-m",
+                "tools.desktop.verify_bundle",
+                "--bundle",
+                str(output / "build/dist/CryoOpt"),
+                "--output",
+                str(output / "installed"),
+            ],
+        )
+        for index, command in enumerate(commands):
+            print(json.dumps({"command": command}), flush=True)
+            with (output / f"step-{index}.log").open("x") as log:
+                result = subprocess.run(
+                    command,
+                    cwd=source,
+                    env=environment,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    check=False,
+                )
+            if result.returncode:
+                print(
+                    f"Step {index} failed; preserved evidence in {output}", flush=True
+                )
+                return result.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

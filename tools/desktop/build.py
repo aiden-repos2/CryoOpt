@@ -1,0 +1,153 @@
+"""Build a fresh, native one-folder desktop bundle without installing it."""
+
+import argparse
+import os
+import platform
+import subprocess
+import sys
+from pathlib import Path
+from typing import cast
+
+from tools.desktop.build_inventory import (
+    bundle_inventory,
+    dependency_notices,
+    environment_inventory,
+    snapshot_source,
+    source_revision,
+    write_json,
+)
+
+
+def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> list[str]:
+    command = [
+        sys.executable,
+        "-m",
+        "PyInstaller",
+        "--onedir",
+        "--name",
+        "CryoOpt",
+        "--distpath",
+        str(output / "dist"),
+        "--workpath",
+        str(output / "work"),
+        "--specpath",
+        str(output / "spec"),
+        "--paths",
+        str(snapshot / "src"),
+        "--paths",
+        str(snapshot),
+        "--collect-submodules",
+        "cryoopt",
+        "--collect-data",
+        "cryoopt",
+        "--collect-data",
+        "plotly",
+        "--collect-data",
+        "reportlab",
+        "--exclude-module",
+        "tkinter",
+        "--exclude-module",
+        "_tkinter",
+        "--add-data",
+        str(output / "notices") + os.pathsep + "cryoopt-notices",
+    ]
+    for package in packages:
+        command.extend(("--copy-metadata", package))
+    if sys.platform == "darwin":
+        command.extend(("--windowed", "--osx-bundle-identifier", "org.cryoopt.desktop"))
+    command.append(str(snapshot / "tools/desktop/launcher.py"))
+    return command
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--source", type=Path, default=Path(__file__).resolve().parents[2]
+    )
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--exploratory", action="store_true", help="Allow dirty WIP inputs"
+    )
+    parser.add_argument(
+        "--source-revision", help="Caller-supplied archived source revision"
+    )
+    arguments = parser.parse_args()
+    if sys.platform not in {"darwin", "linux"}:
+        parser.error(
+            "only native macOS and Linux builds are supported; Windows is deferred"
+        )
+    if sys.version_info[:2] not in {(3, 12), (3, 13)}:
+        parser.error("build with Python 3.12 or 3.13")
+    source, output = arguments.source.resolve(), arguments.output.resolve()
+    revision = source_revision(source)
+    if revision["dirty"] and not arguments.exploratory:
+        parser.error("dirty source requires --exploratory; it is not release evidence")
+    if revision["revision"] is None and not arguments.source_revision:
+        parser.error("archived source requires an explicit --source-revision")
+    output.mkdir(parents=True, exist_ok=False)
+    snapshot = output / "source"
+    source_sizes = snapshot_source(source, snapshot)
+    write_json(output / "source-files.json", source_sizes)
+    environment = environment_inventory()
+    write_json(output / "build-environment.json", environment)
+    versions = cast(dict[str, str], environment["packages"])
+    with (output / "build-environment.lock").open("x", encoding="utf-8") as lock:
+        lock.write(
+            "# Install CryoOpt from the source directory next to this lock file.\n"
+        )
+        lock.writelines(
+            f"{name}=={version}\n"
+            for name, version in versions.items()
+            if name != "cryoopt"
+        )
+    packages = dependency_notices(output / "notices")
+    command = build_command(snapshot, output, packages)
+    write_json(
+        output / "build-inputs.json",
+        {
+            "vcs": revision,
+            "supplied_revision": arguments.source_revision,
+            "exploratory": arguments.exploratory,
+            "command": command,
+            "target": f"{sys.platform}-{platform.machine()}",
+            "signing": "PyInstaller ad-hoc only; not notarized"
+            if sys.platform == "darwin"
+            else "not signed",
+            "license_review": (
+                "Collected notices only; missing texts are listed, not approved"
+            ),
+        },
+    )
+    child_environment = os.environ.copy()
+    child_environment["PYTHONPATH"] = os.pathsep.join(
+        (str(snapshot / "src"), str(snapshot))
+    )
+    child_environment["MPLBACKEND"] = "Agg"
+    child_environment["MPLCONFIGDIR"] = str(output / "matplotlib-cache")
+    with (output / "build.log").open("x", encoding="utf-8") as log:
+        process = subprocess.Popen(
+            command,
+            cwd=snapshot,
+            env=child_environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        assert process.stdout is not None
+        for line in process.stdout:
+            print(line, end="", flush=True)
+            log.write(line)
+            log.flush()
+        status = process.wait()
+    if status:
+        return status
+    bundle = (
+        output / "dist" / ("CryoOpt.app" if sys.platform == "darwin" else "CryoOpt")
+    )
+    write_json(output / "bundle-files.json", bundle_inventory(bundle))
+    print(f"Built {bundle}; isolated smoke verification is still required.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
