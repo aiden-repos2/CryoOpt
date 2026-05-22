@@ -10,6 +10,7 @@ from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.output_destination import protect_project_output
 from cryoopt.gui.plot_documents import PlotDocuments
 from cryoopt.gui.session_requests import SessionRequest
+from cryoopt.visualization.temperature_display import temperature_display
 from cryoopt.visualization.view_renderer import render_view_png
 from cryoopt.visualization.view_types import ViewSpec
 
@@ -28,6 +29,24 @@ class ResultActions:
     def __init__(self, window: "MainWindow") -> None:
         self.window = window
         self.documents = PlotDocuments()
+
+    def change_temperature(self, views: tuple[ViewSpec, ...], unit: str) -> None:
+        def rendered(request: SessionRequest, outcome: object) -> None:
+            if (
+                self.window.results.views is views
+                and self.window.results.temperature.currentText() == unit
+            ):
+                if not isinstance(outcome, tuple) or not all(
+                    isinstance(view, ViewSpec) for view in outcome
+                ):
+                    raise TypeError("Expected display-only views.")
+                self.window.results.set_views(outcome, display_ready=True)
+
+        self.window.jobs.render(
+            "display_units",
+            lambda _: tuple(temperature_display(view, unit) for view in views),
+            rendered,
+        )
 
     def render_view(self, view: ViewSpec, metric_id: str | None = None) -> None:
         documents = self.documents
@@ -105,8 +124,11 @@ class ResultActions:
             self.window.show_message("The current result changed; compose again.")
             return
         include_text = choice == QMessageBox.StandardButton.Yes
+        temperature_unit = self.window.results.temperature.currentText()
         self.window.jobs.start(
-            "report", lambda _: _compose(outcome, include_text), self._report_ready
+            "report",
+            lambda _: _compose(outcome, include_text, temperature_unit),
+            self._report_ready,
         )
 
     def export_pdf(self) -> None:
@@ -170,12 +192,16 @@ class ResultActions:
 
 
 def _compose(
-    outcome: AnalysisRun | DiffExecution, include_text: bool
+    outcome: AnalysisRun | DiffExecution,
+    include_text: bool,
+    temperature_unit: str = "K",
 ) -> ReportPreviewResult:
     from cryoopt.reporting.compose import compose_diff_report, compose_report
     from cryoopt.reporting.document import ReportPolicy
 
-    policy = ReportPolicy(include_authored_text=include_text)
+    policy = ReportPolicy(
+        include_authored_text=include_text, temperature_unit=temperature_unit
+    )
     document = (
         compose_report(outcome, policy=policy)
         if isinstance(outcome, AnalysisRun)

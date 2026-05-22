@@ -11,6 +11,7 @@ from cryoopt.visualization.view_types import ViewSpec
 
 class ResultsView(QWidget):
     view_requested = Signal(object, object)
+    temperature_requested = Signal(object, str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -24,6 +25,11 @@ class ResultsView(QWidget):
         self.selector.setAccessibleName("Result view")
         self.selector.currentIndexChanged.connect(self._selected)
         layout.addWidget(self.selector)
+        self.temperature = QComboBox()
+        self.temperature.setAccessibleName("Temperature display unit")
+        self.temperature.addItems(("K", "mK"))
+        self.temperature.currentIndexChanged.connect(self._temperature_selected)
+        layout.addWidget(self.temperature)
         self.metrics = QComboBox()
         self.metrics.setAccessibleName("Chart metric")
         self.metrics.currentIndexChanged.connect(self._metric_selected)
@@ -44,13 +50,30 @@ class ResultsView(QWidget):
         index = self.selector.currentIndex()
         return self._views[index] if 0 <= index < len(self._views) else None
 
-    def set_views(self, views: tuple[ViewSpec, ...]) -> None:
+    @property
+    def views(self) -> tuple[ViewSpec, ...]:
+        return self._views
+
+    def set_views(
+        self, views: tuple[ViewSpec, ...], *, display_ready: bool = False
+    ) -> None:
+        selected = self.selector.currentIndex() if display_ready else 0
+        metric = self.metrics.currentData() if display_ready else None
         self._views = views
         self.selector.blockSignals(True)
         self.selector.clear()
         self.selector.addItems([view.title for view in views])
+        self.selector.setCurrentIndex(selected if selected < len(views) else 0)
         self.selector.blockSignals(False)
         self._selected(self.selector.currentIndex())
+        if metric is not None:
+            self.metrics.setCurrentIndex(self.metrics.findData(metric))
+        if not display_ready and self.temperature.currentText() != "K":
+            self._temperature_selected(self.temperature.currentIndex())
+
+    def _temperature_selected(self, index: int) -> None:
+        if self._views:
+            self.temperature_requested.emit(self._views, self.temperature.currentText())
 
     def _selected(self, index: int) -> None:
         view = self.selected_view

@@ -34,11 +34,19 @@ class ReportError(ValueError):
 class ReportPolicy:
     include_authored_text: bool = False
     include_figures: bool = True
+    temperature_unit: str = "K"
     max_cells: int = 100_000
     max_pages: int = 500
     max_pdf_bytes: int = 100 * 1024 * 1024
 
     def __post_init__(self) -> None:
+        if not isinstance(self.temperature_unit, str) or self.temperature_unit not in {
+            "K",
+            "mK",
+        }:
+            raise ReportError(
+                "REPORT_POLICY_INVALID", "temperature display supports K or mK"
+            )
         for value in (self.include_authored_text, self.include_figures):
             if type(value) is not bool:
                 raise ReportError("REPORT_POLICY_INVALID", "report flags must be bool")

@@ -26,6 +26,7 @@ from cryoopt.reporting.run_sections import (
 )
 from cryoopt.reporting.source_disclosure import restricted_record_paths
 from cryoopt.reporting.source_tables import field_table, named_fields
+from cryoopt.visualization.temperature_display import temperature_display
 from cryoopt.visualization.view_cells import source_statuses, view_source
 
 _DEFAULT_POLICY = ReportPolicy()
@@ -165,6 +166,9 @@ def _compose(
                     "notes and source descriptions. Review before sharing.",
                     "Disclosure filters cannot guarantee that arbitrary authored "
                     "identifiers contain no secrets.",
+                    f"Temperature display: {policy.temperature_unit}. Numeric "
+                    "display units may differ from separately listed authored-unit "
+                    "fields; original source values and units remain in the audit.",
                     "Detailed configuration and ledgers describe only the explicitly "
                     "supplied runs. A scenario diff does not embed the other runs.",
                 ),
@@ -181,14 +185,20 @@ def _disclose(
 ) -> ReportSection:
     return replace(
         section,
-        tables=tuple(disclose_view(table, policy) for table in section.tables),
+        tables=tuple(
+            temperature_display(disclose_view(table, policy), policy.temperature_unit)
+            for table in section.tables
+        ),
         figures=tuple(
             replace(
                 item,
-                view=disclose_view(
-                    item.view,
-                    policy,
-                    restricted_paths=restricted.get(item.view.source_checksum, ()),
+                view=temperature_display(
+                    disclose_view(
+                        item.view,
+                        policy,
+                        restricted_paths=restricted.get(item.view.source_checksum, ()),
+                    ),
+                    policy.temperature_unit,
                 ),
             )
             for item in section.figures

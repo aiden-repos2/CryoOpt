@@ -113,6 +113,7 @@ class ReportPreview(QWidget):
             f"Schema: {document.report_schema_version}; "
             f"sources: {len(document.sources)}\n"
             f"Authored text disclosure: {policy.include_authored_text}; "
+            f"temperature display: {policy.temperature_unit}; "
             f"figures: {policy.include_figures}; maximum cells: {policy.max_cells}; "
             f"pages: {policy.max_pages}; PDF bytes: {policy.max_pdf_bytes}"
         )
