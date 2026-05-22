@@ -43,6 +43,13 @@ def test_pdf_contains_every_section_and_source_identity(
     assert pdf_document.sources[0].checksum in "".join(text.split())
     assert pdf_document.semantic_hash == reader.metadata.subject
     assert len(reader.pages) >= 12
+    configuration_page = next(
+        page.extract_text()
+        for page in reader.pages
+        if "3. System configuration and inputs" in page.extract_text()
+    )
+    assert "Selected scenario inputs" in configuration_page
+    assert "[r1] scenario_id" in configuration_page
     assert all(
         "/FontFile2" in font.get_object()["/FontDescriptor"].get_object()
         for page in reader.pages
