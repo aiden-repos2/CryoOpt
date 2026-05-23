@@ -99,6 +99,7 @@ class SmokeWorkflow:
             self.window.analysis.analyze()
             self.phase = "analyze"
         elif self.phase == "analyze" and self.window.session.result_current:
+            self.window.results.tabs.setCurrentWidget(self.window.results.plot)
             self.phase = "chart"
         elif self.phase == "chart" and self.window.jobs.runner.pending_count == 0:
             self._probe_chart()
@@ -140,6 +141,8 @@ class SmokeWorkflow:
         run = self.window.session.result
         if not isinstance(run, AnalysisRun):
             raise ValueError("desktop did not return an AnalysisRun")
+        if not self.window.results.plot.isVisible():
+            raise ValueError("the interactive chart must be visible before capture")
         if not self.window.grab().save(str(self.output / "interactive-chart.png")):
             raise OSError("could not capture chart")
         self.phase = "outputs"
