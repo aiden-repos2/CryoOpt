@@ -96,7 +96,9 @@ def test_unchanged_close_waits_for_a_started_file_write(
     # This starts after the first close decision, as a nested-loop completion can.
     def confirm() -> bool:
         window.jobs.start(
-            "save", lambda _: write(), lambda _, value: delivered.append(value),
+            "save",
+            lambda _: write(),
+            lambda _, value: delivered.append(value),
             mutating=True,
         )
         qtbot.waitUntil(started.is_set)
