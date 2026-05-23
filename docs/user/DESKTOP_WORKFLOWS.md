@@ -68,6 +68,10 @@ use the same displayed values; original values/units remain in source details.
 Display choices do not change the calculation or its identity. Zero, unavailable,
 outgoing, incomplete, screening-only and unreviewed results stay distinct.
 
+**Details** shows the full status and notices above the table. At small window
+sizes or large text sizes, hide it temporarily for more table space. Hidden
+details are not removed from the result, and are shown again for a new result.
+
 Work runs in the background. **Discard pending result** acknowledges cancellation
 immediately, but an already-running calculation may finish before its result is
 discarded. Editing marks old results stale; they remain inspectable but cannot
@@ -125,6 +129,12 @@ Menus show the platform's shortcuts for New/Open/Save, Undo/Redo, Validate,
 Analyze, Compare and reports. Tab/Shift+Tab navigate controls; Enter activates a
 diagnostic. Escape discards a pending result when available. All charts have
 keyboard-accessible tables; report figures have exact-value tables too.
+
+**View → Diagnostics** (Ctrl+D) shows or hides the diagnostic panel; new
+diagnostics show it automatically. Operation and recovery messages are read-only
+text fields: focus them and use the arrow, Home or End keys to read long messages
+without expanding the window. The result details area also supports scrolling
+with the keyboard.
 
 For a bug report, provide CryoOpt/Python/OS versions, the action, diagnostic code
 and a minimal shareable project. Remove private paths and data before sharing a

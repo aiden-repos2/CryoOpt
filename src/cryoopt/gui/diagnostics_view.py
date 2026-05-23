@@ -2,8 +2,10 @@
 
 import json
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QDockWidget,
     QPlainTextEdit,
     QTreeWidget,
     QTreeWidgetItem,
@@ -16,6 +18,7 @@ from cryoopt.contracts.diagnostics import Diagnostic
 
 class DiagnosticsView(QWidget):
     focus_requested = Signal(str)
+    availability_changed = Signal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -28,6 +31,10 @@ class DiagnosticsView(QWidget):
         self.table.setRootIsDecorated(False)
         self.table.currentItemChanged.connect(self._selected)
         self.table.itemActivated.connect(self._activated)
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            shortcut = QShortcut(QKeySequence(key), self.table)
+            shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
+            shortcut.activated.connect(self._activate_current)
         layout.addWidget(self.table, 2)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
@@ -57,6 +64,7 @@ class DiagnosticsView(QWidget):
             first = self.table.topLevelItem(0)
             if first is not None:
                 self.table.setCurrentItem(first)
+        self.availability_changed.emit(bool(diagnostics))
 
     def _selected(
         self, current: QTreeWidgetItem | None, previous: QTreeWidgetItem | None
@@ -78,3 +86,27 @@ class DiagnosticsView(QWidget):
         self.focus_requested.emit(
             self._diagnostics[item.data(0, Qt.ItemDataRole.UserRole)].path
         )
+
+    def _activate_current(self) -> None:
+        item = self.table.currentItem()
+        if item is not None:
+            self._activated(item, 0)
+
+
+class DiagnosticsDock(QDockWidget):
+    def __init__(self, view: DiagnosticsView, parent: QWidget) -> None:
+        super().__init__("Diagnostics - press Enter to inspect a field", parent)
+        self.setObjectName("diagnostics")
+        self.setWidget(view)
+        self.toggleViewAction().setShortcut(QKeySequence("Ctrl+D"))
+        view.availability_changed.connect(self.setVisible)
+        self._resize_for_font()
+        self.hide()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.FontChange:
+            self._resize_for_font()
+
+    def _resize_for_font(self) -> None:
+        self.setMaximumHeight(self.fontMetrics().height() * 5 + 40)

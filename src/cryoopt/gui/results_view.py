@@ -1,9 +1,18 @@
 """Interactive view selection and its equivalent accessible source table."""
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QComboBox, QLabel, QTabWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QTabWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from cryoopt.gui.plot_view import PlotView
+from cryoopt.gui.result_metadata import ResultMetadata
 from cryoopt.gui.view_table import ViewTable
 from cryoopt.visualization.view_plot_data import available_metrics
 from cryoopt.visualization.view_types import ViewSpec
@@ -20,24 +29,35 @@ class ResultsView(QWidget):
         self.status = QLabel("No analysis result.")
         self.status.setWordWrap(True)
         self.status.setAccessibleName("Result status and source identity")
-        layout.addWidget(self.status)
+        self.notices = QLabel()
+        self.notices.setWordWrap(True)
+        self.notices.setAccessibleName("View limitations and status")
+        self.summary = ResultMetadata(self.status, self.notices)
+        layout.addWidget(self.summary)
         self.selector = QComboBox()
         self.selector.setAccessibleName("Result view")
         self.selector.currentIndexChanged.connect(self._selected)
-        layout.addWidget(self.selector)
+        selection = QHBoxLayout()
+        selection.addWidget(self.selector, 1)
+        self.details = QToolButton()
+        self.details.setText("Details")
+        self.details.setAccessibleName("Show complete result status and source details")
+        self.details.setCheckable(True)
+        self.details.setChecked(True)
+        self.details.toggled.connect(self.summary.setVisible)
+        selection.addWidget(self.details)
+        layout.addLayout(selection)
         self.temperature = QComboBox()
         self.temperature.setAccessibleName("Temperature display unit")
         self.temperature.addItems(("K", "mK"))
         self.temperature.currentIndexChanged.connect(self._temperature_selected)
-        layout.addWidget(self.temperature)
+        options = QHBoxLayout()
+        options.addWidget(self.temperature)
         self.metrics = QComboBox()
         self.metrics.setAccessibleName("Chart metric")
         self.metrics.currentIndexChanged.connect(self._metric_selected)
-        layout.addWidget(self.metrics)
-        self.notices = QLabel()
-        self.notices.setWordWrap(True)
-        self.notices.setAccessibleName("View limitations and status")
-        layout.addWidget(self.notices)
+        options.addWidget(self.metrics, 1)
+        layout.addLayout(options)
         self.tabs = QTabWidget()
         self.table = ViewTable()
         self.plot = PlotView()
@@ -59,6 +79,8 @@ class ResultsView(QWidget):
     ) -> None:
         selected = self.selector.currentIndex() if display_ready else 0
         metric = self.metrics.currentData() if display_ready else None
+        if not display_ready:
+            self.details.setChecked(True)
         self._views = views
         self.selector.blockSignals(True)
         self.selector.clear()
