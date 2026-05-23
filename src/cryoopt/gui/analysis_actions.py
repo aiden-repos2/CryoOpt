@@ -53,12 +53,19 @@ class AnalysisActions:
         )
 
     def compare(self) -> None:
+        session = self.window.session
+        generation = session.generation
         ids = scenario_ids(self.window.session.draft)
         if len(ids) < 2 or len(set(ids)) != len(ids):
             self.window.show_error("Choose at least two different scenarios.")
             return
         selection = _DiffDialog(ids, self.window)
         if selection.exec() != QDialog.DialogCode.Accepted:
+            return
+        if self.window.session is not session or session.generation != generation:
+            self.window.show_message(
+                "The project changed while the dialog was open; choose scenarios again."
+            )
             return
         selected = tuple(item.text() for item in selection.scenarios.selectedItems())
         baseline = selection.baseline.currentText()
