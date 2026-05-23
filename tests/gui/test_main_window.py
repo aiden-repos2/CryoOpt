@@ -2,6 +2,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QTimer
 from pytestqt.qtbot import QtBot
 
 from cryoopt.application.analyze_project import analyze_project_bytes
@@ -22,7 +23,9 @@ def window(
         instance, "show_error", lambda message, details=None: errors.append(message)
     )
     monkeypatch.setattr(instance, "confirm_abandon", lambda: True)
-    instance.show()
+    with qtbot.waitActive(instance, timeout=10000):
+        instance.show()
+        instance.activateWindow()
     yield instance
     instance.recovery.timer.stop()
     qtbot.waitUntil(lambda: instance.jobs.runner.pending_count == 0, timeout=20000)
@@ -31,6 +34,37 @@ def window(
     instance.result_actions.documents.close()
     instance.deleteLater()
     assert not errors
+
+
+def _wait_for_plotly(window: MainWindow, qtbot: QtBot) -> tuple[bool, ...]:
+    samples: list[bool] = []
+    pending = False
+
+    def received(value: object) -> None:
+        nonlocal pending
+        pending = False
+        samples.append(value is True)
+
+    def ready() -> bool:
+        nonlocal pending
+        if samples and samples[-1]:
+            return True
+        if not pending:
+            pending = True
+            window.results.plot.page.runJavaScript(
+                "(() => { const graph = document.querySelector('.js-plotly-plot'); "
+                "return Boolean(typeof Plotly === 'object' && graph && "
+                "graph.data && graph.data.length > 0 && "
+                "graph.querySelector('.main-svg') && "
+                "document.querySelectorAll('#source-table tbody tr').length > 0); "
+                "})()",
+                received,
+            )
+        return False
+
+    qtbot.waitUntil(ready, timeout=20000)
+    assert samples[-1] is True
+    return tuple(samples)
 
 
 def test_open_validate_and_analyze_matches_public_api(
@@ -66,15 +100,38 @@ def test_open_validate_and_analyze_matches_public_api(
     qtbot.waitUntil(
         lambda: any(url.startswith("file:") and ok for url, ok in loaded), timeout=20000
     )
-    rendered: list[object] = []
-    browser.page().runJavaScript(
-        "typeof Plotly === 'object' && "
-        "document.querySelector('.js-plotly-plot').data.length > 0 && "
-        "document.querySelectorAll('#source-table tbody tr').length > 0",
-        rendered.append,
+    _wait_for_plotly(window, qtbot)
+
+
+def test_chart_readiness_waits_for_actual_delayed_plotly_initialization(
+    window: MainWindow, qtbot: QtBot, reference_bytes: bytes
+) -> None:
+    window.bind_session(ProjectSession(load_project_json(reference_bytes)))
+    window.commands["analyze"].trigger()
+    qtbot.waitUntil(lambda: window.session.result_current, timeout=20000)
+    qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
+    _wait_for_plotly(window, qtbot)
+    page = window.results.plot.page
+    purged: list[object] = []
+    # Remove the real graph, then initialize the same data on a later event turn.
+    page.runJavaScript(
+        "(() => { const graph = document.querySelector('.js-plotly-plot'); "
+        "window.deferredChart = {graph, data: graph.data, layout: graph.layout}; "
+        "Plotly.purge(graph); return true; })()",
+        purged.append,
     )
-    qtbot.waitUntil(lambda: bool(rendered), timeout=10000)
-    assert rendered == [True]
+    qtbot.waitUntil(lambda: bool(purged), timeout=10000)
+    assert purged == [True]
+    QTimer.singleShot(
+        150,
+        lambda: page.runJavaScript(
+            "Plotly.newPlot(window.deferredChart.graph, "
+            "window.deferredChart.data, window.deferredChart.layout)"
+        ),
+    )
+    samples = _wait_for_plotly(window, qtbot)
+    assert samples[0] is False
+    assert samples[-1] is True
 
 
 def test_edit_marks_result_stale_and_disables_current_report(

@@ -19,8 +19,9 @@ def _builder(qtbot: QtBot, draft: Draft) -> tuple[SystemBuilder, list[Draft]]:
     snapshots: list[Draft] = []
     builder.draft_changed.connect(snapshots.append)
     builder.set_draft(draft)
-    builder.show()
-    QApplication.processEvents()
+    with qtbot.waitActive(builder, timeout=10000):
+        builder.show()
+        builder.activateWindow()
     return builder, snapshots
 
 
@@ -79,12 +80,36 @@ def test_keyboard_invalid_quantity_routes_core_diagnostic_back_to_exact_field(
     report = validate_project_bytes(json.dumps(snapshots[-1]).encode())
     diagnostic = next(item for item in report.diagnostics if item.path == path)
     assert builder.focus_path(diagnostic.path)
-    QApplication.processEvents()
     focused = _line(builder, path)
+    qtbot.waitUntil(lambda: QApplication.focusWidget() is focused, timeout=10000)
     assert focused.text() == "1e-"
     assert QApplication.focusWidget() is focused
     assert focused.accessibleName()
     assert not builder.focus_path("/scenarios/0/system/nodes/1/imaginary/value")
+
+
+def test_requested_field_focus_survives_window_reactivation(
+    qtbot: QtBot, reference_bytes: bytes
+) -> None:
+    builder, snapshots = _builder(qtbot, json.loads(reference_bytes))
+    other = QLineEdit()
+    qtbot.addWidget(other)
+    with qtbot.waitActive(other, timeout=10000):
+        other.show()
+        other.activateWindow()
+    assert not builder.isActiveWindow()
+    path = "/scenarios/0/system/nodes/1/temperature/value"
+    assert builder.focus_path(path)
+    focused = _line(builder, path)
+    with qtbot.waitActive(builder, timeout=10000):
+        builder.activateWindow()
+    qtbot.waitUntil(lambda: QApplication.focusWidget() is focused, timeout=10000)
+    focused.selectAll()
+    QTest.keyClicks(focused, "4.25")
+    assert value_at(
+        snapshots[-1], ("scenarios", 0, "system", "nodes", 1, "temperature", "value")
+    ) == 4.25
+    assert other.text() == ""
 
 
 def test_explicit_null_remove_and_apply_default_are_distinct_actions(
