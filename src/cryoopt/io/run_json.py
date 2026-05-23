@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 from typing import cast
 
+from cryoopt.contracts.result_serialization import result_json_payload
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.io.model_evidence import (
     ModelEvidenceMismatchError,
@@ -63,8 +64,7 @@ def load_analysis_run(data: bytes) -> AnalysisRun:
 
 def analysis_run_json(run: AnalysisRun, *, indent: int | None = 2) -> bytes:
     _verify_run(run)
-    # Failed results contain required nulls; keep them without changing hash policy.
-    payload = run.model_dump(mode="json", exclude_none=False)
+    payload = result_json_payload(run)
     _check_limits(payload)
     data = (
         json.dumps(
