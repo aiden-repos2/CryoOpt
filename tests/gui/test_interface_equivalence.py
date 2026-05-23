@@ -92,7 +92,14 @@ def _assert_validation(
     assert isinstance(gui, ValidationReport)
     api = validate_project_file(source)
     command = _cli(source, "validate")
-    assert command.returncode == (0 if api.status is ValidationStatus.VALID else 4)
+    assert (
+        command.returncode
+        == {
+            ValidationStatus.VALID: 0,
+            ValidationStatus.INVALID: 3,
+            ValidationStatus.RESOURCE_ERROR: 4,
+        }[api.status]
+    )
     cli = load_validation_report(command.stdout)
     for outcome in (gui, cli):
         assert outcome.status == api.status
@@ -118,6 +125,24 @@ def _analyze(window: MainWindow, qtbot: QtBot, scenario: str) -> object:
 @pytest.mark.parametrize(
     ("fixture", "scenario", "calculation", "applicability", "feasibility", "exit_code"),
     [
+        *(
+            (fixture, scenario, "complete", "applicable", "feasible", 0)
+            for fixture, scenario in (
+                ("first-slice", "baseline"),
+                ("gld_002", "ideal-intercepts"),
+                ("gld_002", "single-cable"),
+                ("gld_004", "nominal"),
+                ("gld_006", "lower-endpoint"),
+                ("gld_006", "upper-endpoint"),
+                ("gld_007", "si-input"),
+                ("gld_007", "alternate-unit-input"),
+                ("gld_008", "valid-control"),
+                ("gld_010", "total-a-reference"),
+                ("gld_010", "total-b-payload-plus"),
+                ("gld_010", "incremental-a-reference"),
+                ("gld_010", "incremental-b-payload-plus"),
+            )
+        ),
         ("gld_003", "nested-shields", "complete", "applicable", "feasible", 0),
         ("gld_005", "overloaded", "complete", "applicable", "infeasible", 0),
         ("gld_009", "applicable-control", "complete", "applicable", "feasible", 0),
@@ -156,6 +181,8 @@ def test_gui_api_cli_analysis_equivalence(
             }
         )
         data = json.dumps(document).encode()
+    elif fixture == "first-slice":
+        data = reference_bytes
     else:
         data = (ROOT / "examples/golden" / fixture / "project.json").read_bytes()
     source = _open(window, qtbot, tmp_path, data)
