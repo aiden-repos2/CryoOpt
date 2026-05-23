@@ -6,6 +6,8 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QMessageBox
 
+from cryoopt.gui.project_session import ProjectSession
+
 if TYPE_CHECKING:
     from cryoopt.gui.main_window import MainWindow
 
@@ -18,6 +20,7 @@ class WindowLifecycle:
 
     def confirm_abandon(self) -> bool:
         window = self.window
+        session, generation = window.session, window.session.generation
         if window.write_locked:
             window.show_message("Wait for the file write before changing projects.")
             return False
@@ -32,16 +35,22 @@ class WindowLifecycle:
             QMessageBox.StandardButton.Cancel,
         )
         if answer == QMessageBox.StandardButton.Discard:
+            if not self._unchanged(session, generation):
+                return False
             window.recovery.save_copy()
             return True
         return False
 
     def close_event(self, event: QCloseEvent) -> None:
         window = self.window
+        session, generation = window.session, window.session.generation
         if self.safe_to_close:
             event.accept()
             return
         if self.closing or not window.confirm_abandon():
+            event.ignore()
+            return
+        if not self._unchanged(session, generation):
             event.ignore()
             return
         if window.jobs.runner.pending_count:
@@ -56,6 +65,9 @@ class WindowLifecycle:
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
+            if not self._unchanged(session, generation):
+                event.ignore()
+                return
             self.closing = True
             window.jobs.cancel()
         else:
@@ -63,6 +75,14 @@ class WindowLifecycle:
             window.results.plot.shutdown()
         window.setEnabled(False)
         event.ignore()
+
+    def _unchanged(self, session: ProjectSession, generation: int) -> bool:
+        if self.window.session is session and session.generation == generation:
+            return True
+        self.window.show_message(
+            "The project changed while confirming close; review the current draft."
+        )
+        return False
 
     def abort_close(self) -> None:
         self.closing = False
