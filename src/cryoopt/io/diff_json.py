@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.diff import ScenarioDiff
+from cryoopt.contracts.result_serialization import result_json_payload
 from cryoopt.io.diff_integrity import (
     diff_checksum,
     diff_fingerprint,
@@ -53,8 +54,7 @@ def load_scenario_diff(data: bytes) -> ScenarioDiff:
 
 def scenario_diff_json(diff: ScenarioDiff, *, indent: int | None = 2) -> bytes:
     _verify_diff(diff)
-    # Required nullable cells must survive persistence; hash policy is unchanged.
-    payload = diff.model_dump(mode="json", exclude_none=False)
+    payload = result_json_payload(diff)
     _check_limits(payload)
     data = (
         json.dumps(
