@@ -2,11 +2,10 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QComboBox,
-    QDockWidget,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -20,7 +19,7 @@ from PySide6.QtWidgets import (
 from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.analysis_actions import AnalysisActions, scenario_ids
-from cryoopt.gui.diagnostics_view import DiagnosticsView
+from cryoopt.gui.diagnostics_view import DiagnosticsDock, DiagnosticsView
 from cryoopt.gui.export_actions import ExportActions
 from cryoopt.gui.job_controller import JobController
 from cryoopt.gui.project_actions import ProjectActions
@@ -30,7 +29,9 @@ from cryoopt.gui.report_preview import ReportPreview
 from cryoopt.gui.result_actions import ResultActions
 from cryoopt.gui.results_view import ResultsView
 from cryoopt.gui.session_requests import SessionRequest
+from cryoopt.gui.session_status import SessionStatusBar, StatusText
 from cryoopt.gui.system_builder import SystemBuilder
+from cryoopt.gui.theme import readable_selection
 from cryoopt.gui.window_lifecycle import WindowLifecycle
 from cryoopt.gui.window_menus import install_menus
 from cryoopt.io.project_json import load_project_json
@@ -40,6 +41,7 @@ from cryoopt.json_types import JsonValue
 class MainWindow(QMainWindow):
     def __init__(self, recovery_directory: Path) -> None:
         super().__init__()
+        self.setPalette(readable_selection(self.palette()))
         self.resize(1280, 900)
         self.setMinimumSize(800, 600)
         self.session = ProjectSession({"schema_version": 1})
@@ -76,11 +78,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.pages, 1)
         self.setCentralWidget(panel)
         self.diagnostics = DiagnosticsView()
-        dock = QDockWidget("Diagnostics - press Enter to inspect a field", self)
-        dock.setObjectName("diagnostics")
-        dock.setWidget(self.diagnostics)
+        dock = DiagnosticsDock(self.diagnostics, self)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
-        self.recovery_status = QLabel("No recovery copy needed")
+        self.setStatusBar(SessionStatusBar(self))
+        self.recovery_status = StatusText("Recovery status", "No recovery copy needed")
+        self.recovery_status.setMaximumWidth(240)
         self.progress = QProgressBar()
         self.progress.setRange(0, 0)
         self.progress.setMaximumWidth(140)
@@ -95,6 +97,7 @@ class MainWindow(QMainWindow):
         self.result_actions = ResultActions(self)
         self.exports = ExportActions(self)
         self.commands = install_menus(self)
+        self.menuBar().addMenu("&View").addAction(dock.toggleViewAction())
         self.builder.draft_changed.connect(self._edited)
         self.diagnostics.focus_requested.connect(self._focus_diagnostic)
         self.results.view_requested.connect(self.result_actions.render_view)
@@ -120,6 +123,13 @@ class MainWindow(QMainWindow):
         self.refresh_state()
         if session.dirty:
             self.recovery.schedule()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            palette = readable_selection(self.palette())
+            if palette != self.palette():
+                self.setPalette(palette)
 
     def _edited(self, draft: dict[str, JsonValue]) -> None:
         try:
@@ -238,7 +248,10 @@ class MainWindow(QMainWindow):
             )
 
     def open_example(self) -> None:
-        if not self.confirm_abandon():
+        session, generation = self.session, self.session.generation
+        if not self.confirm_abandon() or not self.project_actions._unchanged(
+            session, generation
+        ):
             return
         from cryoopt.application.reference_projects import reference_project_bytes
 
