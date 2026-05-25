@@ -1,6 +1,13 @@
 """A source-mapped table model; binding large views does not create per-cell widgets."""
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt
+from PySide6.QtCore import (
+    QAbstractTableModel,
+    QEvent,
+    QModelIndex,
+    QPersistentModelIndex,
+    QSize,
+    Qt,
+)
 from PySide6.QtWidgets import QAbstractItemView, QTableView, QWidget
 
 from cryoopt.visualization.view_types import ViewSpec
@@ -83,3 +90,25 @@ class ViewTable(QTableView):
 
     def set_view(self, view: ViewSpec | None) -> None:
         self.source_model.set_view(view)
+        self.updateGeometry()
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        row = max(
+            self.fontMetrics().height(),
+            self.verticalHeader().defaultSectionSize(),
+            self.sizeHintForRow(0),
+        )
+        header = self.horizontalHeader()
+        height = 2 * self.frameWidth() + row
+        if not header.isHidden():
+            height += header.sizeHint().height()
+        # Reserve native scrollbar space before overflow changes the viewport.
+        if self.horizontalScrollBarPolicy() != Qt.ScrollBarPolicy.ScrollBarAlwaysOff:
+            height += self.horizontalScrollBar().sizeHint().height()
+        return QSize(hint.width(), max(hint.height(), height))
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in {QEvent.Type.FontChange, QEvent.Type.StyleChange}:
+            self.updateGeometry()
