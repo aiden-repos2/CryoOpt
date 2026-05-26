@@ -13,6 +13,22 @@ from pathlib import Path
 from tools.linux.run_archive import unpack_source
 
 
+def pytest_command(python: str, output: Path) -> list[str]:
+    """Keep test scratch and failure screenshots in the fresh verification cell."""
+    return [
+        "xvfb-run",
+        "-a",
+        python,
+        "-m",
+        "pytest",
+        "-q",
+        "--junitxml",
+        str(output / "source-tests.xml"),
+        "--basetemp",
+        str(output / "pytest"),
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("python_version", choices=("3.12", "3.13"))
@@ -62,16 +78,7 @@ def main() -> int:
                 "--output",
                 str(output / "source-smoke"),
             ],
-            [
-                "xvfb-run",
-                "-a",
-                python,
-                "-m",
-                "pytest",
-                "-q",
-                "--junitxml",
-                str(output / "source-tests.xml"),
-            ],
+            pytest_command(python, output),
             [python, "-m", "build", "--outdir", str(output / "distributions")],
             [
                 python,
