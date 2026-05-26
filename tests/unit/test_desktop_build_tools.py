@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from tools.desktop.build import build_command
 from tools.desktop.build_inventory import bundle_inventory, file_hash, write_json
+from tools.desktop.linux_check import pytest_command
 from tools.desktop.lock_wheels import wheel_requirements
 from tools.desktop.verify_bundle import isolated_environment
 
@@ -80,3 +81,24 @@ def test_wheel_lock_contains_exact_hash_and_rejects_version_ambiguity(
     (tmp_path / "example_pkg-2.0-py3-none-any.whl").write_bytes(b"another version")
     with pytest.raises(ValueError, match="multiple versions"):
         wheel_requirements(tmp_path)
+
+
+@pytest.mark.parametrize("version", ("3.12", "3.13"))
+def test_linux_test_scratch_stays_inside_the_fresh_cell(
+    tmp_path: Path, version: str
+) -> None:
+    output = tmp_path / f"desktop-py{version}"
+    python = f"/opt/py{version}/bin/python"
+    assert pytest_command(python, output) == [
+        "xvfb-run",
+        "-a",
+        python,
+        "-m",
+        "pytest",
+        "-q",
+        "--junitxml",
+        str(output / "source-tests.xml"),
+        "--basetemp",
+        str(output / "pytest"),
+    ]
+    assert not output.exists()
