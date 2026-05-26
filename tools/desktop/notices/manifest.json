@@ -1,0 +1,55 @@
+{
+  "packages": [
+    "pyside6",
+    "pyside6-addons",
+    "pyside6-essentials",
+    "shiboken6"
+  ],
+  "version": "6.11.2",
+  "repository": "https://github.com/pyside/pyside-setup",
+  "revision": "24627cd36e1593adf22eb1f2950e4248e7bcc1ec",
+  "scope": "Partial, unmodified runtime notice sources for Qt for Python 6.11.2: LGPLv3 and its incorporated GPLv3 text, generated-binding copyright declaration, and upstream Python-derived runtime attributions and referenced license texts. Shared across the four related wheel distributions; not a statement that every file occurs in each wheel, or a complete bundle notice inventory.",
+  "remaining": [
+    "Complete copyright and third-party notice coverage for the shipped PySide/Shiboken runtime.",
+    "Applicable notices for the exact Qt modules and embedded components in the rebuilt bundle.",
+    "Qt WebEngine/Chromium notices and corresponding-source information matched to the shipped binaries.",
+    "Final distribution obligations and the actual copied bundle files have not been verified."
+  ],
+  "files": [
+    {
+      "path": "LICENSES/LGPL-3.0-only.txt",
+      "sha256": "sha256:da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/LICENSES/LGPL-3.0-only.txt"
+    },
+    {
+      "path": "LICENSES/GPL-3.0-only.txt",
+      "sha256": "sha256:8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/LICENSES/GPL-3.0-only.txt"
+    },
+    {
+      "path": "sources/pyside6/PySide6/licensecomment.txt",
+      "sha256": "sha256:dd6a83da77d0b6a113a574154c12cb009751c2b0dfe5c22e288cd86ebc2a1f13",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/sources/pyside6/PySide6/licensecomment.txt"
+    },
+    {
+      "path": "sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/PSF-3.7.0.txt",
+      "sha256": "sha256:e5bdc4b568f0016df16652c4769bafde76641b61409149100ee53b708c8f1219",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/PSF-3.7.0.txt"
+    },
+    {
+      "path": "sources/shiboken6/libshiboken/qt_attribution.json",
+      "sha256": "sha256:1b643e281a9ccb592cfb5df7fc457b9b466f35de6e91ccce76589e85e047573c",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/sources/shiboken6/libshiboken/qt_attribution.json"
+    },
+    {
+      "path": "sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/qt_attribution.json",
+      "sha256": "sha256:6197e61575b0f1a65fc4a32647e48c6a4897aa104ad9e5e397cec8fecdcc2f59",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/sources/shiboken6/shibokenmodule/files.dir/shibokensupport/signature/qt_attribution.json"
+    },
+    {
+      "path": "sources/shiboken6/libshiboken/bufferprocs_py37.h",
+      "sha256": "sha256:7717a874ab6a950ca55f6144efb934a086d16a7c9935d137eeb46afe96bd03fd",
+      "url": "https://raw.githubusercontent.com/pyside/pyside-setup/24627cd36e1593adf22eb1f2950e4248e7bcc1ec/sources/shiboken6/libshiboken/bufferprocs_py37.h"
+    }
+  ]
+}
