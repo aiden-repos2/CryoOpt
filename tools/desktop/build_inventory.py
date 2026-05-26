@@ -12,6 +12,8 @@ from pathlib import Path
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+from tools.desktop.supplemental_notices import collect_supplemental_notices
+
 
 def file_hash(path: Path) -> str:
     with path.open("rb") as stream:
@@ -84,7 +86,7 @@ def runtime_distributions() -> tuple[metadata.Distribution, ...]:
     return tuple(found[key] for key in sorted(found))
 
 
-def dependency_notices(destination: Path) -> tuple[str, ...]:
+def dependency_notices(destination: Path, supplemental_source: Path) -> tuple[str, ...]:
     destination.mkdir()
     records: list[dict[str, object]] = []
     runtime = runtime_distributions()
@@ -122,6 +124,9 @@ def dependency_notices(destination: Path) -> tuple[str, ...]:
                 "https://code.qt.io/cgit/pyside/pyside-setup.git/",
                 "https://code.qt.io/cgit/qt/qtwebengine.git/",
             ]
+            record["supplemental_notices"] = collect_supplemental_notices(
+                name, distribution.version, supplemental_source, directory
+            )
         records.append(record)
         write_json(directory / "package-notice.json", record)
     write_json(destination / "inventory.json", records)

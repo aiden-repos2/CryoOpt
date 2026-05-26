@@ -102,7 +102,9 @@ def main() -> int:
             for name, version in versions.items()
             if name != "cryoopt"
         )
-    packages = dependency_notices(output / "notices")
+    packages = dependency_notices(
+        output / "notices", snapshot / "tools/desktop/notices"
+    )
     command = build_command(snapshot, output, packages)
     write_json(
         output / "build-inputs.json",
