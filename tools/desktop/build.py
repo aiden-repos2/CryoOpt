@@ -36,6 +36,8 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
         str(snapshot / "src"),
         "--paths",
         str(snapshot),
+        "--additional-hooks-dir",
+        str(snapshot / "tools/desktop/hooks"),
         "--collect-submodules",
         "cryoopt",
         "--collect-data",
