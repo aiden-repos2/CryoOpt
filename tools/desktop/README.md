@@ -24,6 +24,13 @@ translations, and Qt plugins. Package data includes Plotly's offline JavaScript,
 CryoOpt's reference resources, and ReportLab's Vera fonts. Frozen smoke testing
 must demonstrate these actually work; merely finding files is insufficient.
 
+The snapshot-owned QtQml hook retains its runtime dependencies but does not
+collect the entire optional QML plugin tree. CryoOpt uses Widgets/WebEngine and
+has no QML application files. If that changes, explicitly add and verify the
+required QML modules. Do not remove QtQuick/QtQml shared libraries blindly: they
+are dependencies of WebEngine. Check the actual rebuilt bundle inventory and
+chart smoke results before accepting its module selection.
+
 ## Temporary installation, smoke, and removal
 
 On macOS:
