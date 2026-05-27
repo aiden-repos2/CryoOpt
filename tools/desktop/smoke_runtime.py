@@ -15,7 +15,9 @@ from tools.desktop.smoke_outputs import SmokeOutputs, create_outputs
 from cryoopt.application.reference_projects import reference_project_bytes
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.main_window import MainWindow
+from cryoopt.gui.project_storage import content_hash
 from cryoopt.gui.session_requests import SessionRequest
+from cryoopt.io.project_json import read_project_bytes
 
 
 class SmokeWindow(MainWindow):
@@ -28,12 +30,19 @@ class SmokeWindow(MainWindow):
 
 
 class SmokeWorkflow:
-    def __init__(self, application: QApplication, output: Path) -> None:
+    def __init__(
+        self, application: QApplication, output: Path, project: Path | None = None
+    ) -> None:
         self.application, self.output = application, output
+        self.project = (
+            project.absolute() if project is not None else output / "project.json"
+        )
+        if project is None:
+            self.data = reference_project_bytes()
+            self.project.write_bytes(self.data)
+        else:
+            self.data = read_project_bytes(self.project)
         self.window = SmokeWindow(output)
-        self.data = reference_project_bytes()
-        self.project = output / "project.json"
-        self.project.write_bytes(self.data)
         self.started = time.monotonic()
         self.phase = "open"
         self.chart_ready = False
@@ -48,6 +57,9 @@ class SmokeWorkflow:
             "qt_platform": application.platformName(),
             "executable": sys.executable,
             "working_directory": str(Path.cwd()),
+            "input_project_path": str(self.project),
+            "input_project_hash": content_hash(self.data),
+            "existing_project_supplied": project is not None,
             "packages": {
                 name: metadata.version(name)
                 for name in (
@@ -88,6 +100,10 @@ class SmokeWorkflow:
         elif self.phase == "open" and self.window.session.source_path == str(
             self.project
         ):
+            if self.window.session.source_hash != content_hash(self.data):
+                raise ValueError("opened project differs from the requested input")
+            self.report["opened_project_path"] = self.window.session.source_path
+            self.report["opened_project_hash"] = self.window.session.source_hash
             if not self.window.grab().save(str(self.output / "builder.png")):
                 raise OSError("could not capture the builder")
             self.window.analysis.validate()
@@ -148,7 +164,9 @@ class SmokeWorkflow:
         self.phase = "outputs"
         self.window.jobs.start(
             "report",
-            lambda _: create_outputs(run, self.data, self.output),
+            lambda _: create_outputs(
+                run, self.data, self.output, source_path=self.project
+            ),
             self._outputs_ready,
         )
 
@@ -158,6 +176,15 @@ class SmokeWorkflow:
         self.outputs = outcome
 
     def _close(self, passed: bool) -> None:
+        try:
+            unchanged = read_project_bytes(self.project) == self.data
+        except (OSError, ValueError) as exc:
+            unchanged = False
+            self.window.errors.append(f"Could not recheck source project: {exc}")
+        self.report["source_project_unchanged"] = unchanged
+        if not unchanged:
+            self.window.errors.append("Source project changed during the smoke test")
+            passed = False
         self.report.update(
             {
                 "status": "passed" if passed else "failed",
@@ -184,6 +211,9 @@ class SmokeWorkflow:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--project", type=Path, help="Reopen this existing project unchanged"
+    )
     arguments = parser.parse_args(argv)
     output = arguments.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -191,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     application = QApplication([])
     application.setQuitOnLastWindowClosed(False)
     application.setApplicationName("CryoOpt bundle verification")
-    workflow = SmokeWorkflow(application, output)
+    workflow = SmokeWorkflow(application, output, arguments.project)
     status = application.exec()
     with (output / "smoke.json").open("x", encoding="utf-8") as stream:
         json.dump(workflow.report, stream, indent=2)

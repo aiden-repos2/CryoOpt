@@ -23,8 +23,15 @@ class SmokeOutputs:
     section_count: int
 
 
-def create_outputs(run: AnalysisRun, data: bytes, output: Path) -> SmokeOutputs:
-    reference = analyze_project_bytes(data)
+def create_outputs(
+    run: AnalysisRun, data: bytes, output: Path, *, source_path: Path | None = None
+) -> SmokeOutputs:
+    reference = analyze_project_bytes(
+        data,
+        source_path=source_path,
+        source_name=source_path.name if source_path is not None else "project.json",
+        scenario_id=run.input.scenario_id,
+    )
     if (
         not isinstance(reference, AnalysisRun)
         or reference.result_fingerprint != run.result_fingerprint

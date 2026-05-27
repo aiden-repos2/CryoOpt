@@ -50,9 +50,23 @@ PDF, logs and diagnostics, then removes the temporary installation only.
 
 `--qt-platform offscreen` is an explicitly labeled widget check; omit it for
 the host desktop. `--upgrade-from PREVIOUS_BUNDLE` first smokes the old copy,
-preserves a rollback copy, installs the new bundle and smokes it. A same-build
-replacement is labeled a reinstall, not a version upgrade. This tests bundle
-replacement, not migration from an unsupported scientific schema.
+preserves a rollback copy, installs the new bundle and opens the old app's exact
+`saved-project.json` through the new desktop. It checks that the old file stays
+unchanged, the requested file was actually opened, and its inputs/results agree
+with the previous recorded run. A same-build replacement is a reinstall;
+different bundles with the same package version are not called version upgrades.
+Both installed copies are checked against their original file inventories;
+`previous-tested-bundle.json` preserves the old inventory alongside the new one.
+Same-version replacements require identical result fingerprints. Across package
+versions, each saved run retains its original validated hashes and version, while
+the existing scientific compatibility, numeric, and categorical projections must
+match exactly, excluding only engine package version. No numerical tolerance is
+used: changed inputs, model policies, statuses, or calculated values fail the check.
+This tests bundle replacement, not migration from an unsupported scientific
+schema. The internal `--bundle-smoke --project EXISTING_PROJECT` option never
+replaces the supplied project with the built-in example. Referenced catalogs
+still must exist at any new Save As destination; the verifier does not relocate
+or rewrite them automatically.
 
 For manual installation, copy the whole `.app` or Linux directory into a chosen
 user-owned directory. Launch `CryoOpt.app/Contents/MacOS/CryoOpt` or
