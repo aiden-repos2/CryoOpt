@@ -6,10 +6,10 @@ from unittest.mock import Mock
 
 import pytest
 from tools.desktop.build import build_command
-from tools.desktop.build_inventory import file_hash, source_inventory
+from tools.desktop.build_inventory import source_inventory
 
 ROOT = Path(__file__).resolve().parents[2]
-HOOK = ROOT / "tools/desktop/hooks/hook-PySide6.QtQml.py"
+HOOKS = ROOT / "tools/desktop/hooks"
 
 
 def test_build_uses_snapshot_owned_qml_hook(tmp_path: Path) -> None:
@@ -23,15 +23,71 @@ def test_build_uses_snapshot_owned_qml_hook(tmp_path: Path) -> None:
     assert "PySide6.QtQuick" not in command
 
 
-def test_qml_hook_is_part_of_the_hashed_build_source() -> None:
-    assert source_inventory(ROOT)[HOOK.relative_to(ROOT).as_posix()] == file_hash(HOOK)
+@pytest.mark.parametrize(
+    "relative",
+    (
+        "tools/desktop/hooks/hook-PySide6.QtQml.py",
+        "tools/desktop/hooks/hook-PySide6.QtGui.py",
+        "tools/desktop/qt_runtime.py",
+    ),
+)
+def test_runtime_hooks_are_part_of_the_hashed_build_source(relative: str) -> None:
+    assert source_inventory(ROOT)[relative] == (ROOT / relative).read_bytes()
 
 
-def test_qml_hook_preserves_runtime_collection_without_sweeping_plugins(
+@pytest.mark.parametrize("module", ("QtQml", "QtGui"))
+@pytest.mark.parametrize("suffix", (".dylib", ".so"))
+def test_hooks_filter_unused_plugins_before_returning_binary_dependencies(
     monkeypatch: pytest.MonkeyPatch,
+    module: str,
+    suffix: str,
 ) -> None:
-    imports = ["PySide6.QtCore", "PySide6.QtNetwork"]
-    binaries = [("QtQml.framework/QtQml", "PySide6/Qt/lib")]
+    hook = HOOKS / f"hook-PySide6.{module}.py"
+    imports = [
+        "PySide6.QtCore",
+        "PySide6.QtNetwork",
+        "PySide6.QtQml",
+        "PySide6.QtQuick",
+        "PySide6.QtWebEngineCore",
+    ]
+    plugin_root = "/wheel/PySide6/Qt/plugins"
+    destination = "PySide6/Qt/plugins"
+    retained = [
+        ("QtQml.framework/QtQml", "PySide6/Qt/lib"),
+        ("libQt6Quick.so.6", "PySide6/Qt/lib"),
+        ("QtWebEngineCore.framework/QtWebEngineCore", "PySide6/Qt/lib"),
+        ("QtVirtualKeyboard.framework/QtVirtualKeyboard", "PySide6/Qt/lib"),
+        (
+            f"{plugin_root}/platforminputcontexts/libibusplatforminputcontextplugin{suffix}",
+            f"{destination}/platforminputcontexts",
+        ),
+        (
+            f"{plugin_root}/platforminputcontexts/libfcitxplatforminputcontextplugin{suffix}",
+            f"{destination}/platforminputcontexts",
+        ),
+        (f"{plugin_root}/platforms/libqcocoa{suffix}", f"{destination}/platforms"),
+        (f"{plugin_root}/platforms/libqxcb{suffix}", f"{destination}/platforms"),
+        (f"{plugin_root}/imageformats/libqjpeg{suffix}", f"{destination}/imageformats"),
+        (
+            f"{plugin_root}/platforminputcontexts/libqtvirtualkeyboardplugin-extra{suffix}",
+            f"{destination}/platforminputcontexts",
+        ),
+    ]
+    excluded = [
+        (
+            f"{plugin_root}/platforminputcontexts/libqtvirtualkeyboardplugin{suffix}",
+            f"{destination}/platforminputcontexts",
+        ),
+        (
+            f"{plugin_root}/qmltooling/libqmldbg_quick3dprofiler{suffix}",
+            f"{destination}/qmltooling",
+        ),
+        (
+            f"{plugin_root}/qmltooling/libqmldbg_tcp{suffix}",
+            f"{destination}/qmltooling",
+        ),
+    ]
+    binaries = [*retained[:4], *excluded, *retained[4:]]
     data = [("qtdeclarative_en.qm", "PySide6/Qt/translations")]
     dependencies = Mock(return_value=(imports, binaries, data))
     plugins = Mock(side_effect=AssertionError("unused QML plugins were collected"))
@@ -47,10 +103,11 @@ def test_qml_hook_preserves_runtime_collection_without_sweeping_plugins(
     )
     monkeypatch.setitem(sys.modules, qt.__name__, qt)
 
-    result = runpy.run_path(str(HOOK))
+    result = runpy.run_path(str(hook))
 
-    dependencies.assert_called_once_with(str(HOOK))
+    dependencies.assert_called_once_with(str(hook))
     plugins.assert_not_called()
     assert result["hiddenimports"] is imports
-    assert result["binaries"] is binaries
+    assert result["binaries"] == retained
+    assert binaries == [*retained[:4], *excluded, *retained[4:]]
     assert result["datas"] is data
