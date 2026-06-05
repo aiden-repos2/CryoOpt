@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QTimer
 from pytestqt.qtbot import QtBot
+from tests.gui.browser_events import BrowserEvents
 
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.contracts.run import AnalysisRun
@@ -75,11 +76,7 @@ def test_open_validate_and_analyze_matches_public_api(
 ) -> None:
     path = tmp_path / "project.json"
     path.write_bytes(reference_bytes)
-    loaded: list[tuple[str, bool]] = []
-    browser = window.results.plot.browser
-    browser.loadFinished.connect(
-        lambda ok: loaded.append((browser.url().toString(), ok))
-    )
+    events = BrowserEvents(window.results.plot)
     window.project_actions.open_path(str(path))
     qtbot.waitUntil(lambda: window.session.source_path == str(path), timeout=10000)
     assert not window.session.dirty
@@ -97,20 +94,32 @@ def test_open_validate_and_analyze_matches_public_api(
     assert selected is not None
     assert window.results.table.source_model.rowCount() == len(selected.rows)
     assert window.commands["report"].isEnabled()
-    qtbot.waitUntil(
-        lambda: any(url.startswith("file:") and ok for url, ok in loaded), timeout=20000
-    )
-    _wait_for_plotly(window, qtbot)
+    assert window.results.tabs.currentWidget() is window.results.table
+    assert not window.results.plot.isVisible()
+    window.results.tabs.setCurrentWidget(window.results.plot)
+    with events.diagnose():
+        assert window.results.plot.isVisible()
+        qtbot.waitUntil(
+            lambda: any(url.startswith("file:") and ok for url, ok in events.loads),
+            timeout=20000,
+        )
+        _wait_for_plotly(window, qtbot)
 
 
 def test_chart_readiness_waits_for_actual_delayed_plotly_initialization(
     window: MainWindow, qtbot: QtBot, reference_bytes: bytes
 ) -> None:
+    events = BrowserEvents(window.results.plot)
     window.bind_session(ProjectSession(load_project_json(reference_bytes)))
     window.commands["analyze"].trigger()
     qtbot.waitUntil(lambda: window.session.result_current, timeout=20000)
     qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
-    _wait_for_plotly(window, qtbot)
+    assert window.results.tabs.currentWidget() is window.results.table
+    assert not window.results.plot.isVisible()
+    window.results.tabs.setCurrentWidget(window.results.plot)
+    with events.diagnose():
+        assert window.results.plot.isVisible()
+        _wait_for_plotly(window, qtbot)
     page = window.results.plot.page
     purged: list[object] = []
     # Remove the real graph, then initialize the same data on a later event turn.
@@ -129,9 +138,28 @@ def test_chart_readiness_waits_for_actual_delayed_plotly_initialization(
             "window.deferredChart.data, window.deferredChart.layout)"
         ),
     )
-    samples = _wait_for_plotly(window, qtbot)
-    assert samples[0] is False
-    assert samples[-1] is True
+    with events.diagnose():
+        samples = _wait_for_plotly(window, qtbot)
+        assert samples[0] is False
+        assert samples[-1] is True
+
+
+def test_browser_failure_history_is_bounded_and_in_pytest_output(
+    window: MainWindow,
+) -> None:
+    events = BrowserEvents(window.results.plot)
+    for index in range(100):
+        events.record("blocked", f"https://example.test/probe-{index}.html", "x" * 1000)
+    with pytest.raises(AssertionError) as failure, events.diagnose():
+        raise AssertionError("Chart readiness failed")
+    rendered = str(failure.getrepr())
+    assert "Chart readiness failed" in rendered
+    assert "Browser event history:" in rendered
+    assert "https://example.test/probe-99.html" in rendered
+    assert "https://example.test/probe-0.html" not in rendered
+    assert "failure_snapshot" in rendered
+    assert len(events.events) == 32
+    assert len(rendered) < 30000
 
 
 def test_edit_marks_result_stale_and_disables_current_report(

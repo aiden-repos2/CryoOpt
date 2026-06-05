@@ -22,4 +22,4 @@ This set remains **partial**. The generated-binding notice does not enumerate
 all handwritten PySide/Shiboken copyrights. Qt module, embedded third-party and
 Chromium notices must correspond to the actual rebuilt binaries. Copying these
 files does not establish that the complete bundle or its source-distribution
-obligations have been checked. No frozen build has yet verified this supplement.
+obligations have been checked.
