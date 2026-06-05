@@ -57,6 +57,8 @@ class BrowserEvents:
                 f"loading={self.plot.page.isLoading()}",
                 f"lifecycle={self.plot.page.lifecycleState().name}",
                 f"current_url={self.plot.browser.url().toString()}",
+                f"chart_status={self.plot.status.text()}",
+                f"retry_enabled={self.plot.retry.isEnabled()}",
             )
             error.add_note("Browser event history:\n" + "\n".join(self.events))
             raise
