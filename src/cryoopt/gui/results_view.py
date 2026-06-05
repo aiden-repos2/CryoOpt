@@ -100,7 +100,6 @@ class ResultsView(QWidget):
     def _selected(self, index: int) -> None:
         view = self.selected_view
         self.table.set_view(view)
-        self.plot.clear()
         self.metrics.blockSignals(True)
         self.metrics.clear()
         self.metrics.addItem("Default chart metrics", None)
@@ -109,6 +108,7 @@ class ResultsView(QWidget):
                 self.metrics.addItem(metric, metric)
         self.metrics.blockSignals(False)
         if view is None:
+            self.plot.clear()
             self.notices.clear()
             return
         self.notices.setText(
@@ -124,4 +124,5 @@ class ResultsView(QWidget):
     def _metric_selected(self, index: int) -> None:
         view = self.selected_view
         if view is not None:
+            self.plot.clear()
             self.view_requested.emit(view, self.metrics.currentData())
