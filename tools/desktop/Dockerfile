@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libx11-xcb1 libxss1 libasound2t64 libegl1 libopengl0 libgl1 libdbus-1-3 \
     libfontconfig1 libfreetype6 libglib2.0-0t64 libxcb-shape0 libsnappy1v5 \
     libopus0 libxfixes3 libxtst6 libwebp7 libwebpdemux2 libwebpmux3 \
-    libminizip1t64 liblcms2-2
+    libminizip1t64 liblcms2-2 libgtk-3-0t64 libcups2t64
 ENV UV_PYTHON_INSTALL_DIR=/opt/python
 RUN uv python install 3.12 3.13 && \
     uv venv --seed --python 3.12 /opt/py3.12 && \

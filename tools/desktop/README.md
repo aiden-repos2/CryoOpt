@@ -95,6 +95,12 @@ Chromium sandboxing is not disabled;
 a sandbox/permission failure is a reported environment blocker, not permission
 to use privileged containers or silently add `--no-sandbox`.
 
+The image includes GTK 3 and CUPS runtime libraries for the retained Qt desktop-
+theme and printer plugins. These must be present when PyInstaller collects
+dependencies, even though the Xvfb smoke can pass without loading those plugins.
+Check the rebuilt bundle's dependency resolution separately; a successful chart
+does not verify native theme or printer integration.
+
 ## Installation and notices
 
 Copy the entire application bundle to a user-writable folder. Quit before replacing it. Keep projects and recovery copies separate. macOS builds use local ad-hoc signing. Test a new installation on its target OS before relying on it.
