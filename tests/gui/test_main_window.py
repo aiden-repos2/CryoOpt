@@ -2,7 +2,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtWebEngineCore import QWebEngineLoadingInfo
 from pytestqt.qtbot import QtBot
 from tests.gui.browser_events import BrowserEvents
 
@@ -160,6 +161,46 @@ def test_browser_failure_history_is_bounded_and_in_pytest_output(
     assert "failure_snapshot" in rendered
     assert len(events.events) == 32
     assert len(rendered) < 30000
+
+
+def test_chart_load_failure_preserves_result_and_exact_table(
+    window: MainWindow, qtbot: QtBot, tmp_path: Path, reference_bytes: bytes
+) -> None:
+    events = BrowserEvents(window.results.plot)
+    window.bind_session(ProjectSession(load_project_json(reference_bytes)))
+    window.analysis.analyze()
+    qtbot.waitUntil(lambda: window.session.result_current, timeout=20000)
+    qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
+    result = window.session.result
+    view = window.results.selected_view
+    assert isinstance(result, AnalysisRun) and view is not None
+    plot = window.results.plot
+    window.results.tabs.setCurrentWidget(plot)
+    missing = QUrl.fromLocalFile(str(tmp_path / "missing-chart.html"))
+    with events.diagnose():
+        with qtbot.waitSignal(
+            plot.page.loadingChanged,
+            timeout=20000,
+            check_params_cb=lambda info: (
+                info.url() == missing
+                and info.status() == QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus
+            ),
+        ):
+            plot.load_owned_document(missing.toLocalFile())
+        qtbot.waitUntil(plot.retry.isEnabled)
+    assert "Use the Table tab for exact values." in plot.status.text()
+    window.results.tabs.setCurrentWidget(window.results.table)
+    assert window.results.table.isVisible()
+    assert window.session.result is result and window.session.result_current
+    assert window.jobs.runner.pending_count == 0
+    assert window.commands["report"].isEnabled()
+    model = window.results.table.source_model
+    assert model.view is view
+    assert model.rowCount() == len(view.rows)
+    assert model.columnCount() == len(view.columns)
+    for row_index, row in enumerate(view.rows):
+        for column_index, cell in enumerate(row.cells):
+            assert model.data(model.index(row_index, column_index)) == cell.display_text
 
 
 def test_edit_marks_result_stale_and_disables_current_report(

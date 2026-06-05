@@ -98,6 +98,11 @@ def test_owned_chart_allows_its_source_table_fragment(
     _javascript(plot, qtbot, "location.hash = 'source-table'")
     qtbot.waitUntil(lambda: plot.browser.url().fragment() == "source-table")
     assert _graph_ready(plot, qtbot)
+    with qtbot.waitSignal(plot.browser.loadFinished, timeout=20000) as reloaded:
+        plot.browser.reload()
+    assert reloaded.args == [True]
+    assert plot.browser.url().fragment() == "source-table"
+    qtbot.waitUntil(lambda: _graph_ready(plot, qtbot), timeout=20000)
 
 
 @pytest.mark.parametrize("target_kind", ("network", "file"))

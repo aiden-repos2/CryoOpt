@@ -68,6 +68,12 @@ use the same displayed values; original values/units remain in source details.
 Display choices do not change the calculation or its identity. Zero, unavailable,
 outgoing, incomplete, screening-only and unreviewed results stay distinct.
 
+If the chart document cannot load or its browser process stops, the Chart tab
+shows an error and offers **Retry chart**. Retry reloads the same local document;
+it does not rerun analysis or save a project. The **Table** tab keeps the exact
+result values available. “Chart document loaded” confirms the page loaded, not
+that every graph has finished drawing.
+
 **Details** shows the full status and notices above the table. At small window
 sizes or large text sizes, hide it temporarily for more table space. Hidden
 details are not removed from the result, and are shown again for a new result.

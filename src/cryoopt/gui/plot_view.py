@@ -1,7 +1,8 @@
 """Offline-only WebEngine surface for application-owned Plotly documents."""
 
-from PySide6.QtCore import QUrl, Signal
+from PySide6.QtCore import QDir, Qt, QUrl, Signal
 from PySide6.QtWebEngineCore import (
+    QWebEngineLoadingInfo,
     QWebEnginePage,
     QWebEngineProfile,
     QWebEngineSettings,
@@ -9,7 +10,7 @@ from PySide6.QtWebEngineCore import (
     QWebEngineUrlRequestInterceptor,
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
 class _LocalRequests(QWebEngineUrlRequestInterceptor):
@@ -21,7 +22,8 @@ class _LocalRequests(QWebEngineUrlRequestInterceptor):
 
     def interceptRequest(self, info: QWebEngineUrlRequestInfo) -> None:
         url = info.requestUrl()
-        if url != self.allowed and url.scheme() not in {"data", "about"}:
+        target = QUrl(url.toString().split("#", 1)[0])
+        if target != self.allowed and url.scheme() not in {"data", "about"}:
             info.block(True)
             self.blocked.emit(url.toString())
 
@@ -47,8 +49,25 @@ class PlotView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._disposing = False
+        self._current_url = QUrl()
+        self._loading = False
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        self.status = QLabel("No chart document loaded.")
+        self.status.setWordWrap(True)
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        self.status.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self.status.setAccessibleName("Chart loading status")
+        self.retry = QPushButton("Retry chart")
+        self.retry.setAccessibleName("Retry loading the current chart")
+        self.retry.setEnabled(False)
+        self.retry.clicked.connect(self._retry)
+        feedback = QHBoxLayout()
+        feedback.addWidget(self.status, 1)
+        feedback.addWidget(self.retry)
+        layout.addLayout(feedback)
         self.profile = QWebEngineProfile(self)
         self.profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.NoCache)
         self.profile.setPersistentCookiesPolicy(
@@ -64,6 +83,8 @@ class PlotView(QWidget):
         self.page = _LocalPage(self.profile, self.browser)
         self.page.permissionRequested.connect(lambda permission: permission.deny())
         self.browser.setPage(self.page)
+        self.page.loadingChanged.connect(self._loading_changed)
+        self.page.renderProcessTerminated.connect(self._renderer_terminated)
         for attribute in (
             QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls,
             QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls,
@@ -71,12 +92,15 @@ class PlotView(QWidget):
             QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard,
         ):
             self.page.settings().setAttribute(attribute, False)
-        layout.addWidget(self.browser)
+        layout.addWidget(self.browser, 1)
 
     def shutdown(self) -> None:
         if self._disposing:
             return
         self._disposing = True
+        self._current_url = QUrl()
+        self._loading = False
+        self.retry.setEnabled(False)
         self.browser.stop()
         self.profile.setParent(None)
         self.profile.destroyed.connect(self.disposed)
@@ -84,12 +108,91 @@ class PlotView(QWidget):
         self.page.deleteLater()
 
     def load_owned_document(self, absolute_path: str) -> None:
+        if self._disposing:
+            return
         url = QUrl.fromLocalFile(absolute_path)
+        if (
+            not QDir.isAbsolutePath(absolute_path)
+            or not url.isLocalFile()
+            or url.host()
+        ):
+            raise ValueError("Chart document must be an absolute local file path.")
+        self._current_url = url
         self.page.allowed = url
         self.requests.allowed = url
-        self.browser.load(url)
+        self._load_current()
 
     def clear(self) -> None:
+        if self._disposing:
+            return
+        self._current_url = QUrl()
+        self._loading = False
+        self.status.setText("No chart document loaded.")
+        self.retry.setEnabled(False)
         self.page.allowed = QUrl("about:blank")
         self.requests.allowed = QUrl("about:blank")
         self.browser.load(QUrl("about:blank"))
+
+    def _load_current(self) -> None:
+        # A superseding navigation can finish without a separate start signal.
+        self._loading = True
+        self.status.setText(
+            "Loading chart document. Use the Table tab for exact values."
+        )
+        self.retry.setEnabled(False)
+        self.browser.load(self._current_url)
+
+    def _retry(self) -> None:
+        if (
+            self._disposing
+            or not self.retry.isEnabled()
+            or not self._current_url.isLocalFile()
+            or self.page.allowed != self._current_url
+            or self.requests.allowed != self._current_url
+        ):
+            return
+        self._load_current()
+
+    def _loading_changed(self, info: QWebEngineLoadingInfo) -> None:
+        if self._disposing or self._current_url.isEmpty():
+            return
+        target = QUrl(info.url().toString().split("#", 1)[0])
+        if target != self._current_url:
+            return
+        status = info.status()
+        if status == QWebEngineLoadingInfo.LoadStatus.LoadStartedStatus:
+            self._loading = True
+            self.status.setText(
+                "Loading chart document. Use the Table tab for exact values."
+            )
+            self.retry.setEnabled(False)
+            return
+        if not self._loading:
+            return
+        if status == QWebEngineLoadingInfo.LoadStatus.LoadSucceededStatus:
+            self._loading = False
+            self.status.setText(
+                "Chart document loaded. Use the Table tab for exact values."
+            )
+            self.retry.setEnabled(False)
+        elif status in (
+            QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus,
+            QWebEngineLoadingInfo.LoadStatus.LoadStoppedStatus,
+        ):
+            self._show_failure(f"Chart could not load (error {info.errorCode()}).")
+
+    def _renderer_terminated(
+        self, status: QWebEnginePage.RenderProcessTerminationStatus, exit_code: int
+    ) -> None:
+        if self._disposing or self._current_url.isEmpty():
+            return
+        current = QUrl(self.page.url().toString().split("#", 1)[0])
+        requested = QUrl(self.page.requestedUrl().toString().split("#", 1)[0])
+        if self._current_url not in (current, requested):
+            return
+        self._show_failure(f"Chart display stopped (exit code {exit_code}).")
+
+    def _show_failure(self, message: str) -> None:
+        self._loading = False
+        self.status.setText(f"{message} Use the Table tab for exact values.")
+        self.retry.setEnabled(True)
