@@ -1,0 +1,22 @@
+--- a/src/plugins/platforms/cocoa/qcocoaaccessibilityelement.mm
++++ b/src/plugins/platforms/cocoa/qcocoaaccessibilityelement.mm
+@@ -201,7 +201,7 @@
+ + (void)removeElementsFromCache:(NSArray *)array {
+     for (uint i = 0; i < array.count; ++i) {
+         QMacAccessibilityElement *cell = [array objectAtIndex:i];
+-        if (cell->axid) { // it's a proper cell, remove from cache
++        if (cell->axid && !cell->synthesizedRole) {
+             QAccessibleCache::instance()->deleteInterface(cell->axid);
+         }
+     }
+@@ -242,7 +242,9 @@
+         [QMacAccessibilityElement removeElementsFromCache:columns];
+         [columns release]; // will also release all entries first
+     }
+-    QAccessibleCache::instance()->deleteInterface(axid);
++    // Synthetic elements borrow their parent's interface rather than owning it.
++    if (axid && !synthesizedRole)
++        QAccessibleCache::instance()->deleteInterface(axid);
+     [super dealloc];
+ }
+ - (BOOL)isEqual:(id)object {
