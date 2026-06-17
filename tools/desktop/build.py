@@ -18,6 +18,15 @@ from tools.desktop.build_inventory import (
     write_json,
 )
 from tools.desktop.native_notices import collect_native_notices
+from tools.desktop.runtime_notices import collect_runtime_notices
+
+
+def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
+    packages = dependency_notices(
+        output / "notices", snapshot / "tools/desktop/notices"
+    )
+    collect_runtime_notices(output / "notices/runtime")
+    return packages
 
 
 def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> list[str]:
@@ -115,9 +124,7 @@ def main() -> int:
             for name, version in versions.items()
             if name != "cryoopt"
         )
-    packages = dependency_notices(
-        output / "notices", snapshot / "tools/desktop/notices"
-    )
+    packages = prepare_notices(snapshot, output)
     command = build_command(snapshot, output, packages)
     write_json(
         output / "build-inputs.json",
