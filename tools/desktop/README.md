@@ -106,3 +106,5 @@ does not verify native theme or printer integration.
 Copy the entire application bundle to a user-writable folder. Quit before replacing it. Keep projects and recovery copies separate. macOS builds use local ad-hoc signing. Test a new installation on its target OS before relying on it.
 
 See [Qt runtime notices](notices/README.md) for license coverage. Complete the component inventory, notices and corresponding source materials before redistribution.
+
+The [optional Qt accessibility patches](qt_patches/README.md) are separate from a standard pip install.
