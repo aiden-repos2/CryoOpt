@@ -1,6 +1,9 @@
+import json
+import sys
 from pathlib import Path
 
 import pytest
+from tools.desktop import build
 from tools.desktop.build import build_command
 from tools.desktop.build_inventory import bundle_inventory, file_hash, write_json
 from tools.desktop.linux_check import pytest_command
@@ -70,6 +73,46 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
     assert {"cryoopt", "plotly", "reportlab", "pyside6"} <= set(command)
 
 
+@pytest.mark.parametrize("platform", ("linux", "darwin"))
+def test_final_inventory_includes_native_notices_only_on_linux(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (tmp_path / "notices").mkdir()
+    (bundle / "binary").write_bytes(b"unchanged binary")
+    calls: list[tuple[Path, Path, Path]] = []
+
+    def collect(source: Path, toc: Path, destination: Path) -> dict[str, object]:
+        calls.append((source, toc, destination))
+        destination.mkdir()
+        (destination / "copyright").write_bytes(b"exact upstream notice\n")
+        write_json(destination / "inventory.json", {"status": "partial"})
+        return {"status": "partial"}
+
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(build, "collect_native_notices", collect)
+    build.finalize_bundle(bundle, tmp_path)
+    actual = json.loads((tmp_path / "bundle-files.json").read_text())
+    assert actual == bundle_inventory(bundle)
+    assert (bundle / "binary").read_bytes() == b"unchanged binary"
+    target = bundle / "_internal/cryoopt-notices/native-linux"
+    if platform == "linux":
+        assert calls == [
+            (
+                bundle,
+                tmp_path / "work/CryoOpt/Analysis-00.toc",
+                tmp_path / "notices/native-linux",
+            )
+        ]
+        assert (target / "copyright").read_bytes() == b"exact upstream notice\n"
+        assert (
+            "_internal/cryoopt-notices/native-linux/inventory.json" in actual["files"]
+        )
+    else:
+        assert calls == [] and not target.exists()
+
+
 def test_wheel_lock_contains_exact_hash_and_rejects_version_ambiguity(
     tmp_path: Path,
 ) -> None:
@@ -81,6 +124,22 @@ def test_wheel_lock_contains_exact_hash_and_rejects_version_ambiguity(
     (tmp_path / "example_pkg-2.0-py3-none-any.whl").write_bytes(b"another version")
     with pytest.raises(ValueError, match="multiple versions"):
         wheel_requirements(tmp_path)
+
+
+def test_native_notice_publication_rejects_an_escaping_bundle_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = tmp_path / "bundle"
+    (bundle / "_internal").mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (bundle / "_internal/cryoopt-notices").symlink_to(outside)
+    monkeypatch.setattr(sys, "platform", "linux")
+    with pytest.raises(ValueError, match="destination escapes"):
+        build.finalize_bundle(bundle, tmp_path)
+    assert not list(outside.iterdir())
+    assert not (tmp_path / "notices").exists()
+    assert not (tmp_path / "bundle-files.json").exists()
 
 
 @pytest.mark.parametrize("version", ("3.12", "3.13"))
