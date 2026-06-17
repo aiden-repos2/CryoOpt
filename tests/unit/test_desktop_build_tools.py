@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -71,6 +72,62 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
     assert "--onedir" in command and "--onefile" not in command
     assert str(tmp_path / "source/src") in command
     assert {"cryoopt", "plotly", "reportlab", "pyside6"} <= set(command)
+
+
+def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    snapshot = tmp_path / "source"
+    output = tmp_path / "output"
+    output.mkdir()
+    events: list[str] = []
+
+    def dependencies(destination: Path, supplemental: Path) -> tuple[str, ...]:
+        assert destination == output / "notices"
+        assert supplemental == snapshot / "tools/desktop/notices"
+        destination.mkdir()
+        events.append("dependencies")
+        return ("cryoopt", "pyside6")
+
+    def runtime(destination: Path) -> dict[str, object]:
+        assert destination == output / "notices/runtime"
+        assert destination.parent.is_dir()
+        destination.mkdir()
+        (destination / "LICENSE.txt").write_bytes(b"exact provider text\r\n")
+        events.append("runtime")
+        return {"status": "partial"}
+
+    monkeypatch.setattr(build, "dependency_notices", dependencies)
+    monkeypatch.setattr(build, "collect_runtime_notices", runtime)
+    packages = build.prepare_notices(snapshot, output)
+    assert events == ["dependencies", "runtime"]
+    assert packages == ("cryoopt", "pyside6")
+    command = build_command(snapshot, output, packages)
+    assert command[command.index("--add-data") + 1] == (
+        str(output / "notices") + os.pathsep + "cryoopt-notices"
+    )
+    copied_metadata = [
+        command[index + 1]
+        for index, argument in enumerate(command)
+        if argument == "--copy-metadata"
+    ]
+    assert copied_metadata == list(packages)
+    files = bundle_inventory(output / "notices")["files"]
+    assert isinstance(files, dict)
+    assert "runtime/LICENSE.txt" in files
+
+
+def test_runtime_notice_permission_error_stops_build_preparation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build, "dependency_notices", lambda *_: ("cryoopt",))
+
+    def denied(destination: Path) -> dict[str, object]:
+        raise PermissionError("notice source denied")
+
+    monkeypatch.setattr(build, "collect_runtime_notices", denied)
+    with pytest.raises(PermissionError, match="source denied"):
+        build.prepare_notices(tmp_path / "source", tmp_path)
 
 
 @pytest.mark.parametrize("platform", ("linux", "darwin"))
