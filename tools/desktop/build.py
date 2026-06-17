@@ -3,6 +3,7 @@
 import argparse
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ from tools.desktop.build_inventory import (
     source_revision,
     write_json,
 )
+from tools.desktop.native_notices import collect_native_notices
 
 
 def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> list[str]:
@@ -59,6 +61,17 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
         command.extend(("--windowed", "--osx-bundle-identifier", "org.cryoopt.desktop"))
     command.append(str(snapshot / "tools/desktop/launcher.py"))
     return command
+
+
+def finalize_bundle(bundle: Path, output: Path) -> None:
+    if sys.platform == "linux":
+        target = bundle / "_internal/cryoopt-notices/native-linux"
+        if not target.resolve().is_relative_to(bundle.resolve()):
+            raise ValueError("Native notice destination escapes the bundle")
+        notices = output / "notices/native-linux"
+        collect_native_notices(bundle, output / "work/CryoOpt/Analysis-00.toc", notices)
+        shutil.copytree(notices, target)
+    write_json(output / "bundle-files.json", bundle_inventory(bundle))
 
 
 def main() -> int:
@@ -148,7 +161,7 @@ def main() -> int:
     bundle = (
         output / "dist" / ("CryoOpt.app" if sys.platform == "darwin" else "CryoOpt")
     )
-    write_json(output / "bundle-files.json", bundle_inventory(bundle))
+    finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0
 
