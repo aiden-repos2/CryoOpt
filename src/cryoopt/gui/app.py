@@ -11,6 +11,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="CryoOpt experimental desktop")
     parser.add_argument("project", nargs="?", help="Project JSON or local .cryodraft")
     parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument(
+        "--cocoa-plugin-manifest",
+        type=Path,
+        help="Explicit matched macOS ARM64 Cocoa plugin manifest (source/pip only)",
+    )
     arguments = parser.parse_args()
     try:
         from PySide6.QtCore import QCoreApplication, QStandardPaths, Qt, QTimer
@@ -22,8 +27,28 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+    selection = None
+    if arguments.cocoa_plugin_manifest is not None:
+        from cryoopt.gui.cocoa_manifest import CocoaOverrideError
+        from cryoopt.gui.cocoa_runtime import prepare_cocoa_plugin
+
+        try:
+            selection = prepare_cocoa_plugin(arguments.cocoa_plugin_manifest)
+        except CocoaOverrideError as error:
+            print(f"Cocoa plugin selection failed: {error}", file=sys.stderr)
+            return 2
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     application = QApplication(sys.argv[:1])
+    if selection is not None:
+        from cryoopt.gui.cocoa_runtime import restore_cocoa_paths, verify_cocoa_plugin
+
+        try:
+            verify_cocoa_plugin(selection)
+        except CocoaOverrideError as error:
+            application.quit()
+            restore_cocoa_paths(selection)
+            print(f"Cocoa plugin selection failed: {error}", file=sys.stderr)
+            return 2
     application.setApplicationName("CryoOpt")
     application.setOrganizationName("CryoOpt")
     application.setApplicationVersion(__version__)
