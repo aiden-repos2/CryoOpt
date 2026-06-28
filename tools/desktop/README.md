@@ -55,18 +55,31 @@ preserves a rollback copy, installs the new bundle and opens the old app's exact
 unchanged, the requested file was actually opened, and its inputs/results agree
 with the previous recorded run. A same-build replacement is a reinstall;
 different bundles with the same package version are not called version upgrades.
-Both installed copies are checked against their original file inventories;
-`previous-tested-bundle.json` preserves the old inventory alongside the new one.
-Same-version replacements require identical result fingerprints. Across package
-versions, each saved run retains its original validated hashes and version, while
-the existing scientific compatibility, numeric, and categorical projections must
-match exactly, excluding only engine package version. No numerical tolerance is
-used: changed inputs, model policies, statuses, or calculated values fail the check.
-This tests bundle replacement, not migration from an unsupported scientific
-schema. The internal `--bundle-smoke --project EXISTING_PROJECT` option never
-replaces the supplied project with the built-in example. Referenced catalogs
-still must exist at any new Save As destination; the verifier does not relocate
-or rewrite them automatically.
+
+## Interrupted-session recovery check
+
+To test recovery after an interrupted session, run
+
+```sh
+python -m tools.desktop.verify_recovery \
+  --bundle out/desktop-build/dist/CryoOpt.app \
+  --output out/desktop-restart-recovery
+```
+
+Use `dist/CryoOpt` on Linux. This separate verifier copies the bundle to a
+temporary installation and uses only newly created synthetic projects and a
+test-owned recovery store. For both valid edits and incomplete numeric text,
+one process edits actual builder controls and exits abruptly after its recovery
+copy is written and checked. A second process cancels inspection, explicitly
+recovers through the real dialogs, and saves to a separate destination.
+The original project must stay unchanged. Only the temporary installation and its owned processes are cleaned up.
+
+As with smoke verification, `--qt-platform offscreen` labels a widget-only run.
+This checks restart after a completed recovery write, not power loss or a write
+interrupted midway. Passing the source subprocess tests does not imply a frozen
+app or native platform passed this command.
+
+## Manual installation
 
 For manual installation, copy the whole `.app` or Linux directory into a chosen
 user-owned directory. Launch `CryoOpt.app/Contents/MacOS/CryoOpt` or
