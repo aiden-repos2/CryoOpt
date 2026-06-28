@@ -1,0 +1,70 @@
+"""Disposable diagnostic restart workflow; never use a user's project or store."""
+
+import argparse
+import os
+import sys
+from pathlib import Path
+from typing import Literal, cast
+
+from PySide6.QtCore import QCoreApplication, Qt
+from PySide6.QtWidgets import QApplication
+
+from tools.desktop.build_inventory import write_json
+from tools.desktop.recovery_records import (
+    ABRUPT_EXIT,
+    expected_draft,
+    load_request,
+    verify_ready,
+)
+from tools.desktop.recovery_workflow import RecoveryWorkflow
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--phase", choices=("prepare", "recover"), required=True)
+    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--token", required=True)
+    arguments = parser.parse_args(argv)
+    request = load_request(arguments.directory, arguments.token)
+    frozen = bool(getattr(sys, "frozen", False))
+    prepared = None
+    if arguments.phase == "prepare":
+        if {item.name for item in request.directory.iterdir()} != {
+            "request.json",
+            "project.json",
+        }:
+            raise ValueError("Preparation requires a fresh disposable case")
+    else:
+        prepared = verify_ready(request, frozen=frozen)
+        if (
+            request.directory / "recovered.json"
+        ).exists() or request.destination.exists():
+            raise ValueError(
+                "Recovery output already exists; preserve the earlier evidence"
+            )
+    expected = expected_draft(request.case)
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
+    application = QApplication([])
+    application.setQuitOnLastWindowClosed(False)
+    application.setApplicationName("CryoOpt recovery verification")
+    workflow = RecoveryWorkflow(
+        application,
+        request,
+        cast(Literal["prepare", "recover"], arguments.phase),
+        expected,
+        prepared,
+    )
+    workflow.finished.connect(application.exit)
+    status = application.exec()
+    if arguments.phase == "prepare" and status == ABRUPT_EXIT and workflow.abrupt_ready:
+        os._exit(ABRUPT_EXIT)
+    filename = (
+        "prepare-failure.json" if arguments.phase == "prepare" else "recovered.json"
+    )
+    write_json(request.directory / filename, workflow.report)
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

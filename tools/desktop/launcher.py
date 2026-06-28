@@ -9,4 +9,8 @@ if __name__ == "__main__":
         from tools.desktop.smoke_runtime import main as smoke_main
 
         raise SystemExit(smoke_main(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "--bundle-recovery-check":
+        from tools.desktop.recovery_runtime import main as recovery_main
+
+        raise SystemExit(recovery_main(sys.argv[2:]))
     raise SystemExit(main())
