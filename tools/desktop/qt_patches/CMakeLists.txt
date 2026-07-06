@@ -61,3 +61,6 @@ qt_add_resources(CryoOptCocoaPlugin "qcocoaresources"
 
 add_executable(test_cocoa_ownership test_cocoa_ownership.mm)
 target_link_libraries(test_cocoa_ownership PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets "${FW_AppKit}")
+
+add_executable(test_tree_read_mapping test_tree_read_mapping.cpp tree_read_fixture.cpp)
+target_link_libraries(test_tree_read_mapping PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)

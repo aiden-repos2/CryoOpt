@@ -1,0 +1,2 @@
+# Unified patches require a space-prefixed blank context line.
+tools/desktop/qt_patches/*.patch whitespace=-blank-at-eol
