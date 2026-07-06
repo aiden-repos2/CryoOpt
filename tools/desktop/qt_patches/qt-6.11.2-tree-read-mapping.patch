@@ -1,0 +1,209 @@
+diff --git a/src/widgets/accessible/itemviews_p.h b/src/widgets/accessible/itemviews_p.h
+--- a/src/widgets/accessible/itemviews_p.h
++++ b/src/widgets/accessible/itemviews_p.h
+@@ -132,6 +132,11 @@
+ 
+     int rowCount() const override;
+ 
++    int selectedCellCount() const override;
++    QList<QAccessibleInterface *> selectedCells() const override;
++    int selectedRowCount() const override;
++    QList<int> selectedRows() const override;
++
+     // table interface
+     QAccessibleInterface *cellAt(int row, int column) const override;
+     QString rowDescription(int row) const override;
+diff --git a/src/widgets/accessible/itemviews.cpp b/src/widgets/accessible/itemviews.cpp
+--- a/src/widgets/accessible/itemviews.cpp
++++ b/src/widgets/accessible/itemviews.cpp
+@@ -758,7 +758,9 @@
+         return QModelIndex();
+ 
+     const QTreeView *treeView = qobject_cast<const QTreeView*>(view());
+-    if (Q_UNLIKELY(row < 0 || column < 0 || treeView->d_func()->viewItems.size() <= row)) {
++    treeView->d_func()->executePostedLayout();
++    if (Q_UNLIKELY(row < 0 || column < 0 || column >= columnCount()
++                   || treeView->d_func()->viewItems.size() <= row)) {
+         qWarning() << "QAccessibleTree::indexFromLogical: invalid index: " << row << column << " for " << treeView;
+         return QModelIndex();
+     }
+@@ -787,11 +789,7 @@
+         return nullptr;
+ 
+     const QTreeView *treeView = qobject_cast<const QTreeView *>(theView);
+-    int row = treeView->d_func()->viewIndex(index) + (horizontalHeader() ? 1 : 0);
+-    int column = index.column();
+-
+-    int i = row * theModel->columnCount(theView->rootIndex()) + column;
+-    return child(i);
++    return child(treeView->d_func()->accessibleChildIndex(index));
+ }
+ 
+ QAccessibleInterface *QAccessibleTree::focusChild() const
+@@ -799,17 +797,12 @@
+     const QAbstractItemView *theView = view();
+     if (!theView)
+         return nullptr;
+-    const QAbstractItemModel *theModel = theView->model();
+-    const QModelIndex index = theView->currentIndex();
+-    if (!index.isValid())
+-        return nullptr;
+-
+-    const QTreeView *treeView = qobject_cast<const QTreeView *>(theView);
+-    const int row = treeView->d_func()->viewIndex(index) + (horizontalHeader() ? 1 : 0);
+-    const int column = index.column();
+-
+-    int i = row * theModel->columnCount(theView->rootIndex()) + column;
+-    return child(i);
++    const QModelIndex index = theView->currentIndex();
++    if (!index.isValid())
++        return nullptr;
++
++    const QTreeView *treeView = qobject_cast<const QTreeView *>(theView);
++    return child(treeView->d_func()->accessibleChildIndex(index));
+ }
+ 
+ int QAccessibleTree::childCount() const
+@@ -821,6 +814,7 @@
+     if (!theModel)
+         return 0;
+ 
++    treeView->d_func()->executePostedLayout();
+     int hHeader = horizontalHeader() ? 1 : 0;
+     return (treeView->d_func()->viewItems.size() + hHeader)
+             * theModel->columnCount(treeView->rootIndex());
+@@ -836,6 +830,8 @@
+     if (logicalIndex < 0 || !theModel || !theModel->columnCount(rootIndex))
+         return nullptr;
+ 
++    const QTreeView *treeView = qobject_cast<const QTreeView *>(theView);
++    treeView->d_func()->executePostedLayout();
+     auto id = childToId.constFind(logicalIndex);
+     if (id != childToId.constEnd())
+         return QAccessible::accessibleInterface(id.value());
+@@ -868,7 +864,57 @@
+     const QTreeView *treeView = qobject_cast<const QTreeView*>(view());
+     if (!treeView)
+         return 0;
+-    return treeView->d_func()->viewItems.size();
++    treeView->d_func()->executePostedLayout();
++    return treeView->d_func()->viewItems.size();
++}
++
++int QAccessibleTree::selectedCellCount() const
++{
++    return selectedCells().size();
++}
++
++QList<QAccessibleInterface *> QAccessibleTree::selectedCells() const
++{
++    QList<QAccessibleInterface *> cells;
++    const QTreeView *treeView = qobject_cast<const QTreeView *>(view());
++    if (!treeView || !treeView->selectionModel())
++        return cells;
++
++    const QModelIndexList indexes = treeView->selectionModel()->selectedIndexes();
++    cells.reserve(indexes.size());
++    for (const QModelIndex &index : indexes) {
++        const int childIndex = treeView->d_func()->accessibleChildIndex(index);
++        if (childIndex >= 0) {
++            if (QAccessibleInterface *cell = child(childIndex))
++                cells.append(cell);
++        }
++    }
++    return cells;
++}
++
++int QAccessibleTree::selectedRowCount() const
++{
++    return selectedRows().size();
++}
++
++QList<int> QAccessibleTree::selectedRows() const
++{
++    QList<int> rows;
++    const QTreeView *treeView = qobject_cast<const QTreeView *>(view());
++    if (!treeView || !treeView->selectionModel())
++        return rows;
++    const int columns = columnCount();
++    if (!columns)
++        return rows;
++
++    const QModelIndexList indexes = treeView->selectionModel()->selectedRows();
++    rows.reserve(indexes.size());
++    for (const QModelIndex &index : indexes) {
++        const int childIndex = treeView->d_func()->accessibleChildIndex(index);
++        if (childIndex >= 0)
++            rows.append(childIndex / columns - (horizontalHeader() ? 1 : 0));
++    }
++    return rows;
+ }
+ 
+ int QAccessibleTree::indexOfChild(const QAccessibleInterface *iface) const
+@@ -887,11 +933,8 @@
+         const QAccessibleTableCell* cell = static_cast<const QAccessibleTableCell*>(iface);
+         const QTreeView *treeView = qobject_cast<const QTreeView *>(theView);
+         Q_ASSERT(treeView);
+-        int row = treeView->d_func()->viewIndex(cell->m_index) + (horizontalHeader() ? 1 : 0);
+-        int column = cell->m_index.column();
+-
+-        int index = row * theModel->columnCount(theView->rootIndex()) + column;
+-        return index;
++        const QModelIndex modelIndex = cell->m_index;
++        return treeView->d_func()->accessibleChildIndex(modelIndex);
+     } else if (iface->role() == QAccessible::ColumnHeader){
+         const QAccessibleTableHeaderCell* cell = static_cast<const QAccessibleTableHeaderCell*>(iface);
+         return cell->index;
+diff --git a/src/widgets/itemviews/qtreeview_p.h b/src/widgets/itemviews/qtreeview_p.h
+--- a/src/widgets/itemviews/qtreeview_p.h
++++ b/src/widgets/itemviews/qtreeview_p.h
+@@ -227,11 +227,11 @@
+     inline void invalidateHeightCache(int item) const
+         { viewItems[item].height = 0; }
+ 
+-    inline int accessibleTable2Index(const QModelIndex &index) const {
+-        return (viewIndex(index) + (header ? 1 : 0)) * model->columnCount()+index.column();
+-    }
+-
+-#if QT_CONFIG(accessibility)
++#if QT_CONFIG(accessibility)
++    inline int accessibleTable2Index(const QModelIndex &index) const {
++        return accessibleChildIndex(index);
++    }
++
+     int accessibleChildIndex(const QModelIndex &index) const override;
+ #endif
+ 
+diff --git a/src/widgets/itemviews/qtreeview.cpp b/src/widgets/itemviews/qtreeview.cpp
+--- a/src/widgets/itemviews/qtreeview.cpp
++++ b/src/widgets/itemviews/qtreeview.cpp
+@@ -4072,17 +4072,18 @@
+ int QTreeViewPrivate::accessibleChildIndex(const QModelIndex &index) const
+ {
+     Q_Q(const QTreeView);
+-    Q_ASSERT(index.isValid());
+-
+-    int rowForIndex = q->visualIndex(index);
+-    if (rowForIndex < 0)
+-        return -1;     // should happen rarely, if ever. Possibly when select all is performed
+-    // Note that this will include the header, even if its hidden.
+-    if (q->header())
+-        ++rowForIndex;
+-    const int columnCount = index.model()->columnCount();
+-
+-    const qulonglong childIndex = qulonglong(rowForIndex) * columnCount + index.column();
++    if (!index.isValid() || index.model() != model)
++        return -1;
++    const int columnCount = model->columnCount(q->rootIndex());
++    if (index.column() < 0 || index.column() >= columnCount)
++        return -1;
++
++    const int rowForIndex = q->visualIndex(index);
++    if (rowForIndex < 0)
++        return -1;
++    // Hidden headers retain their child slots; hidden rows have no view index.
++    const qulonglong row = qulonglong(rowForIndex) + (q->header() ? 1 : 0);
++    const qulonglong childIndex = row * columnCount + index.column();
+     const int result = q26::saturate_cast<int>(childIndex);
+     if (!q20::cmp_equal(result, childIndex)) {
+         qWarning("QTreeView: model is too large to be made accessible (%d < %llu)",
