@@ -144,6 +144,12 @@ void TreeFixture::inspect(ReadReport &report, const QString &phase)
 {
     report.phase = phase;
     settle();
+    readSnapshot(report, phase);
+}
+
+void TreeFixture::readSnapshot(ReadReport &report, const QString &phase)
+{
+    report.phase = phase;
     const auto rows = visibleRows();
     const int columns = model.columnCount(view.rootIndex());
     auto *accessible = QAccessible::queryAccessibleInterface(&view);
