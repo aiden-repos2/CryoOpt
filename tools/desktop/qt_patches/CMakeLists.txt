@@ -64,3 +64,10 @@ target_link_libraries(test_cocoa_ownership PRIVATE Qt6::Core Qt6::Gui Qt6::Widge
 
 add_executable(test_tree_read_mapping test_tree_read_mapping.cpp tree_read_fixture.cpp)
 target_link_libraries(test_tree_read_mapping PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+
+add_executable(test_tree_cache_mapping test_tree_cache_mapping.cpp tree_read_fixture.cpp)
+target_link_libraries(test_tree_cache_mapping PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+
+add_executable(test_tree_cache_lifetime test_tree_cache_lifetime.cpp tree_cache_lifetime.cpp
+    tree_cache_boundaries.cpp tree_read_fixture.cpp)
+target_link_libraries(test_tree_cache_lifetime PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)

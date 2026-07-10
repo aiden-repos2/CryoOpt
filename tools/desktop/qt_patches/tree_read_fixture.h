@@ -32,6 +32,7 @@ struct TreeFixture
     void current(const QString &path, int column = 0);
     void settle();
     void inspect(ReadReport &report, const QString &phase);
+    void readSnapshot(ReadReport &report, const QString &phase);
 };
 
 void readRecord(const char *event, QJsonObject detail = {});
