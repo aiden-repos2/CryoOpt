@@ -1,0 +1,152 @@
+--- a/src/widgets/itemviews/qtreeview.cpp
++++ b/src/widgets/itemviews/qtreeview.cpp
+@@ -19,6 +19,7 @@
+ #include <private/qscrollbar_p.h>
+ #if QT_CONFIG(accessibility)
+ #include <qaccessible.h>
++#include <qpointer.h>
+ #endif
+ 
+ #include <private/qapplication_p.h>
+@@ -4142,30 +4143,16 @@
+ void QTreeView::selectionChanged(const QItemSelection &selected,
+                                  const QItemSelection &deselected)
+ {
++#if QT_CONFIG(accessibility)
++    const QPointer<QTreeView> guardedView(this);
++    const QPointer<QAbstractItemModel> originalModel(model());
++    const QPointer<QItemSelectionModel> originalSelection(selectionModel());
++#endif
+     QAbstractItemView::selectionChanged(selected, deselected);
+ #if QT_CONFIG(accessibility)
+-    if (QAccessible::isActive()) {
++    if (guardedView && model() == originalModel && selectionModel() == originalSelection) {
+         Q_D(QTreeView);
+-
+-        // ### does not work properly for selection ranges.
+-        QModelIndex sel = selected.indexes().value(0);
+-        if (sel.isValid()) {
+-            int entry = d->accessibleChildIndex(sel);
+-            if (entry >= 0) {
+-                QAccessibleEvent event(this, QAccessible::SelectionAdd);
+-                event.setChild(entry);
+-                QAccessible::updateAccessibility(&event);
+-            }
+-        }
+-        QModelIndex desel = deselected.indexes().value(0);
+-        if (desel.isValid()) {
+-            int entry = d->accessibleChildIndex(desel);
+-            if (entry >= 0) {
+-                QAccessibleEvent event(this, QAccessible::SelectionRemove);
+-                event.setChild(entry);
+-                QAccessible::updateAccessibility(&event);
+-            }
+-        }
++        d->selectionAccessibilityChanged(selected, deselected);
+     }
+ #endif
+ }
+--- a/src/widgets/itemviews/qtreeview_p.h
++++ b/src/widgets/itemviews/qtreeview_p.h
+@@ -233,6 +233,8 @@
+     }
+ 
+     int accessibleChildIndex(const QModelIndex &index) const override;
++    void selectionAccessibilityChanged(const QItemSelection &selected,
++                                       const QItemSelection &deselected);
+ #endif
+ 
+     void updateIndentationFromStyle();
+--- a/src/widgets/CMakeLists.txt
++++ b/src/widgets/CMakeLists.txt
+@@ -835,6 +835,7 @@
+ qt_internal_extend_target(Widgets CONDITION QT_FEATURE_treeview
+     SOURCES
+         itemviews/qtreeview.cpp itemviews/qtreeview.h itemviews/qtreeview_p.h
++        itemviews/qtreeview_accessibility.cpp
+ )
+ 
+ qt_internal_extend_target(Widgets CONDITION QT_FEATURE_treewidget
+--- /dev/null
++++ b/src/widgets/itemviews/qtreeview_accessibility.cpp
+@@ -0,0 +1,80 @@
++// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
++
++#include "qtreeview.h"
++
++#if QT_CONFIG(accessibility)
++#include <qaccessible.h>
++#include <qpointer.h>
++#include <private/qtreeview_p.h>
++#include <algorithm>
++
++QT_BEGIN_NAMESPACE
++
++void QTreeViewPrivate::selectionAccessibilityChanged(const QItemSelection &selected,
++                                                    const QItemSelection &deselected)
++{
++    Q_Q(QTreeView);
++    if (!QAccessible::isActive() || (selected.isEmpty() && deselected.isEmpty()))
++        return;
++    const QPointer<QTreeView> guardedView(q);
++    const QPointer<QAbstractItemModel> originalModel(q->model());
++    const QPointer<QItemSelectionModel> originalSelection(q->selectionModel());
++    if (!originalModel || !originalSelection)
++        return;
++    executePostedLayout();
++    if (!guardedView || q->model() != originalModel || q->selectionModel() != originalSelection)
++        return;
++
++    QPersistentModelIndex first;
++    bool firstAdded = false;
++    const int columns = model->columnCount(root);
++    const auto collect = [&](const QModelIndex &index, const QItemSelection &opposite, bool added) {
++        if (!index.isValid() || index.model() != originalModel || index == first
++                || !index.flags().testFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable)
++                || opposite.contains(index) || originalSelection->isSelected(index) != added
++                || accessibleChildIndex(index) < 0)
++            return false;
++        if (first.isValid())
++            return true;
++        first = index;
++        firstAdded = added;
++        return false;
++    };
++    const auto scan = [&](const QItemSelection &changes, const QItemSelection &opposite, bool added) {
++        for (const auto &range : changes) {
++            if (!range.isValid() || range.model() != originalModel)
++                continue;
++            if (range.width() == 1 && range.height() == 1) {
++                if (collect(range.topLeft(), opposite, added))
++                    return true;
++                continue;
++            }
++            const int left = std::max(0, range.left());
++            const int right = std::min(columns - 1, range.right());
++            const QModelIndex parent = range.parent();
++            for (const auto &item : std::as_const(viewItems)) {
++                const QModelIndex row = item.index;
++                if (row.parent() != parent || row.row() < range.top() || row.row() > range.bottom())
++                    continue;
++                for (int column = left; column <= right; ++column)
++                    if (collect(row.siblingAtColumn(column), opposite, added))
++                        return true;
++            }
++        }
++        return false;
++    };
++    const bool multiple = scan(selected, deselected, true) || scan(deselected, selected, false);
++    if (!first.isValid())
++        return;
++    const int child = multiple ? -1 : accessibleChildIndex(first);
++    if (!multiple && child < 0)
++        return;
++    QAccessibleEvent event(q, multiple ? QAccessible::SelectionWithin
++                           : firstAdded ? QAccessible::SelectionAdd : QAccessible::SelectionRemove);
++    event.setChild(child);
++    // One prepared notification; its receiver may destroy or replace the view.
++    QAccessible::updateAccessibility(&event);
++}
++
++QT_END_NAMESPACE
++#endif

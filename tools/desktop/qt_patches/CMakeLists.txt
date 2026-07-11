@@ -80,3 +80,8 @@ add_executable(test_tree_selection_actions test_tree_selection_actions.cpp
     tree_selection_cells.cpp tree_selection_columns.cpp tree_selection_boundaries.cpp
     tree_selection_callbacks.cpp)
 target_link_libraries(test_tree_selection_actions PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+
+add_executable(test_tree_selection_events test_tree_selection_events.cpp
+    tree_event_fixture.cpp tree_selection_events.cpp tree_selection_event_limits.cpp
+    tree_read_fixture.cpp)
+target_link_libraries(test_tree_selection_events PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
