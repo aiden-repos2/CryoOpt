@@ -5,12 +5,14 @@
 #include <QAccessibleObject>
 #include <QApplication>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTreeWidget>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
 
 @interface NSObject (CryoOptOwnershipTest)
 - (instancetype)initWithId:(QAccessible::Id)identifier role:(NSAccessibilityRole)role;
@@ -36,6 +38,13 @@ static void require(bool condition, const char *message)
         // Do not run Qt teardown after an ownership invariant has already failed.
         std::_Exit(1);
     }
+}
+
+static QString providerImage(const void *symbol)
+{
+    Dl_info provider{};
+    require(dladdr(symbol, &provider) && provider.dli_fname, "Cannot identify a Qt provider image");
+    return QString::fromLocal8Bit(provider.dli_fname);
 }
 
 class CountedInterface final : public QAccessibleObject
@@ -155,9 +164,11 @@ static void rowDescendants()
 static void settle()
 {
     @autoreleasepool {
-        QCoreApplication::processEvents();
-        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-        QCoreApplication::processEvents();
+        for (int turn = 0; turn < 3; ++turn) {
+            QCoreApplication::processEvents();
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
     }
 }
 
@@ -180,12 +191,29 @@ static void nativeTree()
     auto *original = QAccessible::queryAccessibleInterface(tree);
     require(original && original->isValid(), "Missing initial tree interface");
     const auto identifier = QAccessible::uniqueId(original);
-    QList<QAccessible::Id> oldChildren;
+    QList<QAccessible::Id> oldChildren, retiredChildren;
     for (int iteration = 0; iteration < 3; ++iteration) {
         record("tree_reset_begin", {{"iteration", iteration}, {"parent_id", qint64(identifier)}});
         tree->clear();
+        auto *cleared = treeInterface(tree, identifier, original);
+        auto *emptySelection = cleared->selectionInterface();
+        require(tree->topLevelItemCount() == 0 && tree->model()->rowCount() == 0
+                    && cleared->tableInterface() && cleared->tableInterface()->rowCount() == 0,
+                "Clear retained model or accessible rows");
+        require(emptySelection && emptySelection->selectedItemCount() == 0
+                    && emptySelection->selectedItems().isEmpty()
+                    && tree->selectedItems().isEmpty() && !tree->currentItem() && !cleared->focusChild(),
+                "Clear retained selection or a current child");
+        for (auto child : oldChildren) {
+            if (auto *retained = QAccessible::accessibleInterface(child))
+                require(!retained->isValid() && cleared->indexOfChild(retained) == -1,
+                        "Retired child stayed valid or represented before deferred cleanup");
+        }
+        settle();
+        treeInterface(tree, identifier, original);
         for (auto child : oldChildren)
-            require(!QAccessible::accessibleInterface(child), "Reset retained an old child interface");
+            require(!QAccessible::accessibleInterface(child), "Deferred reset retained an old child interface");
+        retiredChildren.append(oldChildren);
         oldChildren.clear();
         auto *item = new QTreeWidgetItem({"Project", "Synthetic data"});
         tree->addTopLevelItem(item);
@@ -200,7 +228,9 @@ static void nativeTree()
         require(selection && selection->selectedItemCount() == 1, "Unexpected native selection");
         for (auto *child : selection->selectedItems()) {
             require(child && child->isValid(), "Invalid selected interface");
-            oldChildren.append(QAccessible::uniqueId(child));
+            const auto childId = QAccessible::uniqueId(child);
+            require(!retiredChildren.contains(childId), "New selection reused a retired child ID");
+            oldChildren.append(childId);
         }
         // Exercise real promotion, not a fabricated role transition, on column 1.
         id placeholder = makeElement(identifier, NSAccessibilityCellRole);
@@ -209,7 +239,7 @@ static void nativeTree()
         auto *promoted = [placeholder qtInterface];
         require(promoted && promoted->isValid(), "Placeholder promotion failed");
         const auto promotedId = QAccessible::uniqueId(promoted);
-        require(promotedId != identifier
+        require(promotedId != identifier && !retiredChildren.contains(promotedId)
                     && scalar<QAccessible::Id>(placeholder, "axid", "I") == promotedId
                     && object_getIvar(placeholder, field("synthesizedRole", "@\"NSString\"")) == nil,
                 "Promotion did not replace borrowed ownership with a real cell ID");
@@ -217,6 +247,10 @@ static void nativeTree()
         [placeholder release];
         settle();
         treeInterface(tree, identifier, original);
+        for (auto child : oldChildren) {
+            auto *fresh = QAccessible::accessibleInterface(child);
+            require(fresh && fresh->isValid(), "Native release removed a fresh child interface");
+        }
     }
     delete tree;
     settle();
@@ -239,6 +273,9 @@ int main(int argc, char **argv)
     const char *image = class_getImageName(elementClass);
     require(image != nullptr, "Cannot identify the Cocoa class image");
     record("started", {{"qt", qVersion()}, {"platform", QApplication::platformName()},
+                       {"qtcore_image", providerImage(&QObject::staticMetaObject)},
+                       {"qtgui_image", providerImage(&QGuiApplication::staticMetaObject)},
+                       {"qtwidgets_image", providerImage(&QWidget::staticMetaObject)},
                        {"cocoa_image", QString::fromLocal8Bit(image)}});
     @autoreleasepool {
         syntheticReleases();
