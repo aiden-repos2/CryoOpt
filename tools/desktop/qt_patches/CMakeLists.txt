@@ -74,3 +74,9 @@ target_link_libraries(test_tree_cache_mapping PRIVATE Qt6::Core Qt6::Gui Qt6::Wi
 add_executable(test_tree_cache_lifetime test_tree_cache_lifetime.cpp tree_cache_lifetime.cpp
     tree_cache_boundaries.cpp tree_read_fixture.cpp)
 target_link_libraries(test_tree_cache_lifetime PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+
+add_executable(test_tree_selection_actions test_tree_selection_actions.cpp
+    tree_read_fixture.cpp tree_selection_fixture.cpp tree_selection_rows.cpp
+    tree_selection_cells.cpp tree_selection_columns.cpp tree_selection_boundaries.cpp
+    tree_selection_callbacks.cpp)
+target_link_libraries(test_tree_selection_actions PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
