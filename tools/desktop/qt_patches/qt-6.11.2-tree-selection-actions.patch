@@ -1,0 +1,407 @@
+--- a/src/widgets/accessible/itemviews.cpp
++++ b/src/widgets/accessible/itemviews.cpp
+@@ -945,20 +945,9 @@
+ QList<int> QAccessibleTree::selectedRows() const
+ {
+     QList<int> rows;
+-    const QTreeView *treeView = qobject_cast<const QTreeView *>(view());
+-    if (!treeView || !treeView->selectionModel())
+-        return rows;
+-    const int columns = columnCount();
+-    if (!columns)
+-        return rows;
+-
+-    const QModelIndexList indexes = treeView->selectionModel()->selectedRows();
+-    rows.reserve(indexes.size());
+-    for (const QModelIndex &index : indexes) {
+-        const int childIndex = treeView->d_func()->accessibleChildIndex(index);
+-        if (childIndex >= 0)
+-            rows.append(childIndex / columns - (horizontalHeader() ? 1 : 0));
+-    }
++    for (int row = 0, count = rowCount(); row < count; ++row)
++        if (isRowSelected(row))
++            rows.append(row);
+     return rows;
+ }
+ 
+@@ -1014,44 +1003,6 @@
+     return QString(); // no headers for rows in trees
+ }
+ 
+-bool QAccessibleTree::isRowSelected(int row) const
+-{
+-    if (!view()->selectionModel())
+-        return false;
+-    QModelIndex index = indexFromLogical(row);
+-    return view()->selectionModel()->isRowSelected(index.row(), index.parent());
+-}
+-
+-bool QAccessibleTree::selectRow(int row)
+-{
+-    if (!view()->selectionModel())
+-        return false;
+-    QModelIndex index = indexFromLogical(row);
+-
+-    if (!index.isValid() || view()->selectionBehavior() == QAbstractItemView::SelectColumns)
+-        return false;
+-
+-    switch (view()->selectionMode()) {
+-    case QAbstractItemView::NoSelection:
+-        return false;
+-    case QAbstractItemView::SingleSelection:
+-        if ((view()->selectionBehavior() != QAbstractItemView::SelectRows) && (columnCount() > 1))
+-            return false;
+-        view()->clearSelection();
+-        break;
+-    case QAbstractItemView::ContiguousSelection:
+-        if ((!row || !view()->selectionModel()->isRowSelected(row - 1, view()->rootIndex()))
+-            && !view()->selectionModel()->isRowSelected(row + 1, view()->rootIndex()))
+-            view()->clearSelection();
+-        break;
+-    default:
+-        break;
+-    }
+-
+-    view()->selectionModel()->select(index, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+-    return true;
+-}
+-
+ #endif // QT_CONFIG(treeview)
+ 
+ #if QT_CONFIG(listview)
+@@ -1281,6 +1232,13 @@
+ {
+     if (!isValid())
+         return;
++#if QT_CONFIG(treeview)
++    if (m_role == QAccessible::TreeItem) {
++        if (auto *selection = table()->selectionInterface())
++            selection->select(this);
++        return;
++    }
++#endif
+     QAbstractItemView::SelectionMode selectionMode = view->selectionMode();
+     if (selectionMode == QAbstractItemView::NoSelection)
+         return;
+@@ -1311,6 +1269,13 @@
+ {
+     if (!isValid())
+         return;
++#if QT_CONFIG(treeview)
++    if (m_role == QAccessible::TreeItem) {
++        if (auto *selection = table()->selectionInterface())
++            selection->unselect(this);
++        return;
++    }
++#endif
+     QAbstractItemView::SelectionMode selectionMode = view->selectionMode();
+     if (selectionMode == QAbstractItemView::NoSelection)
+         return;
+--- a/src/widgets/accessible/itemviews_p.h
++++ b/src/widgets/accessible/itemviews_p.h
+@@ -137,16 +137,32 @@
+     QList<QAccessibleInterface *> selectedCells() const override;
+     int selectedRowCount() const override;
+     QList<int> selectedRows() const override;
++    int selectedColumnCount() const override;
++    QList<int> selectedColumns() const override;
+ 
+     // table interface
+     QAccessibleInterface *cellAt(int row, int column) const override;
+     QString rowDescription(int row) const override;
+     bool isRowSelected(int row) const override;
++    bool isColumnSelected(int column) const override;
+     bool selectRow(int row) override;
++    bool unselectRow(int row) override;
++    bool selectColumn(int column) override;
++    bool unselectColumn(int column) override;
++    bool isSelected(QAccessibleInterface *child) const override;
++    bool select(QAccessibleInterface *child) override;
++    bool unselect(QAccessibleInterface *child) override;
++    bool selectAll() override;
++    bool clear() override;
+     void modelChange(QAccessibleTableModelChangeEvent *event) override;
+ 
+ private:
+     QModelIndex indexFromLogical(int row, int column = 0) const;
++    using Selection = QList<QPersistentModelIndex>;
++    Selection selectionCells(int row = -1, int column = -1) const;
++    QPoint selectionPosition(const QModelIndex &index) const;
++    QModelIndex selectionIndex(QAccessibleInterface *child) const;
++    bool changeSelection(int row, int column, bool selecting);
+     void retireChildren();
+     void deleteRetiredChildren();
+ 
+--- a/src/widgets/CMakeLists.txt
++++ b/src/widgets/CMakeLists.txt
+@@ -785,6 +785,8 @@
+ qt_internal_extend_target(Widgets CONDITION QT_FEATURE_accessibility AND QT_FEATURE_itemviews
+     SOURCES
+         accessible/itemviews.cpp accessible/itemviews_p.h
++        accessible/itemviews_tree_selection.cpp
++        accessible/itemviews_tree_selection_queries.cpp
+ )
+ 
+ qt_internal_extend_target(Widgets CONDITION QT_FEATURE_itemviews
+--- /dev/null
++++ b/src/widgets/accessible/itemviews_tree_selection.cpp
+@@ -0,0 +1,161 @@
++// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
++
++#include "itemviews_p.h"
++#include <QtCore/qitemselectionmodel.h>
++#include <QtCore/qset.h>
++#include <algorithm>
++
++#if QT_CONFIG(accessibility) && QT_CONFIG(treeview)
++QT_BEGIN_NAMESPACE
++
++bool QAccessibleTree::changeSelection(int row, int column, bool selecting)
++{
++    const QPointer<QAbstractItemView> guardedView = view();
++    const QPointer<QItemSelectionModel> model = guardedView ? guardedView->selectionModel() : nullptr;
++    if (destroying || !isValid() || !guardedView || !guardedView->isEnabled() || !model
++            || !guardedView->model() || guardedView->selectionMode() == QAbstractItemView::NoSelection)
++        return false;
++    const auto behavior = guardedView->selectionBehavior();
++    const auto mode = guardedView->selectionMode();
++    if ((row >= 0 && column == -1 && behavior == QAbstractItemView::SelectColumns)
++            || (column >= 0 && row == -1 && behavior == QAbstractItemView::SelectRows))
++        return false;
++    Selection targets = selectionCells(row, column);
++    if (targets.isEmpty())
++        return row == -1 && column == -1;
++
++    if (mode == QAbstractItemView::SingleSelection) {
++        if (behavior == QAbstractItemView::SelectItems && targets.size() != 1)
++            return false;
++        QSet<int> units;
++        for (const auto &index : targets) {
++            const QPoint position = selectionPosition(index);
++            units.insert(behavior == QAbstractItemView::SelectRows ? position.y()
++                         : behavior == QAbstractItemView::SelectColumns ? position.x()
++                         : 0);
++        }
++        if (units.size() != 1)
++            return false;
++    }
++    const auto satisfied = [&model, selecting](const auto &index) {
++        return index.isValid() && model && model->isSelected(index) == selecting;
++    };
++    if (std::all_of(targets.cbegin(), targets.cend(), satisfied))
++        return true;
++
++    if (mode == QAbstractItemView::ContiguousSelection) {
++        const Selection eligible = selectionCells();
++        QSet<QPersistentModelIndex> desired;
++        for (const auto &index : eligible)
++            if (model->isSelected(index))
++                desired.insert(index);
++        for (const auto &index : targets) {
++            if (selecting)
++                desired.insert(index);
++            else
++                desired.remove(index);
++        }
++        QRect bounds;
++        for (const auto &index : std::as_const(desired))
++            bounds |= QRect(selectionPosition(index), QSize(1, 1));
++        if (selecting)
++            targets.clear();
++        for (const auto &index : eligible) {
++            if (!bounds.contains(selectionPosition(index)))
++                continue;
++            if (selecting)
++                targets.append(index);
++            else if (!desired.contains(index))
++                return false;
++        }
++    }
++
++    QItemSelection requested;
++    for (const auto &index : targets)
++        requested.select(index, index);
++    auto flags = selecting ? QItemSelectionModel::Select : QItemSelectionModel::Deselect;
++    QItemSelectionModel::SelectionFlags command = flags;
++    if (selecting && mode == QAbstractItemView::SingleSelection)
++        command |= QItemSelectionModel::Clear;
++    const auto ownerId = QAccessible::uniqueId(this);
++    model->select(requested, command);
++    // Selection callbacks may replace the model or destroy the view/interface.
++    if (!guardedView || !model || guardedView->selectionModel() != model
++            || guardedView->model() != model->model()
++            || QAccessible::accessibleInterface(ownerId) != this)
++        return false;
++    return std::all_of(targets.cbegin(), targets.cend(), [&](const auto &index) {
++        return satisfied(index) && selectionPosition(index).y() >= 0;
++    });
++}
++
++bool QAccessibleTree::selectRow(int row)
++{
++    return row >= 0 && changeSelection(row, -1, true);
++}
++
++bool QAccessibleTree::unselectRow(int row)
++{
++    return row >= 0 && changeSelection(row, -1, false);
++}
++
++bool QAccessibleTree::selectColumn(int column)
++{
++    return column >= 0 && changeSelection(-1, column, true);
++}
++
++bool QAccessibleTree::unselectColumn(int column)
++{
++    return column >= 0 && changeSelection(-1, column, false);
++}
++
++bool QAccessibleTree::select(QAccessibleInterface *child)
++{
++    const QModelIndex index = selectionIndex(child);
++    if (!index.isValid() || !index.flags().testFlag(Qt::ItemIsEnabled)
++            || !index.flags().testFlag(Qt::ItemIsSelectable))
++        return false;
++    const int row = selectionPosition(index).y();
++    if (row < 0)
++        return false;
++    const auto behavior = view()->selectionBehavior();
++    return changeSelection(behavior == QAbstractItemView::SelectColumns ? -1 : row,
++                           behavior == QAbstractItemView::SelectRows ? -1 : index.column(), true);
++}
++
++bool QAccessibleTree::unselect(QAccessibleInterface *child)
++{
++    const QModelIndex index = selectionIndex(child);
++    if (!index.isValid() || !index.flags().testFlag(Qt::ItemIsEnabled)
++            || !index.flags().testFlag(Qt::ItemIsSelectable))
++        return false;
++    const int row = selectionPosition(index).y();
++    if (row < 0)
++        return false;
++    const auto behavior = view()->selectionBehavior();
++    return changeSelection(behavior == QAbstractItemView::SelectColumns ? -1 : row,
++                           behavior == QAbstractItemView::SelectRows ? -1 : index.column(), false);
++}
++
++bool QAccessibleTree::selectAll()
++{
++    return changeSelection(-1, -1, true);
++}
++
++bool QAccessibleTree::clear()
++{
++    const QPointer<QAbstractItemView> guardedView = view();
++    const QPointer<QItemSelectionModel> model = guardedView ? guardedView->selectionModel() : nullptr;
++    if (destroying || !isValid() || !guardedView || !guardedView->isEnabled() || !model
++            || guardedView->selectionMode() == QAbstractItemView::NoSelection)
++        return false;
++    const auto ownerId = QAccessible::uniqueId(this);
++    model->clearSelection();
++    return guardedView && model && guardedView->selectionModel() == model
++            && guardedView->model() == model->model()
++            && QAccessible::accessibleInterface(ownerId) == this
++            && model->selection().isEmpty();
++}
++
++QT_END_NAMESPACE
++#endif
+--- /dev/null
++++ b/src/widgets/accessible/itemviews_tree_selection_queries.cpp
+@@ -0,0 +1,95 @@
++// SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
++
++#include "itemviews_p.h"
++
++#if QT_CONFIG(accessibility) && QT_CONFIG(treeview)
++#include <QtWidgets/qheaderview.h>
++#include <QtWidgets/qtreeview.h>
++#include <QtWidgets/private/qtreeview_p.h>
++#include <algorithm>
++
++QT_BEGIN_NAMESPACE
++
++QAccessibleTree::Selection QAccessibleTree::selectionCells(int row, int column) const
++{
++    Selection cells;
++    if (destroying || !isValid() || !view()->model() || row < -1 || column < -1)
++        return cells;
++    const int rows = rowCount();
++    const int columns = columnCount();
++    if (row >= rows || column >= columns)
++        return cells;
++    for (int r = row < 0 ? 0 : row, end = row < 0 ? rows : row + 1; r < end; ++r) {
++        for (int c = column < 0 ? 0 : column, end = column < 0 ? columns : column + 1; c < end; ++c) {
++            const QModelIndex index = indexFromLogical(r, c);
++            const auto flags = index.flags();
++            if (index.isValid() && flags.testFlag(Qt::ItemIsEnabled)
++                    && flags.testFlag(Qt::ItemIsSelectable))
++                cells.append(index);
++        }
++    }
++    return cells;
++}
++
++QPoint QAccessibleTree::selectionPosition(const QModelIndex &index) const
++{
++    const auto *tree = qobject_cast<const QTreeView *>(view());
++    if (!tree || columnCount() <= 0)
++        return {-1, -1};
++    const int child = tree->d_func()->accessibleChildIndex(index);
++    if (child < 0)
++        return {-1, -1};
++    const int column = tree->header() ? tree->header()->visualIndex(index.column()) : index.column();
++    return {column, child / columnCount() - (horizontalHeader() ? 1 : 0)};
++}
++
++QModelIndex QAccessibleTree::selectionIndex(QAccessibleInterface *child) const
++{
++    if (!child || !child->isValid() || child->role() != QAccessible::TreeItem
++            || child->parent() != this)
++        return {};
++    const auto *cell = child->tableCellInterface();
++    if (!cell || cell->table() != this || cell->rowIndex() < 0 || cell->columnIndex() < 0)
++        return {};
++    return indexFromLogical(cell->rowIndex(), cell->columnIndex());
++}
++
++static bool fullySelected(const QItemSelectionModel *model,
++                          const QList<QPersistentModelIndex> &cells)
++{
++    return model && !cells.isEmpty() && std::all_of(cells.cbegin(), cells.cend(),
++        [model](const auto &index) { return model->isSelected(index); });
++}
++
++bool QAccessibleTree::isRowSelected(int row) const
++{
++    return row >= 0 && view() && fullySelected(view()->selectionModel(), selectionCells(row, -1));
++}
++
++bool QAccessibleTree::isColumnSelected(int column) const
++{
++    return column >= 0 && view() && fullySelected(view()->selectionModel(), selectionCells(-1, column));
++}
++
++QList<int> QAccessibleTree::selectedColumns() const
++{
++    QList<int> columns;
++    for (int column = 0, count = columnCount(); column < count; ++column)
++        if (isColumnSelected(column))
++            columns.append(column);
++    return columns;
++}
++
++int QAccessibleTree::selectedColumnCount() const
++{
++    return selectedColumns().size();
++}
++
++bool QAccessibleTree::isSelected(QAccessibleInterface *child) const
++{
++    const QModelIndex index = selectionIndex(child);
++    return index.isValid() && view()->selectionModel() && view()->selectionModel()->isSelected(index);
++}
++
++QT_END_NAMESPACE
++#endif
