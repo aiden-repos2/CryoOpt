@@ -1,0 +1,23 @@
+--- a/src/plugins/platforms/cocoa/qcocoaaccessibilityelement.mm
++++ b/src/plugins/platforms/cocoa/qcocoaaccessibilityelement.mm
+@@ -632,14 +632,14 @@
+             QMacAccessibilityElement *tableElement =
+                     [QMacAccessibilityElement elementWithInterface:parent];
+ 
+-            // parent of cell should be row
++            // A retained cell can move when the represented tree rows change.
+             int rowIndex = -1;
+-            if (m_rowIndex >= 0 && m_columnIndex >= 0)
+-                rowIndex = m_rowIndex;
+-            else if (QAccessibleTableCellInterface *cell = iface->tableCellInterface())
++            if (QAccessibleTableCellInterface *cell = iface->tableCellInterface())
+                 rowIndex = cell->rowIndex();
+-            Q_ASSERT(tableElement->rows);
+-            if (rowIndex > int([tableElement->rows count]) || rowIndex == -1)
++            if (rowIndex < 0)
++                return nil;
++            [tableElement accessibilityRows];
++            if (rowIndex >= int([tableElement->rows count]))
+                 return nil;
+             QMacAccessibilityElement *rowElement = tableElement->rows[rowIndex];
+             return NSAccessibilityUnignoredAncestor(rowElement);
