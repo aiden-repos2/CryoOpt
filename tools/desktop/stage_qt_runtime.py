@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from cryoopt.gui.cocoa_manifest import QT_VERSION, QTBASE_REVISION
+from cryoopt.gui.qt_runtime_manifest import PATCH_NAMES as _PATCH_NAMES
 from tools.desktop.build_inventory import bundle_inventory, file_hash, write_json
 from tools.desktop.qt_runtime_relocation import relocate_providers
 from tools.desktop.qt_runtime_staging import (
@@ -14,16 +15,6 @@ from tools.desktop.qt_runtime_staging import (
     require_separate_destination,
     snapshot_runtime_inputs,
 )
-
-_PATCH_NAMES = (
-    "qt-6.11.2-cocoa-borrowed-id.patch",
-    "qt-6.11.2-tree-read-mapping.patch",
-    "qt-6.11.2-tree-cache-identity.patch",
-    "qt-6.11.2-tree-selection-actions.patch",
-    "qt-6.11.2-tree-selection-events.patch",
-    "qt-6.11.2-cocoa-tree-parent.patch",
-)
-
 
 def stage_runtime(
     site_packages: Path,
