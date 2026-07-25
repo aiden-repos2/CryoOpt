@@ -6,9 +6,8 @@ import sys
 from pathlib import Path
 from typing import Literal, cast
 
-from PySide6.QtCore import QCoreApplication, Qt
-from PySide6.QtWidgets import QApplication
-
+from cryoopt.gui.qt_runtime_bootstrap import prepare_runtime, verify_runtime
+from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
 from tools.desktop.build_inventory import write_json
 from tools.desktop.recovery_records import (
     ABRUPT_EXIT,
@@ -16,7 +15,6 @@ from tools.desktop.recovery_records import (
     load_request,
     verify_ready,
 )
-from tools.desktop.recovery_workflow import RecoveryWorkflow
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--phase", choices=("prepare", "recover"), required=True)
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--token", required=True)
+    parser.add_argument("--qt-runtime-manifest", type=Path)
     arguments = parser.parse_args(argv)
     request = load_request(arguments.directory, arguments.token)
     frozen = bool(getattr(sys, "frozen", False))
@@ -43,11 +42,41 @@ def main(argv: list[str] | None = None) -> int:
                 "Recovery output already exists; preserve the earlier evidence"
             )
     expected = expected_draft(request.case)
+    runtime = None
+    try:
+        if arguments.qt_runtime_manifest is not None:
+            runtime = prepare_runtime(arguments.qt_runtime_manifest)
+        from PySide6.QtCore import QCoreApplication, Qt
+        from PySide6.QtWidgets import QApplication
+
+        if runtime is not None:
+            verify_runtime(runtime)
+    except QtRuntimeError as error:
+        print(f"Qt runtime selection failed: {error}", file=sys.stderr)
+        return 2
+    except ImportError as error:
+        print(f"Desktop startup failed: {error}", file=sys.stderr)
+        return 2
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
     application = QApplication([])
     application.setQuitOnLastWindowClosed(False)
     application.setApplicationName("CryoOpt recovery verification")
+    try:
+        if runtime is not None:
+            verify_runtime(runtime, after_application=True)
+        from tools.desktop.recovery_workflow import RecoveryWorkflow
+
+        if runtime is not None:
+            verify_runtime(runtime, after_application=True, desktop=True)
+    except QtRuntimeError as error:
+        application.quit()
+        print(f"Qt runtime selection failed: {error}", file=sys.stderr)
+        return 2
+    except ImportError as error:
+        application.quit()
+        print(f"Desktop startup failed: {error}", file=sys.stderr)
+        return 2
     workflow = RecoveryWorkflow(
         application,
         request,

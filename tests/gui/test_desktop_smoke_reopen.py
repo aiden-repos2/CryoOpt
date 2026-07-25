@@ -9,7 +9,7 @@ from pytestqt.qtbot import QtBot
 from tests.integration.test_nested_catalog_loading import _reference, _write_catalog
 from tests.unit._typed_fixture import variant_document
 from tools.desktop import smoke_outputs
-from tools.desktop.smoke_runtime import SmokeWorkflow
+from tools.desktop.smoke_workflow import SmokeWorkflow
 
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.contracts.run import AnalysisRun

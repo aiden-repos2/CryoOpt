@@ -4,6 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from cryoopt.gui.qt_runtime_bootstrap import prepare_runtime, verify_runtime
+from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
 from cryoopt.version import __version__
 
 
@@ -11,15 +13,30 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="CryoOpt experimental desktop")
     parser.add_argument("project", nargs="?", help="Project JSON or local .cryodraft")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument(
+    runtime_options = parser.add_mutually_exclusive_group()
+    runtime_options.add_argument(
         "--cocoa-plugin-manifest",
         type=Path,
         help="Explicit matched macOS ARM64 Cocoa plugin manifest (source/pip only)",
     )
+    runtime_options.add_argument(
+        "--qt-runtime-manifest",
+        type=Path,
+        help="Explicit private macOS ARM64 Qt runtime manifest",
+    )
     arguments = parser.parse_args()
+    runtime = None
     try:
+        if arguments.qt_runtime_manifest is not None:
+            runtime = prepare_runtime(arguments.qt_runtime_manifest)
         from PySide6.QtCore import QCoreApplication, QStandardPaths, Qt, QTimer
         from PySide6.QtWidgets import QApplication
+
+        if runtime is not None:
+            verify_runtime(runtime)
+    except QtRuntimeError as error:
+        print(f"Qt runtime selection failed: {error}", file=sys.stderr)
+        return 2
     except ImportError:
         print(
             "Desktop support is optional. "
@@ -52,7 +69,21 @@ def main() -> int:
     application.setApplicationName("CryoOpt")
     application.setOrganizationName("CryoOpt")
     application.setApplicationVersion(__version__)
-    from cryoopt.gui.main_window import MainWindow
+    try:
+        if runtime is not None:
+            verify_runtime(runtime, after_application=True)
+        from cryoopt.gui.main_window import MainWindow
+
+        if runtime is not None:
+            verify_runtime(runtime, after_application=True, desktop=True)
+    except QtRuntimeError as error:
+        application.quit()
+        print(f"Qt runtime selection failed: {error}", file=sys.stderr)
+        return 2
+    except ImportError as error:
+        application.quit()
+        print(f"Desktop startup failed: {error}", file=sys.stderr)
+        return 2
 
     data = QStandardPaths.writableLocation(
         QStandardPaths.StandardLocation.AppLocalDataLocation
