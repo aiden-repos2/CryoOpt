@@ -100,3 +100,26 @@ def verify_loaded_qt_images(
     if missing:
         raise CocoaOverrideError(f"Required Qt frameworks are not loaded: {missing}")
     return tuple(sorted(loaded.items()))
+
+
+def verify_loaded_qt_plugin(plugin_path: Path) -> Path:
+    """Require one loaded Cocoa/offscreen image at the selected plugin path."""
+    images = [
+        Path(name)
+        for name in _dyld_image_names()
+        if Path(name).name in {"libqcocoa.dylib", "libqoffscreen.dylib"}
+    ]
+    if len(images) != 1:
+        raise CocoaOverrideError("Expected exactly one loaded Cocoa/offscreen plugin")
+    try:
+        expected = plugin_path.resolve(strict=True)
+        actual = images[0].resolve(strict=True)
+        if not images[0].is_absolute() or actual != expected:
+            raise CocoaOverrideError(
+                "Loaded Qt platform plugin differs from the runtime"
+            )
+        return actual
+    except (OSError, RuntimeError) as error:
+        raise CocoaOverrideError(
+            "Cannot resolve the loaded Qt platform plugin"
+        ) from error
