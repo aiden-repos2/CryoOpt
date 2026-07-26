@@ -44,6 +44,7 @@ class SmokeWorkflow:
         self.started = time.monotonic()
         self.phase = "open"
         self.chart_ready = False
+        self._chart_document: tuple[int, str] | None = None
         self.probe_pending = False
         self.outputs: SmokeOutputs | None = None
         self.report: dict[str, object] = {
@@ -135,13 +136,24 @@ class SmokeWorkflow:
             self.application.exit(0 if self.report["status"] == "passed" else 1)
 
     def _probe_chart(self) -> None:
-        if self.probe_pending or self.chart_ready:
+        if self.phase != "chart":
+            return
+        document = self.window.results.plot.loaded_document
+        if document != self._chart_document:
+            self.chart_ready = False
+            self._chart_document = None
+        if document is None or self.probe_pending or self.chart_ready:
             return
         self.probe_pending = True
 
         def received(value: object) -> None:
             self.probe_pending = False
-            self.chart_ready = value is True
+            if self.phase != "chart":
+                return
+            self.chart_ready = (
+                value is True and self.window.results.plot.loaded_document == document
+            )
+            self._chart_document = document if self.chart_ready else None
 
         self.window.results.plot.page.runJavaScript(
             "typeof Plotly === 'object' && "
@@ -157,8 +169,17 @@ class SmokeWorkflow:
             raise ValueError("desktop did not return an AnalysisRun")
         if not self.window.results.plot.isVisible():
             raise ValueError("the interactive chart must be visible before capture")
+        if (
+            not self.chart_ready
+            or self._chart_document is None
+            or self.window.results.plot.loaded_document != self._chart_document
+        ):
+            self.chart_ready = False
+            self._chart_document = None
+            return
         if not self.window.grab().save(str(self.output / "interactive-chart.png")):
             raise OSError("could not capture chart")
+        self.report["chart_document_loaded"] = True
         self.phase = "outputs"
         self.window.jobs.start(
             "report",
