@@ -51,6 +51,8 @@ class PlotView(QWidget):
         self._disposing = False
         self._current_url = QUrl()
         self._loading = False
+        self._load_generation = 0
+        self._loaded_document: tuple[int, str] | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.status = QLabel("No chart document loaded.")
@@ -94,10 +96,19 @@ class PlotView(QWidget):
             self.page.settings().setAttribute(attribute, False)
         layout.addWidget(self.browser, 1)
 
+    @property
+    def loaded_document(self) -> tuple[int, str] | None:
+        return self._loaded_document
+
+    def _invalidate_document(self) -> None:
+        self._load_generation += 1
+        self._loaded_document = None
+
     def shutdown(self) -> None:
         if self._disposing:
             return
         self._disposing = True
+        self._invalidate_document()
         self._current_url = QUrl()
         self._loading = False
         self.retry.setEnabled(False)
@@ -125,6 +136,7 @@ class PlotView(QWidget):
     def clear(self) -> None:
         if self._disposing:
             return
+        self._invalidate_document()
         self._current_url = QUrl()
         self._loading = False
         self.status.setText("No chart document loaded.")
@@ -135,6 +147,7 @@ class PlotView(QWidget):
 
     def _load_current(self) -> None:
         # A superseding navigation can finish without a separate start signal.
+        self._invalidate_document()
         self._loading = True
         self.status.setText(
             "Loading chart document. Use the Table tab for exact values."
@@ -161,6 +174,8 @@ class PlotView(QWidget):
             return
         status = info.status()
         if status == QWebEngineLoadingInfo.LoadStatus.LoadStartedStatus:
+            if not self._loading:
+                self._invalidate_document()
             self._loading = True
             self.status.setText(
                 "Loading chart document. Use the Table tab for exact values."
@@ -171,6 +186,10 @@ class PlotView(QWidget):
             return
         if status == QWebEngineLoadingInfo.LoadStatus.LoadSucceededStatus:
             self._loading = False
+            self._loaded_document = (
+                self._load_generation,
+                self._current_url.toString(),
+            )
             self.status.setText(
                 "Chart document loaded. Use the Table tab for exact values."
             )
@@ -194,5 +213,6 @@ class PlotView(QWidget):
 
     def _show_failure(self, message: str) -> None:
         self._loading = False
+        self._loaded_document = None
         self.status.setText(f"{message} Use the Table tab for exact values.")
         self.retry.setEnabled(True)
