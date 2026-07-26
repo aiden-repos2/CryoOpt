@@ -24,6 +24,7 @@ from tools.desktop.recovery_records import (
     ready_record,
 )
 from tools.desktop.recovery_results import saved_file_evidence
+from tools.desktop.recovery_session_checks import recovered_session_checks
 
 
 class RecoveryWindow(MainWindow):
@@ -100,7 +101,7 @@ class RecoveryWorkflow(QObject):
         window = self.window
         if window.errors and self.phase not in {"failed", "closing"}:
             self.fail("Recovery action reported an error")
-        idle = window.jobs.runner.pending_count == 0
+        idle = window.jobs.settled
         if (
             self.phase == "open"
             and idle
@@ -199,18 +200,14 @@ class RecoveryWorkflow(QObject):
 
     def _recovered(self) -> None:
         session = self.window.session
-        if (
-            self.prepared is None
-            or session is self.initial_session
-            or session.data != self.expected
-            or not session.dirty
-            or session.source_path != self.prepared["source_path"]
-            or session.source_hash != self.prepared["source_hash"]
-            or session.result is not None
-            or session.validation is not None
-            or session.result_current
-            or session.validation_current
-        ):
+        checks = recovered_session_checks(
+            session, self.initial_session, self.expected, self.prepared
+        )
+        self.report["restored_session_checks"] = checks
+        self.report["restored_active_request"] = (
+            session.active_request.kind if session.active_request is not None else None
+        )
+        if not all(checks.values()):
             raise ValueError(
                 "Recovered session lost draft, source identity "
                 "or stale-result boundaries"
