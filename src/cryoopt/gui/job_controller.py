@@ -26,9 +26,15 @@ class JobController(QObject):
         self._background: set[str] = set()
         self._render_keys: dict[str, str] = {}
         self._latest_renders: dict[str, SessionRequest] = {}
+        self._delivery_depth = 0
         self.runner.completed.connect(self._completed)
         self.runner.busy_changed.connect(window.show_busy)
         self.runner.idle.connect(window.work_finished)
+
+    @property
+    def settled(self) -> bool:
+        """No workers or result callbacks remain, including nested modal delivery."""
+        return self.runner.pending_count == 0 and self._delivery_depth == 0
 
     def start(
         self,
@@ -168,6 +174,7 @@ class JobController(QObject):
     def _deliver(
         self, deliver: Delivery, request: SessionRequest, outcome: object
     ) -> None:
+        self._delivery_depth += 1
         try:
             deliver(request, outcome)
         except Exception:
@@ -177,3 +184,5 @@ class JobController(QObject):
                 "Inspect details before retrying.",
                 traceback.format_exc(),
             )
+        finally:
+            self._delivery_depth -= 1
