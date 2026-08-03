@@ -11,8 +11,17 @@ from cryoopt.reporting.pdf_styles import paragraph
 from cryoopt.visualization.view_types import ViewSpec
 
 
+class _AlignedLongTable(LongTable):  # type: ignore[misc]
+    """Keep in-row continuations aligned with their parent table."""
+
+    def onSplit(self, table: Any, byRow: int = 1) -> None:
+        table.hAlign = self.hAlign
+
+
 def _table(rows: list[list[Any]], widths: list[float]) -> Any:
-    table = LongTable(rows, colWidths=widths, repeatRows=1, hAlign="LEFT", splitInRow=1)
+    table = _AlignedLongTable(
+        rows, colWidths=widths, repeatRows=1, hAlign="LEFT", splitInRow=1
+    )
     table.setStyle(
         TableStyle(
             [
