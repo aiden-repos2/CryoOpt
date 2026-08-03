@@ -46,6 +46,11 @@ class EntryHarness:
         self.fail_if_requested("prepare")
         return self.selection
 
+    def select(
+        self, path: Path | None, *, cocoa_plugin_path: Path | None = None
+    ) -> object | None:
+        return None if path is None else self.prepare(path)
+
     def verify(
         self,
         selection: object,
@@ -178,7 +183,7 @@ def make_entry(kind: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> EntryH
     name = "cryoopt.gui.app" if kind == "app" else f"tools.desktop.{kind}_runtime"
     entry = importlib.import_module(name)
     harness.entry = entry
-    monkeypatch.setattr(entry, "prepare_runtime", harness.prepare)
+    monkeypatch.setattr(entry, "select_runtime", harness.select)
     monkeypatch.setattr(entry, "verify_runtime", harness.verify)
     if kind == "recovery":
         harness.output.mkdir()
