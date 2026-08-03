@@ -5,8 +5,9 @@ import json
 import sys
 from pathlib import Path
 
-from cryoopt.gui.qt_runtime_bootstrap import prepare_runtime, verify_runtime
+from cryoopt.gui.qt_runtime_bootstrap import verify_runtime
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
+from cryoopt.gui.qt_runtime_startup import select_runtime
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,8 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     runtime = None
     try:
-        if arguments.qt_runtime_manifest is not None:
-            runtime = prepare_runtime(arguments.qt_runtime_manifest)
+        runtime = select_runtime(arguments.qt_runtime_manifest)
         from PySide6.QtCore import QCoreApplication, Qt
         from PySide6.QtWidgets import QApplication
 

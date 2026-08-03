@@ -34,7 +34,7 @@ builtins.__import__ = no_qt
 
 import cryoopt
 from cryoopt import analyze_project_file, validate_project_file
-from cryoopt.gui import qt_runtime_bootstrap, qt_runtime_manifest
+from cryoopt.gui import qt_runtime_bootstrap, qt_runtime_manifest, qt_runtime_startup
 module_name, mode = sys.argv[1:]
 entry = importlib.import_module(module_name)
 if mode != 'import':

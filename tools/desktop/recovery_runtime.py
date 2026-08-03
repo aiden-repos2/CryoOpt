@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 from typing import Literal, cast
 
-from cryoopt.gui.qt_runtime_bootstrap import prepare_runtime, verify_runtime
+from cryoopt.gui.qt_runtime_bootstrap import verify_runtime
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
+from cryoopt.gui.qt_runtime_startup import select_runtime
 from tools.desktop.build_inventory import write_json
 from tools.desktop.recovery_records import (
     ABRUPT_EXIT,
@@ -44,8 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     expected = expected_draft(request.case)
     runtime = None
     try:
-        if arguments.qt_runtime_manifest is not None:
-            runtime = prepare_runtime(arguments.qt_runtime_manifest)
+        runtime = select_runtime(arguments.qt_runtime_manifest)
         from PySide6.QtCore import QCoreApplication, Qt
         from PySide6.QtWidgets import QApplication
 

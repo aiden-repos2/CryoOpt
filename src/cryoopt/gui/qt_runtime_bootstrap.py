@@ -43,8 +43,33 @@ def _reject_imported_bindings() -> None:
         raise QtRuntimeError("Select the full Qt runtime before importing bindings")
 
 
-def _selected_platform() -> str:
-    overrides = [name for name in _LOADER_OVERRIDES if os.environ.get(name)]
+def _frozen_plugin_path(manifest: RuntimeManifest | None) -> bool:
+    if (
+        manifest is None
+        or manifest.layout != "frozen"
+        or not getattr(sys, "frozen", False)
+    ):
+        return False
+    extraction = getattr(sys, "_MEIPASS", None)
+    if not isinstance(extraction, str):
+        return False
+    expected = manifest.python_root / "PySide6/Qt/plugins"
+    selected = os.environ.get("QT_PLUGIN_PATH")
+    return (
+        selected == str(expected)
+        and selected == str(Path(extraction) / "PySide6/Qt/plugins")
+        and expected.resolve() == expected
+        and expected.is_dir()
+    )
+
+
+def _selected_platform(*, manifest: RuntimeManifest | None = None) -> str:
+    overrides = [
+        name
+        for name in _LOADER_OVERRIDES
+        if os.environ.get(name)
+        and not (name == "QT_PLUGIN_PATH" and _frozen_plugin_path(manifest))
+    ]
     if overrides:
         raise QtRuntimeError(f"Remove Qt runtime loader overrides: {overrides}")
     selected = os.environ.get("QT_QPA_PLATFORM") or "cocoa"
@@ -118,9 +143,9 @@ def verify_runtime(
 ) -> None:
     from cryoopt.gui.qt_runtime_providers import verify_runtime_providers
 
-    if _selected_platform() != selection.platform:
-        raise QtRuntimeError("Qt platform selection changed after runtime preparation")
     _check_layout(selection.manifest)
+    if _selected_platform(manifest=selection.manifest) != selection.platform:
+        raise QtRuntimeError("Qt platform selection changed after runtime preparation")
     verify_runtime_providers(
         selection.manifest,
         platform_name=selection.platform,
