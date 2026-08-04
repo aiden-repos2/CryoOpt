@@ -6,7 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from tests.unit._frozen_runtime_fixture import frozen_runtime as frozen_runtime
+from tests.unit._qt_frozen_startup_fixture import frozen_runtime as frozen_runtime
 from tests.unit._qt_runtime_bootstrap_fixture import RuntimeFixture
 from tests.unit._qt_runtime_bootstrap_fixture import runtime_fixture as runtime_fixture
 
