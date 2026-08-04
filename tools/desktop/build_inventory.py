@@ -134,6 +134,9 @@ def dependency_notices(destination: Path, supplemental_source: Path) -> tuple[st
 
 
 def environment_inventory() -> dict[str, object]:
+    names = {
+        canonicalize_name(item.metadata["Name"]) for item in metadata.distributions()
+    }
     return {
         "python": sys.version,
         "platform": platform.platform(),
@@ -141,10 +144,7 @@ def environment_inventory() -> dict[str, object]:
         "mac_version": platform.mac_ver()[0],
         "libc": platform.libc_ver(),
         "packages": {
-            canonicalize_name(item.metadata["Name"]): item.version
-            for item in sorted(
-                metadata.distributions(), key=lambda item: item.metadata["Name"]
-            )
+            name: metadata.distribution(name).version for name in sorted(names)
         },
     }
 
