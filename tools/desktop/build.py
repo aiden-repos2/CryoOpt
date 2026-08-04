@@ -17,6 +17,12 @@ from tools.desktop.build_inventory import (
     source_revision,
     write_json,
 )
+from tools.desktop.matched_build import prepare_matched_build, select_build_runtime
+from tools.desktop.matched_packaging import (
+    build_environment,
+    finalize_matched_bundle,
+    matched_command,
+)
 from tools.desktop.native_notices import collect_native_notices
 from tools.desktop.runtime_notices import collect_runtime_notices
 
@@ -89,6 +95,7 @@ def main() -> int:
         "--source", type=Path, default=Path(__file__).resolve().parents[2]
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--qt-runtime-manifest", type=Path)
     parser.add_argument(
         "--exploratory", action="store_true", help="Allow dirty WIP inputs"
     )
@@ -112,6 +119,10 @@ def main() -> int:
     snapshot = output / "source"
     source_sizes = snapshot_source(source, snapshot)
     write_json(output / "source-files.json", source_sizes)
+    matched = None
+    if arguments.qt_runtime_manifest is not None:
+        matched = prepare_matched_build(arguments.qt_runtime_manifest, output)
+        write_json(output / "qt-build-origins.json", select_build_runtime(matched))
     environment = environment_inventory()
     write_json(output / "build-environment.json", environment)
     versions = cast(dict[str, str], environment["packages"])
@@ -125,7 +136,11 @@ def main() -> int:
             if name != "cryoopt"
         )
     packages = prepare_notices(snapshot, output)
-    command = build_command(snapshot, output, packages)
+    command = (
+        matched_command(snapshot, output, packages, matched)
+        if matched is not None
+        else build_command(snapshot, output, packages)
+    )
     write_json(
         output / "build-inputs.json",
         {
@@ -133,6 +148,10 @@ def main() -> int:
             "supplied_revision": arguments.source_revision,
             "exploratory": arguments.exploratory,
             "command": command,
+            "qt_runtime_manifest": str(matched.manifest_path) if matched else None,
+            "working_directory": str(
+                matched.manifest.python_root if matched else snapshot
+            ),
             "target": f"{sys.platform}-{platform.machine()}",
             "signing": "PyInstaller ad-hoc only; not notarized"
             if sys.platform == "darwin"
@@ -142,16 +161,11 @@ def main() -> int:
             ),
         },
     )
-    child_environment = os.environ.copy()
-    child_environment["PYTHONPATH"] = os.pathsep.join(
-        (str(snapshot / "src"), str(snapshot))
-    )
-    child_environment["MPLBACKEND"] = "Agg"
-    child_environment["MPLCONFIGDIR"] = str(output / "matplotlib-cache")
+    child_environment = build_environment(snapshot, output, matched)
     with (output / "build.log").open("x", encoding="utf-8") as log:
         process = subprocess.Popen(
             command,
-            cwd=snapshot,
+            cwd=matched.manifest.python_root if matched else snapshot,
             env=child_environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -168,6 +182,8 @@ def main() -> int:
     bundle = (
         output / "dist" / ("CryoOpt.app" if sys.platform == "darwin" else "CryoOpt")
     )
+    if matched is not None:
+        finalize_matched_bundle(bundle, matched)
     finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0

@@ -64,6 +64,7 @@ def test_source_distribution_manifest_carries_developer_and_test_inputs() -> Non
     assert "recursive-include schemas *.json" in entries
     assert "recursive-include tests *.py" in entries
     assert "recursive-include tools *.py" in entries
+    assert "recursive-include tools/desktop *.spec" in entries
     assert (
         "recursive-include tools/desktop/qt_patches "
         "CMakeLists.txt *.md *.mm *.cpp *.h *.patch"
