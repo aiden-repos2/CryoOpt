@@ -5,5 +5,6 @@ recursive-include model_cards *.md
 recursive-include schemas *.json
 recursive-include tests *.py
 recursive-include tools *.py
+recursive-include tools/desktop *.spec
 recursive-include tools/linux Dockerfile *.sh *.md
 recursive-include tools/desktop/qt_patches CMakeLists.txt *.md *.mm *.cpp *.h *.patch
