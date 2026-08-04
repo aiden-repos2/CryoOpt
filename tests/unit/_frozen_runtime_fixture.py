@@ -39,6 +39,9 @@ def make_frozen(root: Path) -> FrozenFixture:
     added = {
         "PySide6/assets/data.txt": b"unchanged asset",
         "PySide6/__init__.py": b"package in PYZ",
+        "PySide6/libpyside6.abi3.6.11.dylib": b"pyside support",
+        "PySide6/libpyside6qml.abi3.6.11.dylib": b"pyside qml support",
+        "shiboken6/libshiboken6.abi3.6.11.dylib": b"shiboken support",
         "PySide6/Qt/lib/QtCore.framework/Versions/A/Resources/Info.plist": b"plist",
         "PySide6/Qt/lib/QtWebEngineCore.framework/Versions/A/Helpers/"
         "QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess": b"helper",
@@ -92,16 +95,6 @@ def make_frozen(root: Path) -> FrozenFixture:
         data = path.read_bytes()
         destination.write_bytes(b"transformed:" + data if native else data)
         toc.append((f"Contents/{base}/{relative}", str(path), kind))
-    write_json(
-        source.root.parent / "qt-collection.json",
-        {
-            "schema_version": 1,
-            "manifest_path": str(source.path),
-            "manifest_sha256": digest(source.path.read_bytes()),
-            "runtime_inventory_sha256": context.manifest.inventory.sha256,
-            "entries": entries,
-        },
-    )
     fixture = FrozenFixture(source, context, bundle, toc)
     for name in ("pyside6", "pyside6_addons", "pyside6_essentials", "shiboken6"):
         directory = f"{name}-6.11.2.dist-info"
@@ -114,5 +107,30 @@ def make_frozen(root: Path) -> FrozenFixture:
         alias = contents / "Resources" / name
         target = os.path.relpath(contents / "Frameworks" / name, alias.parent)
         fixture.link(f"Resources/{name}", target)
+    aliases = {
+        name: path.path.relative_to(context.manifest.python_root).as_posix()
+        for name, path in context.manifest.frameworks
+    }
+    aliases["QtCore"] = "PySide6/Qt/lib/QtCore.framework/QtCore"
+    for name, package in (
+        ("libpyside6.abi3.6.11.dylib", "PySide6"),
+        ("libpyside6qml.abi3.6.11.dylib", "PySide6"),
+        ("libshiboken6.abi3.6.11.dylib", "shiboken6"),
+    ):
+        aliases[name] = f"{package}/{name}"
+    for name, target in aliases.items():
+        entries.append({"destination": name, "target": target, "typecode": "SYMLINK"})
+        fixture.link(f"Frameworks/{name}", target)
+        fixture.link(f"Resources/{name}", f"../Frameworks/{name}")
+    write_json(
+        source.root.parent / "qt-collection.json",
+        {
+            "schema_version": 1,
+            "manifest_path": str(source.path),
+            "manifest_sha256": digest(source.path.read_bytes()),
+            "runtime_inventory_sha256": context.manifest.inventory.sha256,
+            "entries": entries,
+        },
+    )
     fixture.publish_audit()
     return fixture
