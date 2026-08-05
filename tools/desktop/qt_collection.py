@@ -65,6 +65,23 @@ def _qt_name(name: str) -> bool:
     )
 
 
+def _build_notice(
+    context: MatchedBuildInput, destination: str, source: Path, typecode: str
+) -> bool:
+    parts = PurePosixPath(destination).parts
+    if parts[0] != "cryoopt-notices":
+        return False
+    expected = context.manifest.root.parent / "notices" / Path(*parts[1:])
+    if (
+        typecode != "DATA"
+        or source != expected
+        or not source.is_file()
+        or source.resolve(strict=True) != source
+    ):
+        raise QtRuntimeError("Notice data must match its canonical build-owned source")
+    return True
+
+
 def _required_sources(
     context: MatchedBuildInput, files: dict[str, dict[str, object]]
 ) -> set[Path]:
@@ -165,6 +182,8 @@ def verify_qt_collection(
         if previous != identity:
             raise QtRuntimeError(f"Conflicting collection destination: {destination}")
         source = Path(source_name)
+        if _build_notice(context, destination, source, typecode):
+            continue
         selected = source.is_absolute() and source.resolve().is_relative_to(root)
         if not selected and not _qt_name(destination) and not _qt_name(source_name):
             continue
