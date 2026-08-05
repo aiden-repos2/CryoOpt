@@ -2,6 +2,8 @@
 
 import json
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -10,6 +12,7 @@ import pytest
 from tools.desktop import (
     frozen_runtime_audit,
     matched_build,
+    matched_dependency_paths,
     matched_spec_inputs,
     qt_collection,
 )
@@ -68,8 +71,19 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
     early = str(snapshot / "tools/desktop/hooks/rthook_matched_qt.py")
     stock = str(tmp_path / "pyi_rth_pyside6.py")
 
+    @contextmanager
+    def preserve(selected: Any) -> Iterator[dict[str, object]]:
+        assert selected is context and events[-1] == "metadata"
+        events.append("layout-start")
+        try:
+            yield {"calls": 1}
+        finally:
+            events.append("layout-end")
+
+    monkeypatch.setattr(matched_dependency_paths, "preserve_runtime_layout", preserve)
+
     def analysis(scripts: list[str], **options: Any) -> Any:
-        assert events[-1] == "metadata"
+        assert events[-1] == "layout-start"
         events.append("analysis")
         assert options["pathex"] == [
             str(python_root),
@@ -93,7 +107,10 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
     def collection(
         selected: Any, binaries: Any, datas: Any, *, pure: Any
     ) -> dict[str, object]:
-        assert selected is context and events[-1] == "analysis"
+        assert selected is context and events[-1] == "layout-end"
+        assert json.loads((tmp_path / "qt-dependency-layout.json").read_text()) == {
+            "calls": 1
+        }
         assert pure == [("PySide6", "input.py", "PYMODULE")]
         events.append("collection-audit")
         if fault == "collection":
@@ -157,7 +174,9 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
             "selected",
             "discovery",
             "metadata",
+            "layout-start",
             "analysis",
+            "layout-end",
             "collection-audit",
             "pyz",
             "exe",

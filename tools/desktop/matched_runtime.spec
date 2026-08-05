@@ -4,6 +4,7 @@ import sys
 
 from tools.desktop.build_inventory import write_json
 from tools.desktop.matched_build import select_build_runtime
+from tools.desktop.matched_dependency_paths import preserve_runtime_layout
 from tools.desktop.matched_spec_inputs import (
     privacy_data,
     spec_inputs,
@@ -33,19 +34,25 @@ for name in packages:
     datas += copy_metadata(name)
 early_hook = snapshot / "tools/desktop/hooks/rthook_matched_qt.py"
 
-a = Analysis(
-    [str(snapshot / "tools/desktop/launcher.py")],
-    pathex=[str(context.manifest.python_root), str(snapshot / "src"), str(snapshot)],
-    binaries=[],
-    datas=datas,
-    hiddenimports=collect_submodules("cryoopt"),
-    hookspath=[str(snapshot / "tools/desktop/hooks")],
-    hooksconfig={},
-    runtime_hooks=[str(early_hook)],
-    excludes=["tkinter", "_tkinter"],
-    noarchive=False,
-    optimize=0,
-)
+with preserve_runtime_layout(context) as dependency_layout:
+    a = Analysis(
+        [str(snapshot / "tools/desktop/launcher.py")],
+        pathex=[
+            str(context.manifest.python_root),
+            str(snapshot / "src"),
+            str(snapshot),
+        ],
+        binaries=[],
+        datas=datas,
+        hiddenimports=collect_submodules("cryoopt"),
+        hookspath=[str(snapshot / "tools/desktop/hooks")],
+        hooksconfig={},
+        runtime_hooks=[str(early_hook)],
+        excludes=["tkinter", "_tkinter"],
+        noarchive=False,
+        optimize=0,
+    )
+write_json(output / "qt-dependency-layout.json", dependency_layout)
 verify_runtime_hook_order(a.scripts, early_hook)
 write_json(
     output / "qt-collection.json",
