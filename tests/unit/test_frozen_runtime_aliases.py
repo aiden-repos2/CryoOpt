@@ -71,7 +71,7 @@ def test_actual_loader_alias_must_keep_its_corresponding_canonical_binary(
         path.symlink_to(target)
     with pytest.raises((QtRuntimeError, OSError, RuntimeError)):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime-files.json").exists()
+    assert not (frozen.records / "qt-runtime-files.json").exists()
 
 
 @pytest.mark.parametrize("name", _NAMES)

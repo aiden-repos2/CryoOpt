@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 from cryoopt.gui.cocoa_manifest import QT_VERSION, QTBASE_REVISION
 from cryoopt.gui.qt_runtime_manifest import RuntimeManifest, load_runtime_manifest
 from cryoopt.gui.qt_runtime_records import (
+    FROZEN_MANIFEST_RELATIVE,
     QtRuntimeError,
     read_json,
     runtime_file_sha256,
@@ -123,6 +124,7 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
     root = bundle.resolve(strict=True) / "Contents"
     if root.resolve(strict=True) != root or not root.is_dir():
         raise QtRuntimeError("Frozen Contents must be a real directory")
+    records = root / Path(FROZEN_MANIFEST_RELATIVE).parent
     names = (
         "qt-runtime.json",
         "qt-runtime-files.json",
@@ -130,6 +132,10 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
         "qt-runtime-build.json",
     )
     if any((root / name).exists() or (root / name).is_symlink() for name in names):
+        raise QtRuntimeError("Root-level runtime records require a fresh bundle")
+    if any(
+        (records / name).exists() or (records / name).is_symlink() for name in names
+    ):
         raise QtRuntimeError("Frozen runtime records already exist; preserve them")
     entries, metadata = read_bundle_audit(context)
     audit_hash = runtime_file_sha256(audit_path(context, final=True))
@@ -137,7 +143,7 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
     files = cast(dict[str, dict[str, object]], inventory["files"])
     generated = _verify_outputs(root, entries, files)
     providers = _providers(files, entries, context.manifest)
-    inventory_path, pending = root / names[1], root / names[2]
+    inventory_path, pending = records / names[1], records / names[2]
     write_json(inventory_path, inventory)
     write_json(
         pending,
@@ -155,7 +161,7 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
             ],
             "python_root": "Frameworks",
             "inventory": {
-                "path": inventory_path.name,
+                "path": inventory_path.relative_to(root).as_posix(),
                 "sha256": runtime_file_sha256(inventory_path),
             },
             **providers,
@@ -169,7 +175,7 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
     ):
         raise QtRuntimeError("Frozen runtime changed while recording startup inputs")
     write_json(
-        root / names[3],
+        records / names[3],
         {
             "schema_version": 1,
             "status": "collected_not_runtime_verified",
@@ -188,12 +194,12 @@ def emit_frozen_manifest(bundle: Path, context: MatchedBuildInput) -> Path:
             "collected_inputs": entries,
             "generated_signing_metadata": generated,
             "output_inventory": {
-                "path": inventory_path.name,
+                "path": inventory_path.relative_to(root).as_posix(),
                 "sha256": runtime_file_sha256(inventory_path),
             },
         },
     )
-    result = root / names[0]
+    result = root / FROZEN_MANIFEST_RELATIVE
     write_json(result, read_json(pending, 128 * 1024))
     load_runtime_manifest(result)
     return result

@@ -7,6 +7,7 @@ import pytest
 
 from cryoopt.gui.cocoa_manifest import QTBASE_REVISION
 from cryoopt.gui.qt_runtime_manifest import PATCH_NAMES
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 
 def digest(data: bytes) -> str:
@@ -16,8 +17,10 @@ def digest(data: bytes) -> str:
 class RuntimeFixture:
     def __init__(self, root: Path, layout: str = "source") -> None:
         self.root = root
-        self.path = root / "qt-runtime.json"
-        self.inventory_path = root / "qt-runtime-files.json"
+        self.path = root / (
+            FROZEN_MANIFEST_RELATIVE if layout == "frozen" else "qt-runtime.json"
+        )
+        self.inventory_path = self.path.with_name("qt-runtime-files.json")
         self.files: dict[str, dict[str, object]] = {}
         self.record: dict[str, object] = {
             "schema_version": 1,
@@ -67,6 +70,7 @@ class RuntimeFixture:
                 self.files[relative] = {"sha256": digest(data), "bytes": len(data)}
                 entries[name] = {"path": relative, "sha256": digest(data)}
             self.record[group] = entries
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.write_inventory()
         self.write()
 
@@ -85,7 +89,7 @@ class RuntimeFixture:
             ).encode()
         self.inventory_path.write_bytes(data)
         self.record["inventory"] = {
-            "path": self.inventory_path.name,
+            "path": self.inventory_path.relative_to(self.root).as_posix(),
             "sha256": digest(data),
         }
 

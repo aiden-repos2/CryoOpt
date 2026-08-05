@@ -12,6 +12,7 @@ from tests.unit._qt_runtime_bootstrap_fixture import runtime_fixture as runtime_
 
 from cryoopt.gui import qt_runtime_bootstrap, qt_runtime_startup
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 HOOK = Path(__file__).resolve().parents[2] / "tools/desktop/hooks/rthook_matched_qt.py"
 
@@ -39,7 +40,7 @@ def test_early_hook_prepares_before_stock_import_and_reuses_unchanged_selection(
     assert selection is not None
     assert (
         qt_runtime_startup.select_runtime(
-            frozen_runtime.manifest.root / "qt-runtime.json"
+            frozen_runtime.manifest.root / FROZEN_MANIFEST_RELATIVE
         )
         is selection
     )
@@ -54,7 +55,7 @@ def test_early_hook_prepares_before_stock_import_and_reuses_unchanged_selection(
 def test_failed_mandatory_preparation_never_leaves_a_selection_or_fallback(
     frozen_runtime: RuntimeFixture, fault: str
 ) -> None:
-    path = frozen_runtime.manifest.root / "qt-runtime.json"
+    path = frozen_runtime.manifest.root / FROZEN_MANIFEST_RELATIVE
     patch = frozen_runtime.monkeypatch
     original_path = sys.path[:]
     if fault == "missing":
@@ -97,7 +98,7 @@ def test_cached_selection_rejects_changed_or_conflicting_identity(
     frozen_runtime: RuntimeFixture, fault: str
 ) -> None:
     selection = qt_runtime_startup.prepare_frozen_runtime()
-    path = selection.manifest.root / "qt-runtime.json"
+    path = selection.manifest.root / FROZEN_MANIFEST_RELATIVE
     requested: Path | None = None
     if fault == "missing":
         path.unlink()
@@ -132,7 +133,7 @@ def test_uncached_frozen_explicit_selection_requires_the_early_hook(
     assert qt_runtime_startup.select_runtime(None) is None
     with pytest.raises(QtRuntimeError, match="early runtime hook"):
         qt_runtime_startup.select_runtime(
-            frozen_runtime.manifest.root / "qt-runtime.json"
+            frozen_runtime.manifest.root / FROZEN_MANIFEST_RELATIVE
         )
 
 
@@ -159,7 +160,7 @@ def test_source_selection_and_ordinary_no_selection_keep_their_boundaries(
 def test_mandatory_hook_rejects_missing_record_before_argument_dispatch(
     frozen_runtime: RuntimeFixture, argument: str
 ) -> None:
-    (frozen_runtime.manifest.root / "qt-runtime.json").unlink()
+    (frozen_runtime.manifest.root / FROZEN_MANIFEST_RELATIVE).unlink()
     frozen_runtime.monkeypatch.setattr(sys, "argv", ["CryoOpt", argument])
     with pytest.raises(QtRuntimeError, match="mandatory bundled"):
         runpy.run_path(str(HOOK))
@@ -168,7 +169,7 @@ def test_mandatory_hook_rejects_missing_record_before_argument_dispatch(
 def test_oversized_or_linked_bundled_manifest_is_not_cached(
     frozen_runtime: RuntimeFixture,
 ) -> None:
-    path = frozen_runtime.manifest.root / "qt-runtime.json"
+    path = frozen_runtime.manifest.root / FROZEN_MANIFEST_RELATIVE
     path.write_bytes(b"x" * (128 * 1024 + 1))
     with pytest.raises(QtRuntimeError, match="size limit"):
         qt_runtime_startup.prepare_frozen_runtime()
@@ -179,3 +180,15 @@ def test_oversized_or_linked_bundled_manifest_is_not_cached(
     path.symlink_to(target)
     with pytest.raises(QtRuntimeError, match="canonical file"):
         qt_runtime_startup.prepare_frozen_runtime()
+
+
+def test_old_root_level_record_cannot_replace_the_mandatory_resource_record(
+    frozen_runtime: RuntimeFixture,
+) -> None:
+    root = frozen_runtime.manifest.root
+    (root / FROZEN_MANIFEST_RELATIVE).rename(root / "qt-runtime.json")
+    with pytest.raises(QtRuntimeError, match="mandatory bundled"):
+        qt_runtime_startup.prepare_frozen_runtime()
+    assert qt_runtime_startup._prepared is None
+    with pytest.raises(QtRuntimeError, match="not prepared"):
+        qt_runtime_startup.select_runtime(None)

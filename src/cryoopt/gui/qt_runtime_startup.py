@@ -11,6 +11,7 @@ from cryoopt.gui.qt_runtime_bootstrap import (
     prepare_runtime,
 )
 from cryoopt.gui.qt_runtime_manifest import MANIFEST_LIMIT, QtRuntimeError
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 
 @dataclass(frozen=True)
@@ -32,7 +33,7 @@ def _bundled_manifest() -> Path:
         raise QtRuntimeError(
             "The matched runtime hook requires a macOS application bundle"
         )
-    return executable.parent.parent / "qt-runtime.json"
+    return executable.parent.parent / FROZEN_MANIFEST_RELATIVE
 
 
 def _manifest_hash(path: Path) -> str:
@@ -80,7 +81,7 @@ def prepare_frozen_runtime() -> RuntimeSelection:
     selection = prepare_runtime(path)
     if (
         selection.manifest.layout != "frozen"
-        or selection.manifest.root != path.parent
+        or selection.manifest.root != path.parent.parent
         or _manifest_hash(path) != before
     ):
         raise QtRuntimeError("The bundled Qt runtime record changed during preparation")

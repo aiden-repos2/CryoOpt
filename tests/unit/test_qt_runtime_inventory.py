@@ -118,6 +118,28 @@ def test_inventory_never_hashes_itself_or_manifest(
         load_runtime_manifest(runtime_fixture.write())
 
 
+@pytest.mark.parametrize("name", ("qt-runtime-files.json", "qt-runtime.json"))
+def test_frozen_inventory_keeps_self_exclusion_relative_to_contents(
+    tmp_path: Path, name: str
+) -> None:
+    fixture = RuntimeFixture(tmp_path / "Contents", "frozen")
+    fixture.files[f"Resources/{name}"] = {"sha256": digest(b""), "bytes": 0}
+    fixture.write_inventory()
+    with pytest.raises(QtRuntimeError, match="include itself"):
+        load_runtime_manifest(fixture.write())
+
+
+def test_resource_inventory_accepts_its_explicit_contents_root(tmp_path: Path) -> None:
+    fixture = RuntimeFixture(tmp_path / "Contents", "frozen")
+    manifest = load_runtime_manifest(fixture.path)
+    assert (
+        records.read_inventory(manifest.inventory, fixture.path, root=manifest.root)
+        == fixture.files
+    )
+    assert manifest.root == fixture.path.parent.parent
+    assert all(path.startswith("Frameworks/") for path in fixture.files)
+
+
 def test_inventory_hash_must_match_manifest(runtime_fixture: RuntimeFixture) -> None:
     runtime_fixture.inventory_path.write_bytes(b"changed")
     with pytest.raises(QtRuntimeError, match="inventory SHA-256"):
