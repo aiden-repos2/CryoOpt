@@ -10,6 +10,7 @@ from tests.unit._qt_runtime_bootstrap_fixture import RuntimeFixture
 from tests.unit._qt_runtime_bootstrap_fixture import runtime_fixture as runtime_fixture
 
 from cryoopt.gui import qt_runtime_startup
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 
 @pytest.mark.parametrize("kind", ("app", "smoke", "recovery"))
@@ -18,7 +19,8 @@ def test_each_entry_reuses_the_mandatory_selection_before_its_qt_imports(
     frozen_runtime: RuntimeFixture, kind: str, explicit: bool
 ) -> None:
     selection = qt_runtime_startup.prepare_frozen_runtime()
-    harness = make_entry(kind, selection.manifest.root, frozen_runtime.monkeypatch)
+    record = selection.manifest.root / FROZEN_MANIFEST_RELATIVE
+    harness = make_entry(kind, record.parent, frozen_runtime.monkeypatch)
     harness.selection = selection
     assert harness.entry is not None
     frozen_runtime.monkeypatch.setattr(
@@ -37,12 +39,13 @@ def test_changed_mandatory_record_stops_each_entry_before_qt_imports(
     frozen_runtime: RuntimeFixture, kind: str
 ) -> None:
     selection = qt_runtime_startup.prepare_frozen_runtime()
-    harness = make_entry(kind, selection.manifest.root, frozen_runtime.monkeypatch)
+    record = selection.manifest.root / FROZEN_MANIFEST_RELATIVE
+    harness = make_entry(kind, record.parent, frozen_runtime.monkeypatch)
     assert harness.entry is not None
     frozen_runtime.monkeypatch.setattr(
         harness.entry, "select_runtime", qt_runtime_startup.select_runtime
     )
-    (selection.manifest.root / "qt-runtime.json").write_text('{"changed": true}\n')
+    record.write_text('{"changed": true}\n')
     assert harness.run(full=False) == 2
     assert harness.events == []
     assert harness.checks == []
@@ -52,7 +55,8 @@ def test_cached_selection_rejects_app_cocoa_only_flag_before_qt_imports(
     frozen_runtime: RuntimeFixture,
 ) -> None:
     selection = qt_runtime_startup.prepare_frozen_runtime()
-    harness = make_entry("app", selection.manifest.root, frozen_runtime.monkeypatch)
+    record = selection.manifest.root / FROZEN_MANIFEST_RELATIVE
+    harness = make_entry("app", record.parent, frozen_runtime.monkeypatch)
     assert harness.entry is not None
     frozen_runtime.monkeypatch.setattr(
         harness.entry, "select_runtime", qt_runtime_startup.select_runtime

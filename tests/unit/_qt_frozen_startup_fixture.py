@@ -9,6 +9,7 @@ from tests.unit._qt_runtime_bootstrap_fixture import RuntimeFixture
 from tests.unit._qt_runtime_bootstrap_fixture import runtime_fixture as runtime_fixture
 
 from cryoopt.gui import qt_runtime_providers, qt_runtime_startup
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 
 @pytest.fixture
@@ -56,7 +57,9 @@ def frozen_runtime(runtime_fixture: RuntimeFixture) -> RuntimeFixture:
         "_cocoa_class_image",
         lambda: dict(fixture.manifest.plugins)["cocoa"].path,
     )
-    (fixture.manifest.root / "qt-runtime.json").write_text('{"layout": "frozen"}\n')
+    record = fixture.manifest.root / FROZEN_MANIFEST_RELATIVE
+    record.parent.mkdir()
+    record.write_text('{"layout": "frozen"}\n')
     patch.setattr(sys, "frozen", True)
     patch.setattr(sys, "_MEIPASS", str(python), raising=False)
     patch.setattr(sys, "executable", str(fixture.manifest.root / "MacOS/CryoOpt"))

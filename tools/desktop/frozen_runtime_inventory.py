@@ -4,6 +4,7 @@ from pathlib import Path
 
 from cryoopt.gui.qt_runtime_records import (
     BINARY_LIMIT,
+    FROZEN_MANIFEST_RELATIVE,
     INVENTORY_ENTRIES,
     QtRuntimeError,
     relative_name,
@@ -77,11 +78,11 @@ def bundle_runtime_inventory(bundle: Path) -> dict[str, object]:
     from cryoopt.gui.qt_runtime_records import read_inventory
 
     root = bundle.resolve(strict=True) / "Contents"
-    path = root / "qt-runtime.json"
+    path = root / FROZEN_MANIFEST_RELATIVE
     manifest = load_runtime_manifest(path)
     if manifest.layout != "frozen":
         raise QtRuntimeError("Expected a frozen runtime for bundle verification")
-    files = read_inventory(manifest.inventory, path)
+    files = read_inventory(manifest.inventory, path, root=manifest.root)
     metadata = tuple(
         sorted(
             {

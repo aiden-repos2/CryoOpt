@@ -36,7 +36,7 @@ def test_runtime_inventory_refuses_unsafe_links(
     path.symlink_to(target)
     with pytest.raises((QtRuntimeError, OSError, RuntimeError)):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime.json").exists()
+    assert not (frozen.records / "qt-runtime.json").exists()
 
 
 @pytest.mark.parametrize("limit", ("BINARY_LIMIT", "INVENTORY_ENTRIES"))
@@ -48,7 +48,7 @@ def test_inventory_size_limits_precede_record_writes(
     monkeypatch.setattr(inventory, limit, 1)
     with pytest.raises(QtRuntimeError):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime-files.json").exists()
+    assert not (frozen.records / "qt-runtime-files.json").exists()
 
 
 @pytest.mark.parametrize(
@@ -94,4 +94,4 @@ def test_an_extra_qt_distribution_cannot_escape_the_runtime_inventory(
     (path / "METADATA").write_bytes(b"competing metadata")
     with pytest.raises(QtRuntimeError, match="unexpected Qt metadata"):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime.json").exists()
+    assert not (frozen.records / "qt-runtime.json").exists()

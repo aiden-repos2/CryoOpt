@@ -22,6 +22,10 @@ class FrozenFixture:
     def root(self) -> Path:
         return self.bundle / "Contents"
 
+    @property
+    def records(self) -> Path:
+        return self.root / "Resources"
+
     def link(self, relative: str, target: str) -> Path:
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)

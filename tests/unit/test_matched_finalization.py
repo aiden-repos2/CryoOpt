@@ -40,7 +40,7 @@ def test_signing_is_outer_only_then_verified_without_changing_runtime(
     fault: str | None,
 ) -> None:
     bundle = tmp_path / "dist/CryoOpt.app"
-    record = bundle / "Contents/qt-runtime.json"
+    record = bundle / "Contents/Resources/qt-runtime.json"
     context = cast(
         MatchedBuildInput,
         SimpleNamespace(

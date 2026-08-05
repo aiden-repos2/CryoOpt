@@ -96,7 +96,7 @@ def test_changed_audit_records_never_publish(
     path.write_text(json.dumps(data))
     with pytest.raises(QtRuntimeError):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime.json").exists()
+    assert not (frozen.records / "qt-runtime.json").exists()
 
 
 def test_changed_unused_source_is_rejected_by_complete_input_inventory(
@@ -124,4 +124,4 @@ def test_missing_collection_record_cannot_attest_an_existing_bundle(
     (frozen.source.root.parent / "qt-bundle-collection.json").unlink()
     with pytest.raises(OSError):
         emit_frozen_manifest(frozen.bundle, frozen.context)
-    assert not (frozen.root / "qt-runtime-files.json").exists()
+    assert not (frozen.records / "qt-runtime-files.json").exists()

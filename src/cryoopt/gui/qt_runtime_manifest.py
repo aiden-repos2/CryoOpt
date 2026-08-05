@@ -138,10 +138,16 @@ def load_runtime_manifest(path: Path) -> RuntimeManifest:
         if record["python_root"] != python:
             raise QtRuntimeError("Runtime python_root does not match its layout")
         root = path.parent
+        if layout == "frozen":
+            if root.name != "Resources":
+                raise QtRuntimeError("Frozen runtime records must be in Resources")
+            root = root.parent
         inventory_file = file_record(root, record["inventory"])
+        if layout == "frozen" and not inventory_file.path.is_relative_to(path.parent):
+            raise QtRuntimeError("Frozen runtime inventory must be in Resources")
         if inventory_file.path == path:
             raise QtRuntimeError("Runtime inventory cannot be its startup manifest")
-        inventory = read_inventory(inventory_file, path)
+        inventory = read_inventory(inventory_file, path, root=root)
         return RuntimeManifest(
             root,
             layout,

@@ -12,6 +12,7 @@ from cryoopt.gui.cocoa_manifest import CocoaOverrideError
 BINARY_LIMIT = 2 * 1024**3
 INVENTORY_LIMIT = 8 * 1024**2
 INVENTORY_ENTRIES = 20_000
+FROZEN_MANIFEST_RELATIVE = "Resources/qt-runtime.json"
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 
 
@@ -137,9 +138,9 @@ def read_json(path: Path, limit: int) -> object:
 
 
 def read_inventory(
-    inventory: RuntimeFile, manifest: Path
+    inventory: RuntimeFile, manifest: Path, *, root: Path | None = None
 ) -> dict[str, dict[str, object]]:
-    root = manifest.parent
+    root = manifest.parent if root is None else root
     data = read_bounded(inventory.path, INVENTORY_LIMIT)
     if "sha256:" + hashlib.sha256(data).hexdigest() != inventory.sha256:
         raise QtRuntimeError("Runtime inventory SHA-256 mismatch")

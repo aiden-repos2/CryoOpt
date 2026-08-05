@@ -14,6 +14,7 @@ from cryoopt.gui.qt_runtime_manifest import (
     load_runtime_manifest,
     runtime_file_sha256,
 )
+from cryoopt.gui.qt_runtime_records import FROZEN_MANIFEST_RELATIVE
 
 
 @pytest.mark.parametrize("layout", ("source", "frozen"))
@@ -22,6 +23,11 @@ def test_complete_manifest_records_are_immutable(tmp_path: Path, layout: str) ->
     manifest = load_runtime_manifest(fixture.path)
     assert manifest.root == fixture.root
     assert manifest.layout == layout
+    expected_record = (
+        FROZEN_MANIFEST_RELATIVE if layout == "frozen" else "qt-runtime.json"
+    )
+    assert fixture.path == fixture.root / expected_record
+    assert manifest.inventory.path == fixture.path.with_name("qt-runtime-files.json")
     assert manifest.python_root == fixture.root / (
         "python" if layout == "source" else "Frameworks"
     )
@@ -154,7 +160,9 @@ def test_provider_paths_are_derived_from_names(
 def test_exact_ordered_patch_contract(
     runtime_fixture: RuntimeFixture, change: str
 ) -> None:
-    patches = [dict(item) for item in runtime_fixture.record["patches"]]
+    original = runtime_fixture.record["patches"]
+    assert isinstance(original, list)
+    patches = [dict(item) for item in original]
     if change == "reorder":
         patches.reverse()
     elif change == "extra":
@@ -200,3 +208,28 @@ def test_import_does_not_load_qt() -> None:
         check=True,
         timeout=30,
     )
+
+
+def test_frozen_manifest_rejects_the_old_code_directory_location(
+    tmp_path: Path,
+) -> None:
+    fixture = RuntimeFixture(tmp_path / "Contents", "frozen")
+    old = fixture.root / "qt-runtime.json"
+    old.write_bytes(fixture.path.read_bytes())
+    with pytest.raises(QtRuntimeError, match="records must be in Resources"):
+        load_runtime_manifest(old)
+
+
+def test_frozen_inventory_must_also_be_resource_data(tmp_path: Path) -> None:
+    fixture = RuntimeFixture(tmp_path / "Contents", "frozen")
+    fixture.inventory_path = fixture.root / "qt-runtime-files.json"
+    fixture.write_inventory()
+    with pytest.raises(QtRuntimeError, match="inventory must be in Resources"):
+        load_runtime_manifest(fixture.write())
+
+
+def test_source_record_in_resources_keeps_its_own_parent_root(tmp_path: Path) -> None:
+    fixture = RuntimeFixture(tmp_path / "Resources")
+    manifest = load_runtime_manifest(fixture.path)
+    assert manifest.layout == "source" and manifest.root == fixture.path.parent
+    assert manifest.python_root == fixture.path.parent / "python"
