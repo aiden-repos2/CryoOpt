@@ -93,3 +93,7 @@ add_executable(test_tree_selection_events test_tree_selection_events.cpp
     tree_event_fixture.cpp tree_selection_events.cpp tree_selection_event_limits.cpp
     tree_read_fixture.cpp)
 target_link_libraries(test_tree_selection_events PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
+
+add_executable(test_table_cache_lifetime test_table_cache_lifetime.cpp
+    table_cache_boundaries.cpp tree_read_fixture.cpp)
+target_link_libraries(test_table_cache_lifetime PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)

@@ -156,7 +156,9 @@ def test_provider_paths_are_derived_from_names(
         load_runtime_manifest(runtime_fixture.write())
 
 
-@pytest.mark.parametrize("change", ("reorder", "extra", "hash", "unknown"))
+@pytest.mark.parametrize(
+    "change", ("reorder", "extra", "missing_table_repair", "hash", "unknown")
+)
 def test_exact_ordered_patch_contract(
     runtime_fixture: RuntimeFixture, change: str
 ) -> None:
@@ -167,6 +169,8 @@ def test_exact_ordered_patch_contract(
         patches.reverse()
     elif change == "extra":
         patches.append(patches[0])
+    elif change == "missing_table_repair":
+        patches.pop()
     elif change == "hash":
         patches[0]["sha256"] = "sha256:" + "A" * 64
     else:

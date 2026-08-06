@@ -33,6 +33,7 @@ PATCH_NAMES = (
     "qt-6.11.2-tree-selection-actions.patch",
     "qt-6.11.2-tree-selection-events.patch",
     "qt-6.11.2-cocoa-tree-parent.patch",
+    "qt-6.11.2-table-cache-lifetime.patch",
 )
 MANIFEST_LIMIT = 128 * 1024
 _MODULE = re.compile(r"Qt[A-Za-z0-9]{1,94}")
@@ -56,7 +57,7 @@ _KEYS = {
 
 def _patches(value: object) -> tuple[tuple[str, str], ...]:
     if not isinstance(value, list) or len(value) != len(PATCH_NAMES):
-        raise QtRuntimeError("Runtime requires the six ordered patch records")
+        raise QtRuntimeError("Runtime requires the complete ordered patch records")
     patches: list[tuple[str, str]] = []
     for expected, item in zip(PATCH_NAMES, value, strict=True):
         record = object_fields(item, {"name", "sha256"}, "Runtime patch")

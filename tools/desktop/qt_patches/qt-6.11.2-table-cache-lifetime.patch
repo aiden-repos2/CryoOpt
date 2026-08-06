@@ -1,0 +1,197 @@
+--- a/src/widgets/accessible/itemviews.cpp
++++ b/src/widgets/accessible/itemviews.cpp
+@@ -587,10 +587,16 @@
+     if (!theModel)
+         return nullptr;
+ 
++    if (logicalIndex < 0 || logicalIndex >= childCount())
++        return nullptr;
++
+     const QModelIndex rootIndex = theView->rootIndex();
+     auto id = childToId.constFind(logicalIndex);
+-    if (id != childToId.constEnd())
+-        return QAccessible::accessibleInterface(id.value());
++    if (id != childToId.constEnd()) {
++        if (auto *iface = QAccessible::accessibleInterface(id.value()))
++            return iface;
++        childToId.erase(id);
++    }
+ 
+     int vHeader = verticalHeader() ? 1 : 0;
+     int hHeader = horizontalHeader() ? 1 : 0;
+@@ -644,108 +650,63 @@
+ 
+ void QAccessibleTable::modelChange(QAccessibleTableModelChangeEvent *event)
+ {
+-    // if there is no cache yet, we don't update anything
+-    if (childToId.isEmpty())
++    const auto change = event->modelChangeType();
++    if (childToId.isEmpty() || change == QAccessibleTableModelChangeEvent::DataChanged)
+         return;
+ 
+-    switch (event->modelChangeType()) {
+-    case QAccessibleTableModelChangeEvent::ModelReset:
+-        for (QAccessible::Id id : std::as_const(childToId))
+-            QAccessible::deleteAccessibleInterface(id);
+-        childToId.clear();
+-        break;
++    ChildCache oldCache;
++    oldCache.swap(childToId);
++    ChildCache survivors;
++    QList<QAccessible::Id> retired;
+ 
+-    // rows are inserted: move every row after that
+-    case QAccessibleTableModelChangeEvent::RowsInserted:
+-    case QAccessibleTableModelChangeEvent::ColumnsInserted: {
+-        int newRows = event->lastRow() - event->firstRow() + 1;
+-        int newColumns = event->lastColumn() - event->firstColumn() + 1;
+-
+-        ChildCache newCache;
+-        ChildCache::ConstIterator iter = childToId.constBegin();
++    if (change == QAccessibleTableModelChangeEvent::ModelReset) {
++        retired = oldCache.values();
++    } else {
++        const bool rows = change == QAccessibleTableModelChangeEvent::RowsInserted
++                || change == QAccessibleTableModelChangeEvent::RowsRemoved;
++        const bool inserting = change == QAccessibleTableModelChangeEvent::RowsInserted
++                || change == QAccessibleTableModelChangeEvent::ColumnsInserted;
++        const int first = rows ? event->firstRow() : event->firstColumn();
++        const int last = rows ? event->lastRow() : event->lastColumn();
++        const int count = last - first + 1;
++        const int children = childCount();
+ 
+-        while (iter != childToId.constEnd()) {
+-            QAccessible::Id id = iter.value();
+-            QAccessibleInterface *iface = QAccessible::accessibleInterface(id);
+-            Q_ASSERT(iface);
+-            if (event->modelChangeType() == QAccessibleTableModelChangeEvent::RowsInserted
+-                && iface->role() == QAccessible::RowHeader) {
+-                QAccessibleTableHeaderCell *cell = static_cast<QAccessibleTableHeaderCell*>(iface);
+-                if (cell->index >= event->firstRow()) {
+-                    cell->index += newRows;
+-                }
+-            } else if (event->modelChangeType() == QAccessibleTableModelChangeEvent::ColumnsInserted
+-                   && iface->role() == QAccessible::ColumnHeader) {
+-                QAccessibleTableHeaderCell *cell = static_cast<QAccessibleTableHeaderCell*>(iface);
+-                if (cell->index >= event->firstColumn()) {
+-                    cell->index += newColumns;
+-                }
+-            }
+-            if (indexOfChild(iface) >= 0) {
+-                newCache.insert(indexOfChild(iface), id);
+-            } else {
+-                // ### This should really not happen,
+-                // but it might if the view has a root index set.
+-                // This needs to be fixed.
+-                QAccessible::deleteAccessibleInterface(id);
+-            }
+-            ++iter;
+-        }
+-        childToId = newCache;
+-        break;
+-    }
++        for (QAccessible::Id id : std::as_const(oldCache)) {
++            auto *iface = QAccessible::accessibleInterface(id);
++            if (!iface)
++                continue;
+ 
+-    case QAccessibleTableModelChangeEvent::ColumnsRemoved:
+-    case QAccessibleTableModelChangeEvent::RowsRemoved: {
+-        int deletedColumns = event->lastColumn() - event->firstColumn() + 1;
+-        int deletedRows = event->lastRow() - event->firstRow() + 1;
+-        ChildCache newCache;
+-        ChildCache::ConstIterator iter = childToId.constBegin();
+-        while (iter != childToId.constEnd()) {
+-            QAccessible::Id id = iter.value();
+-            QAccessibleInterface *iface = QAccessible::accessibleInterface(id);
+-            Q_ASSERT(iface);
+-            if (iface->role() == QAccessible::Cell || iface->role() == QAccessible::ListItem) {
+-                Q_ASSERT(iface->tableCellInterface());
+-                QAccessibleTableCell *cell = static_cast<QAccessibleTableCell*>(iface->tableCellInterface());
+-                // Since it is a QPersistentModelIndex, we only need to check if it is valid
+-                if (cell->m_index.isValid())
+-                    newCache.insert(indexOfChild(cell), id);
+-                else
+-                    QAccessible::deleteAccessibleInterface(id);
+-            } else if (event->modelChangeType() == QAccessibleTableModelChangeEvent::RowsRemoved
+-                       && iface->role() == QAccessible::RowHeader) {
+-                QAccessibleTableHeaderCell *cell = static_cast<QAccessibleTableHeaderCell*>(iface);
+-                if (cell->index < event->firstRow()) {
+-                    newCache.insert(indexOfChild(cell), id);
+-                } else if (cell->index > event->lastRow()) {
+-                    cell->index -= deletedRows;
+-                    newCache.insert(indexOfChild(cell), id);
+-                } else {
+-                    QAccessible::deleteAccessibleInterface(id);
+-                }
+-            } else if (event->modelChangeType() == QAccessibleTableModelChangeEvent::ColumnsRemoved
+-                   && iface->role() == QAccessible::ColumnHeader) {
+-                QAccessibleTableHeaderCell *cell = static_cast<QAccessibleTableHeaderCell*>(iface);
+-                if (cell->index < event->firstColumn()) {
+-                    newCache.insert(indexOfChild(cell), id);
+-                } else if (cell->index > event->lastColumn()) {
+-                    cell->index -= deletedColumns;
+-                    newCache.insert(indexOfChild(cell), id);
+-                } else {
+-                    QAccessible::deleteAccessibleInterface(id);
++            const auto role = iface->role();
++            bool removed = false;
++            if (role == QAccessible::Cell || role == QAccessible::ListItem) {
++                const auto *cell = static_cast<const QAccessibleTableCell *>(iface);
++                removed = !cell->m_index.isValid();
++            } else if ((rows && role == QAccessible::RowHeader)
++                       || (!rows && role == QAccessible::ColumnHeader)) {
++                auto *header = static_cast<QAccessibleTableHeaderCell *>(iface);
++                if (inserting) {
++                    if (header->index >= first)
++                        header->index += count;
++                } else if (header->index >= first) {
++                    if (header->index <= last)
++                        removed = true;
++                    else
++                        header->index -= count;
+                 }
+             }
+-            ++iter;
++
++            const int index = removed ? -1 : indexOfChild(iface);
++            if (index >= 0 && index < children)
++                survivors.insert(index, id);
++            else
++                retired.append(id);
+         }
+-        childToId = newCache;
+-        break;
+     }
+ 
+-    case QAccessibleTableModelChangeEvent::DataChanged:
+-        // nothing to do in this case
+-        break;
+-    }
++    // Destruction can reenter the view; expose only its complete current cache.
++    childToId.swap(survivors);
++    for (QAccessible::Id id : std::as_const(retired))
++        QAccessible::deleteAccessibleInterface(id);
+ }
+ 
+ #if QT_CONFIG(treeview)
+@@ -1018,13 +979,16 @@
+     if (!theModel)
+         return nullptr;
+ 
+-    if (columnCount() == 0) {
++    if (logicalIndex < 0 || logicalIndex >= childCount() || columnCount() == 0) {
+         return nullptr;
+     }
+ 
+     const auto id = childToId.constFind(logicalIndex);
+-    if (id != childToId.constEnd())
+-        return QAccessible::accessibleInterface(id.value());
++    if (id != childToId.constEnd()) {
++        if (auto *iface = QAccessible::accessibleInterface(id.value()))
++            return iface;
++        childToId.erase(id);
++    }
+ 
+     const QListView *listView = qobject_cast<const QListView*>(theView);
+     Q_ASSERT(listView);
