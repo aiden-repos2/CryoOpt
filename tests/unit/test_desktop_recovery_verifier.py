@@ -6,8 +6,9 @@ from typing import Literal
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit._recovery_fixture import prepared, recovered
-from tools.desktop import verify_recovery
+from tools.desktop import process_groups, verify_recovery
 from tools.desktop.recovery_records import ABRUPT_EXIT, RecoveryRequest, read_object
 from tools.desktop.verify_recovery import PhaseExit
 
@@ -89,7 +90,8 @@ def test_two_process_verification_rejects_false_evidence_and_preserves_files(
     result = read_object(output / "verification.json")
     assert status == (0 if failure is None else 1)
     assert result["status"] == ("passed" if failure is None else "failed")
-    assert result["temporary_install_cleaned"] is True
+    assert result["temporary_install_cleaned"] == (failure is None)
+    assert result["workspace_retained"] == (failure is not None)
     assert (output / "valid-prepare.log").is_file()
     if failure is None:
         assert calls == [
@@ -136,7 +138,8 @@ def test_altered_initial_install_is_rejected_before_any_child(
     assert verify_recovery.main(["--bundle", str(bundle), "--output", str(output)]) == 1
     child.assert_not_called()
     report = read_object(output / "verification.json")
-    assert report["temporary_install_cleaned"] is True
+    assert report["temporary_install_cleaned"] is False
+    assert report["workspace_retained"] is True
     assert report["original_bundle_unchanged"] is True
     assert (bundle / "CryoOpt").read_bytes() == b"not executed by unit tests"
 
@@ -171,7 +174,8 @@ def test_phase_command_and_timeout_only_manage_the_owned_child(
     create = Mock(return_value=process)
     stop = Mock()
     monkeypatch.setattr(subprocess, "Popen", create)
-    monkeypatch.setattr(verify_recovery, "_stop_group", stop)
+    monkeypatch.setattr(process_groups, "stop_group", stop)
+    monkeypatch.setattr(process_groups, "wait_group_exit", Mock(return_value=True))
     outcome = verify_recovery.run_phase(
         tmp_path / "CryoOpt",
         request,
@@ -181,8 +185,11 @@ def test_phase_command_and_timeout_only_manage_the_owned_child(
         tmp_path / "child.log",
         timeout=0.1,
     )
-    assert outcome == PhaseExit(321, -15 if timeout else ABRUPT_EXIT, timeout)
+    assert outcome == PhaseExit(
+        321, -15 if timeout else ABRUPT_EXIT, timeout, not timeout
+    )
     assert create.call_args.kwargs["start_new_session"] is True
     assert create.call_args.kwargs["env"]["QT_QPA_PLATFORM"] == "offscreen"
     assert create.call_args.args[0][-2:] == ["--token", "token"]
     assert all(call.args == (process,) for call in stop.call_args_list)
+    assert stop.call_count == (1 if timeout else 0)

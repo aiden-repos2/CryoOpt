@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit.test_desktop_replacement import _bundle
 from tools.desktop import verify_bundle
 from tools.desktop.build_inventory import bundle_inventory
@@ -52,7 +53,9 @@ def test_altered_previous_installation_is_rejected_before_smoke(
         (output / "previous-tested-bundle.json").read_text()
     ) == bundle_inventory(previous)
     assert "installed copy differs from the previous bundle" in report["error"]
-    assert report["removed_from_install_path"] is True
-    assert report["temporary_install_cleaned"] is True
+    assert report.get("removed_from_install_path") is not True
+    assert report["temporary_install_cleaned"] is False
+    assert report["workspace_retained"] is True
+    assert Path(report["workspace"]).is_dir()
     assert (previous / "CryoOpt").read_bytes() == b"previous original"
     assert (current / "CryoOpt").read_bytes() == b"current original"
