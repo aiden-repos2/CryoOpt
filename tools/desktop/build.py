@@ -183,6 +183,9 @@ def main() -> int:
         output / "dist" / ("CryoOpt.app" if sys.platform == "darwin" else "CryoOpt")
     )
     if matched is not None:
+        from tools.desktop.matched_notices import add_native_notices
+
+        add_native_notices(bundle, output)
         finalize_matched_bundle(bundle, matched)
     finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")

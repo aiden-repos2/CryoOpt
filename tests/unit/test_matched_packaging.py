@@ -216,12 +216,17 @@ def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
     monkeypatch.setattr(
         build, "finalize_matched_bundle", lambda *_: events.append("matched-finalize")
     )
+    monkeypatch.setattr(
+        "tools.desktop.matched_notices.add_native_notices",
+        lambda *_: events.append("native-notices"),
+    )
     monkeypatch.setattr(build, "finalize_bundle", lambda *_: events.append("inventory"))
     assert build.main() == 0
     assert events == [
         "selected",
         "metadata",
         "notices",
+        "native-notices",
         "matched-finalize",
         "inventory",
     ]
