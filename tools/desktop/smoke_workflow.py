@@ -4,6 +4,7 @@ import importlib.metadata as metadata
 import platform
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
@@ -46,6 +47,7 @@ class SmokeWorkflow:
         self.chart_ready = False
         self._chart_document: tuple[int, str] | None = None
         self.probe_pending = False
+        self._probe_completed = False
         self.outputs: SmokeOutputs | None = None
         self.report: dict[str, object] = {
             "status": "running",
@@ -84,14 +86,62 @@ class SmokeWorkflow:
             self._advance()
         except Exception as exc:
             self.window.errors.append(f"{type(exc).__name__}: {exc}")
-            self.phase = "failed"
+            self._fail()
+
+    def _fail(self) -> None:
+        if "failure" not in self.report:
+            snapshot: dict[str, object] = {"phase": self.phase}
+            self.report["failure"] = snapshot
+            observations: tuple[tuple[str, Callable[[], object]], ...] = (
+                ("pending_jobs", lambda: self.window.jobs.runner.pending_count),
+                (
+                    "active_request",
+                    lambda: (
+                        None
+                        if (request := self.window.session.active_request) is None
+                        else {"kind": request.kind, "generation": request.generation}
+                    ),
+                ),
+                ("session_generation", lambda: self.window.session.generation),
+                ("validation_current", lambda: self.window.session.validation_current),
+                (
+                    "validation_status",
+                    lambda: (
+                        None
+                        if (validation := self.window.session.validation) is None
+                        else validation.status.value
+                    ),
+                ),
+                ("result_current", lambda: self.window.session.result_current),
+                (
+                    "result_type",
+                    lambda: (
+                        None
+                        if (result := self.window.session.result) is None
+                        else type(result).__name__
+                    ),
+                ),
+                (
+                    "chart_document_loaded",
+                    lambda: self.window.results.plot.loaded_document is not None,
+                ),
+                ("chart_probe_pending", lambda: self.probe_pending),
+                ("chart_probe_completed", lambda: self._probe_completed),
+                ("chart_probe_passed", lambda: self.chart_ready),
+            )
+            for name, observe in observations:
+                try:
+                    snapshot[name] = observe()
+                except Exception as exc:
+                    snapshot[name] = {"observation_error": type(exc).__name__}
+        self.phase = "failed"
 
     def _advance(self) -> None:
         if time.monotonic() - self.started > 120 and self.phase != "closing":
             self.window.errors.append("Desktop smoke timed out after 120 seconds")
-            self.phase = "failed"
+            self._fail()
         if self.window.errors and self.phase != "closing":
-            self.phase = "failed"
+            self._fail()
         if self.phase == "failed":
             self.window.jobs.cancel()
             if self.window.jobs.runner.pending_count == 0:
@@ -145,9 +195,11 @@ class SmokeWorkflow:
         if document is None or self.probe_pending or self.chart_ready:
             return
         self.probe_pending = True
+        self._probe_completed = False
 
         def received(value: object) -> None:
             self.probe_pending = False
+            self._probe_completed = True
             if self.phase != "chart":
                 return
             self.chart_ready = (
@@ -204,6 +256,8 @@ class SmokeWorkflow:
         if not unchanged:
             self.window.errors.append("Source project changed during the smoke test")
             passed = False
+        if not passed:
+            self._fail()
         self.report.update(
             {
                 "status": "passed" if passed else "failed",
