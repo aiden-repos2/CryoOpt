@@ -1,12 +1,13 @@
 import json
-import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tools.desktop import verify_bundle
 from tools.desktop.build_inventory import file_hash
+from tools.desktop.process_groups import ProcessExit
 
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.contracts.run import AnalysisRun
@@ -194,7 +195,9 @@ def test_invalid_replacement_evidence_fails_without_claiming_reopen(
     report = json.loads((output / "verification.json").read_text())
     assert report["status"] == "failed"
     assert report.get("previous_project_reopened") is not True
-    assert report["temporary_install_cleaned"] is True
+    assert report["temporary_install_cleaned"] is False
+    assert report["workspace_retained"] is True
+    assert Path(report["workspace"]).is_dir()
     prior_file = output / "before-upgrade/saved-project.json"
     if failure != "missing-prior-project":
         expected = canonical_project_json(recorded_run.input.source_project_snapshot)
@@ -242,8 +245,8 @@ def test_smoke_forwards_exact_existing_project_path_without_launching(
 ) -> None:
     bundle = _bundle(tmp_path / "bundle", b"not executed")
     project = tmp_path / "old saved project.json"
-    process = Mock(return_value=subprocess.CompletedProcess([], 0))
-    monkeypatch.setattr(subprocess, "run", process)
+    process = Mock(return_value=ProcessExit(321, 0))
+    monkeypatch.setattr(verify_bundle, "run_owned_process", process)
     assert (
         verify_bundle.smoke(
             bundle, tmp_path / "smoke", tmp_path, "offscreen", project=project

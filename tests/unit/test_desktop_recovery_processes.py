@@ -4,7 +4,7 @@ import time
 from unittest.mock import Mock, call
 
 import pytest
-from tools.desktop import verify_recovery
+from tools.desktop import process_groups, verify_recovery
 
 
 def test_exited_leader_does_not_skip_descendant_escalation(
@@ -15,7 +15,7 @@ def test_exited_leader_does_not_skip_descendant_escalation(
     kill = Mock()
     wait = Mock(side_effect=[False, True])
     monkeypatch.setattr(os, "killpg", kill)
-    monkeypatch.setattr(verify_recovery, "_wait_group_exit", wait)
+    monkeypatch.setattr(process_groups, "wait_group_exit", wait)
     verify_recovery._stop_group(process)
     assert kill.call_args_list == [call(321, signal.SIGTERM), call(321, signal.SIGKILL)]
     assert wait.call_args_list == [call(process, timeout=5), call(process, timeout=5)]
@@ -25,7 +25,7 @@ def test_remaining_owned_group_is_reported_as_cleanup_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(os, "killpg", Mock())
-    monkeypatch.setattr(verify_recovery, "_wait_group_exit", Mock(return_value=False))
+    monkeypatch.setattr(process_groups, "wait_group_exit", Mock(return_value=False))
     with pytest.raises(RuntimeError, match="process group did not exit"):
         verify_recovery._stop_group(Mock(pid=321))
 

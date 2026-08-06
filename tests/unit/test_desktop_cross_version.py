@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from tests.reproducibility_support import sealed_run
+from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit.test_desktop_replacement import _bundle, _record
 from tools.desktop import replacement_results, verify_bundle
 from tools.desktop.build_inventory import bundle_inventory, file_hash
@@ -121,8 +122,9 @@ def test_cross_version_replacement_keeps_original_identities_and_exact_science(
     assert report["previous_installed_copy_matches"] is True
     assert report["previous_project_unchanged"] is True
     assert report["previous_project_hash"] == file_hash(prior_project)
-    assert report["temporary_install_cleaned"] is True
-    assert report["removed_from_install_path"] is True
+    assert report["temporary_install_cleaned"] == (change == "none")
+    assert report.get("removed_from_install_path", False) == (change == "none")
+    assert report["workspace_retained"] == (change != "none")
     if change == "none":
         assert report["status"] == "passed"
         assert report["previous_project_reopened"] is True
