@@ -24,6 +24,11 @@ from tools.desktop.matched_packaging import (
     matched_command,
 )
 from tools.desktop.native_notices import collect_native_notices
+from tools.desktop.qtbase_bundle_notices import (
+    add_qtbase_notices,
+    prepare_qtbase_notices,
+    verify_qtbase_notices,
+)
 from tools.desktop.runtime_notices import collect_runtime_notices
 
 
@@ -96,6 +101,7 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--qt-runtime-manifest", type=Path)
+    parser.add_argument("--qtbase-source", type=Path)
     parser.add_argument(
         "--exploratory", action="store_true", help="Allow dirty WIP inputs"
     )
@@ -103,6 +109,8 @@ def main() -> int:
         "--source-revision", help="Caller-supplied archived source revision"
     )
     arguments = parser.parse_args()
+    if arguments.qtbase_source is not None and arguments.qt_runtime_manifest is None:
+        parser.error("--qtbase-source requires --qt-runtime-manifest")
     if sys.platform not in {"darwin", "linux"}:
         parser.error(
             "only native macOS and Linux builds are supported; Windows is deferred"
@@ -120,9 +128,11 @@ def main() -> int:
     source_sizes = snapshot_source(source, snapshot)
     write_json(output / "source-files.json", source_sizes)
     matched = None
+    qtbase = None
     if arguments.qt_runtime_manifest is not None:
         matched = prepare_matched_build(arguments.qt_runtime_manifest, output)
         write_json(output / "qt-build-origins.json", select_build_runtime(matched))
+        qtbase = prepare_qtbase_notices(arguments.qtbase_source, output, matched)
     environment = environment_inventory()
     write_json(output / "build-environment.json", environment)
     versions = cast(dict[str, str], environment["packages"])
@@ -186,7 +196,9 @@ def main() -> int:
         from tools.desktop.matched_notices import add_native_notices
 
         add_native_notices(bundle, output)
+        add_qtbase_notices(bundle, qtbase)
         finalize_matched_bundle(bundle, matched)
+        verify_qtbase_notices(bundle, qtbase)
     finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0
