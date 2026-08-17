@@ -14,7 +14,7 @@ from cryoopt.contracts.validation import ValidationReport, ValidationStatus
 from cryoopt.io.project_json import ProjectJsonError
 from cryoopt.json_types import JsonValue
 from cryoopt.units import UnitConversionError
-from cryoopt.version import PROJECT_SCHEMA_VERSION
+from cryoopt.version import SUPPORTED_PROJECT_SCHEMA_VERSIONS
 
 
 def json_failure(
@@ -57,14 +57,19 @@ def unsupported_schema_failure(
     source_name: str,
     source_hash: str,
 ) -> ValidationReport | None:
-    if raw.get("schema_version") == PROJECT_SCHEMA_VERSION:
+    supplied = raw.get("schema_version")
+    if type(supplied) is int and supplied in SUPPORTED_PROJECT_SCHEMA_VERSIONS:
         return None
     diagnostic = Diagnostic(
         code="PROJECT_SCHEMA_UNSUPPORTED",
         severity=Severity.ERROR,
-        message=f"Only project schema {PROJECT_SCHEMA_VERSION} is supported.",
+        message=(
+            "Supported project schemas: "
+            + ", ".join(str(item) for item in SUPPORTED_PROJECT_SCHEMA_VERSIONS)
+            + "."
+        ),
         path="/schema_version",
-        context={"supplied": raw.get("schema_version")},
+        context={"supplied": supplied},
         remedy="Use a supported explicit migration before validation.",
     )
     return build_validation_report(

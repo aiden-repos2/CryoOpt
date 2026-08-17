@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.validation import ValidationReport
+from cryoopt.contracts.validation_v2 import ValidationReportV2
 from cryoopt.io.fingerprints import input_fingerprint
 from cryoopt.io.validation_integrity import validation_checksum
 from cryoopt.json_types import JsonValue
@@ -18,7 +19,7 @@ from cryoopt.validation_limits import (
     MAX_PROJECT_DEPTH,
     MAX_RUN_BYTES,
 )
-from cryoopt.version import FINGERPRINT_POLICY
+from cryoopt.version import FINGERPRINT_POLICY, PROJECT_FINGERPRINT_POLICY_V2
 
 MAX_VALIDATION_REPORT_BYTES = MAX_RUN_BYTES
 
@@ -40,9 +41,15 @@ def read_validation_bytes(path: str | Path) -> bytes:
 
 
 def load_validation_report(data: bytes) -> ValidationReport:
-    _load_document(data)
+    document = _load_document(data)
+    version = document.get("validation_schema_version")
+    if type(version) is not int or version not in (1, 2):
+        raise ValidationJsonError(
+            "VALIDATION_SCHEMA_INVALID", "validation schema version is unsupported"
+        )
+    contract = ValidationReport if version == 1 else ValidationReportV2
     try:
-        report = ValidationReport.model_validate_json(data, strict=True)
+        report = contract.model_validate_json(data, strict=True)
     except (RecursionError, ValueError) as exc:
         raise ValidationJsonError(
             "VALIDATION_SCHEMA_INVALID",
@@ -97,7 +104,12 @@ def _verify_valid_identity(report: ValidationReport) -> None:
             "VALIDATION_PROJECT_IDENTITY_MISMATCH",
             "validation report project identity contradicts its snapshot",
         )
-    if report.fingerprint_policy != FINGERPRINT_POLICY:
+    expected_policy = (
+        PROJECT_FINGERPRINT_POLICY_V2
+        if int(report.validation_schema_version) == 2
+        else FINGERPRINT_POLICY
+    )
+    if report.fingerprint_policy != expected_policy:
         raise ValidationJsonError(
             "VALIDATION_FINGERPRINT_POLICY_MISMATCH",
             "validation report uses an unsupported fingerprint policy",

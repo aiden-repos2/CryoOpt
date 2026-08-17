@@ -14,6 +14,7 @@ from cryoopt.application.project_failures import (
 )
 from cryoopt.application.validation_reports import hash_bytes
 from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.validation import ValidationReport
 from cryoopt.domain.project import NormalizedProject
 from cryoopt.io.fingerprints import input_fingerprint
@@ -72,7 +73,8 @@ def parse_project_bytes(
     if unsupported is not None:
         return unsupported
     try:
-        project = SystemProject.model_validate_json(data, strict=True)
+        contract = SystemProject if raw["schema_version"] == 1 else SystemProjectV2
+        project = contract.model_validate_json(data, strict=True)
     except ValidationError as exc:
         return schema_failure(exc, source_name, source_hash)
     except UnitConversionError as exc:

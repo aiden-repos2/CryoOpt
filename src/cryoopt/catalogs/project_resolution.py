@@ -249,17 +249,9 @@ def _calculation_project(
     scenarios: tuple[Scenario, ...],
 ) -> SystemProject:
     """Retain verified manifest pins after their editable references are expanded."""
-    return SystemProject.model_construct(
-        schema_version=source.schema_version,
-        project_id=source.project_id,
-        metadata=source.metadata,
-        catalog_manifests=source.catalog_manifests,
-        scenarios=scenarios,
-        model_policy=source.model_policy,
-        migration_history=source.migration_history,
-        display_preferences=source.display_preferences,
-        extensions=source.extensions,
-    )
+    values = {name: getattr(source, name) for name in type(source).model_fields}
+    values["scenarios"] = scenarios
+    return type(source).model_construct(**values)
 
 
 def _with_path(error: CatalogResolutionError, path: str) -> CatalogResolutionError:

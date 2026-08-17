@@ -50,10 +50,24 @@ def verify_run_model_evidence(run: AnalysisRun) -> None:
     if len(scenarios) != 1:
         raise ValueError("run scenario must select one authoritative evidence set")
     selected = dict(selected_model_versions(scenarios[0].system))
+    if int(run.run_schema_version) == 2:
+        study = getattr(scenarios[0], "study", None)
+        if study is not None:
+            for request in (
+                study.device,
+                study.fit,
+                study.circulation,
+                study.envelope,
+                study.cost,
+            ):
+                if request is not None:
+                    selected[request.model_id] = request.model_version
     policy = run.input.source_project_snapshot.model_policy.model_versions
     for model_id in SYSTEM_MODEL_IDS:
         selected[model_id] = policy[model_id]
-    verify_model_evidence_snapshots(selected, run.evidence_snapshot)
+    verify_model_evidence_snapshots(
+        selected, run.evidence_snapshot, run_schema_version=run.run_schema_version
+    )
 
 
 def identities_match(run: AnalysisRun) -> bool:
@@ -125,17 +139,9 @@ def _calculation_project(run: AnalysisRun) -> SystemProject:
     if tuple(record_references(scenario.system)):
         raise ValueError("calculation scenario contains unresolved catalog references")
     source = run.input.source_project_snapshot
-    return SystemProject.model_construct(
-        schema_version=source.schema_version,
-        project_id=source.project_id,
-        metadata=source.metadata,
-        catalog_manifests=source.catalog_manifests,
-        scenarios=(scenario,),
-        model_policy=source.model_policy,
-        migration_history=source.migration_history,
-        display_preferences=source.display_preferences,
-        extensions=source.extensions,
-    )
+    values = {name: getattr(source, name) for name in type(source).model_fields}
+    values["scenarios"] = (scenario,)
+    return type(source).model_construct(**values)
 
 
 def _result_payload(run: AnalysisRun) -> dict[str, object]:
@@ -147,7 +153,7 @@ def _result_payload(run: AnalysisRun) -> dict[str, object]:
         "input_fingerprint": run.input.input_fingerprint,
         "fingerprint_policy": run.input.fingerprint_policy,
     }
-    return {
+    payload = {
         "run_schema_version": run.run_schema_version,
         "engine_package_version": run.engine.package_version,
         "input": stable_input,
@@ -166,6 +172,13 @@ def _result_payload(run: AnalysisRun) -> dict[str, object]:
         "diagnostics": [_stable_diagnostic(item) for item in run.diagnostics],
         "status": _contract_json(run.status),
     }
+    if int(run.run_schema_version) == 2:
+        from cryoopt.contracts.run_v2 import AnalysisRunV2
+
+        if not isinstance(run, AnalysisRunV2):
+            raise ValueError("version-two run requires its versioned contract")
+        payload["study_results"] = _contract_json(run.study_results)
+    return payload
 
 
 def _stable_diagnostic(diagnostic: Diagnostic) -> dict[str, object]:

@@ -208,13 +208,21 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
 def field_policy(model: FrozenContract) -> FieldPolicy:
     policy = _POLICIES.get(type(model))
     if policy is None:
-        raise TypeError(f"no canonical-input policy for {type(model).__name__}")
+        from cryoopt.normalization.policy_v2 import V2_POLICIES
+
+        policy = V2_POLICIES.get(type(model))
+        if policy is None:
+            raise TypeError(f"no canonical-input policy for {type(model).__name__}")
     _validate_policy(type(model), policy)
     return policy
 
 
 def validate_policy_definitions() -> None:
+    from cryoopt.normalization.policy_v2 import V2_POLICIES
+
     for contract, policy in _POLICIES.items():
+        _validate_policy(contract, policy)
+    for contract, policy in V2_POLICIES.items():
         _validate_policy(contract, policy)
 
 
