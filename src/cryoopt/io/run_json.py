@@ -11,6 +11,7 @@ from typing import cast
 
 from cryoopt.contracts.result_serialization import result_json_payload
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.io.model_evidence import (
     ModelEvidenceMismatchError,
     ModelEvidenceUnavailableError,
@@ -51,9 +52,13 @@ def read_run_bytes(path: str | Path) -> bytes:
 
 def load_analysis_run(data: bytes) -> AnalysisRun:
     """Parse one run and recompute every self-contained identity."""
-    _load_document(data)
+    document = _load_document(data)
+    version = document.get("run_schema_version")
+    if type(version) is not int or version not in (1, 2):
+        raise RunJsonError("RUN_SCHEMA_INVALID", "run schema version is unsupported")
+    contract = AnalysisRun if version == 1 else AnalysisRunV2
     try:
-        run = AnalysisRun.model_validate_json(data, strict=True)
+        run = contract.model_validate_json(data, strict=True)
     except (RecursionError, ValueError) as exc:
         raise RunJsonError(
             "RUN_SCHEMA_INVALID", "run does not match the strict schema"

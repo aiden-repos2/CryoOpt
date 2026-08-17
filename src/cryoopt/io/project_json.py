@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.json_types import JsonValue
 from cryoopt.validation_limits import (
     MAX_FREE_TEXT_LENGTH,
@@ -65,12 +66,12 @@ def canonical_project_json(project: SystemProject) -> bytes:
 def load_system_project(data: bytes) -> SystemProject:
     """Load one strict project contract after all JSON boundary checks."""
     document = load_project_json(data)
-    if type(document.get("schema_version")) is not int or (
-        document["schema_version"] != 1
-    ):
-        raise ProjectJsonError("project schema version 1 must be explicit")
+    version = document.get("schema_version")
+    if type(version) is not int or version not in (1, 2):
+        raise ProjectJsonError("project schema version 1 or 2 must be explicit")
+    contract = SystemProject if version == 1 else SystemProjectV2
     try:
-        return SystemProject.model_validate_json(data, strict=True)
+        return contract.model_validate_json(data, strict=True)
     except (RecursionError, ValueError) as exc:
         raise ProjectJsonError(
             "project does not match the strict project schema"

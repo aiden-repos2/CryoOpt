@@ -12,6 +12,7 @@ from cryoopt.contracts.model_selections import (
 from cryoopt.contracts.project import ModelPolicy, Scenario, SystemProject
 from cryoopt.contracts.quantities import QuantityValue
 from cryoopt.contracts.record_references import record_references
+from cryoopt.contracts.response_datasets import MxcResponseDataset, PlateResponseDataset
 from cryoopt.contracts.thermal_paths import ConductiveSupport
 from cryoopt.domain.project import (
     CanonicalObject,
@@ -21,6 +22,7 @@ from cryoopt.domain.project import (
 )
 from cryoopt.json_types import JsonValue
 from cryoopt.normalization.policy import field_policy
+from cryoopt.normalization.response_datasets import normalize_response_dataset
 from cryoopt.units import UnitConversionError, normalize_to_supported_si
 
 _SEMANTIC_ID_FIELDS = (
@@ -35,6 +37,11 @@ _SEMANTIC_ID_FIELDS = (
     "record_id",
     "enclosure_id",
     "model_id",
+    "dataset_id",
+    "point_id",
+    "case_id",
+    "channel_kind",
+    "item_id",
 )
 
 
@@ -65,18 +72,18 @@ def normalize_scenario_snapshot(
         raise ValueError("calculation scenario contains unresolved catalog references")
     manifests = _applicable_manifests(source_project, source_scenario)
     model_policy = _applicable_model_policy(source_project, source_scenario)
-    content = CanonicalObject(
-        tuple(
-            sorted(
-                (
-                    ("catalog_manifests", _normalize_value(manifests)),
-                    ("model_policy", _normalize_model(model_policy)),
-                    ("project_id", source_project.project_id),
-                    ("scenario", _normalize_model(calculation_scenario)),
-                )
-            )
-        )
-    )
+    pairs = [
+        ("catalog_manifests", _normalize_value(manifests)),
+        ("model_policy", _normalize_model(model_policy)),
+        ("project_id", source_project.project_id),
+        ("scenario", _normalize_model(calculation_scenario)),
+    ]
+    fit = getattr(getattr(source_scenario, "study", None), "fit", None)
+    if fit is not None:
+        datasets = getattr(source_project, "response_datasets", ())
+        dataset = next(item for item in datasets if item.dataset_id == fit.dataset_id)
+        pairs.append(("response_dataset", _normalize_model(dataset)))
+    content = CanonicalObject(tuple(sorted(pairs)))
     return NormalizedScenario(
         project_id=source_project.project_id,
         scenario_id=scenario_id,
@@ -129,6 +136,17 @@ def _applicable_model_policy(
     model_ids.update(
         model_id for model_id, _ in selected_model_versions(source_scenario.system)
     )
+    study = getattr(source_scenario, "study", None)
+    if study is not None:
+        for request in (
+            study.device,
+            study.fit,
+            study.circulation,
+            study.envelope,
+            study.cost,
+        ):
+            if request is not None:
+                model_ids.add(request.model_id)
     pinned_versions = source_project.model_policy.model_versions
     missing = sorted(model_ids - pinned_versions.keys())
     if missing:
@@ -142,6 +160,8 @@ def _normalize_model(
     *,
     retain_invalid_units: bool = False,
 ) -> CanonicalObject:
+    if isinstance(model, (PlateResponseDataset, MxcResponseDataset)):
+        return normalize_response_dataset(model)
     pairs: list[tuple[str, CanonicalValue]] = []
     policy = field_policy(model)
     conductive_endpoints = (

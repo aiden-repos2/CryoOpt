@@ -10,8 +10,11 @@ from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.version import (
     DOCUMENT_HASH_POLICY,
     PROJECT_FINGERPRINT_POLICY,
+    PROJECT_FINGERPRINT_POLICY_V2,
     RESULT_FINGERPRINT_POLICY,
+    RESULT_FINGERPRINT_POLICY_V2,
     SCENARIO_FINGERPRINT_POLICY,
+    SCENARIO_FINGERPRINT_POLICY_V2,
 )
 
 if TYPE_CHECKING:
@@ -43,10 +46,20 @@ def validate_analysis_run(run: "AnalysisRun") -> None:
 
 
 def _validate_policy_ids(run: "AnalysisRun") -> None:
+    second = int(run.run_schema_version) == 2
     expected = (
-        (run.input.project_fingerprint_policy, PROJECT_FINGERPRINT_POLICY),
-        (run.input.fingerprint_policy, SCENARIO_FINGERPRINT_POLICY),
-        (run.result_fingerprint_policy, RESULT_FINGERPRINT_POLICY),
+        (
+            run.input.project_fingerprint_policy,
+            PROJECT_FINGERPRINT_POLICY_V2 if second else PROJECT_FINGERPRINT_POLICY,
+        ),
+        (
+            run.input.fingerprint_policy,
+            SCENARIO_FINGERPRINT_POLICY_V2 if second else SCENARIO_FINGERPRINT_POLICY,
+        ),
+        (
+            run.result_fingerprint_policy,
+            RESULT_FINGERPRINT_POLICY_V2 if second else RESULT_FINGERPRINT_POLICY,
+        ),
         (run.artifact_hash_policy, DOCUMENT_HASH_POLICY),
     )
     if any(actual != supported for actual, supported in expected):
@@ -72,6 +85,18 @@ def _selected_models(run: "AnalysisRun", scenario: Scenario) -> dict[str, str]:
     selected = dict(selected_model_versions(system))
     for model_id in SYSTEM_MODEL_IDS:
         selected[model_id] = project_versions[model_id]
+    if int(run.run_schema_version) == 2:
+        study = getattr(scenario, "study", None)
+        if study is not None:
+            for request in (
+                study.device,
+                study.fit,
+                study.circulation,
+                study.envelope,
+                study.cost,
+            ):
+                if request is not None:
+                    selected[request.model_id] = request.model_version
     return selected
 
 
@@ -141,6 +166,22 @@ def _validate_result_links(run: "AnalysisRun", scenario: Scenario) -> None:
     )
     if status_values != system_values:
         raise ValueError("run status must match the system balance")
+    if int(run.run_schema_version) == 2:
+        from cryoopt.contracts.run_v2 import AnalysisRunV2
+
+        if not isinstance(run, AnalysisRunV2):
+            raise ValueError("version-two run requires its versioned contract")
+        study = getattr(scenario, "study", None)
+        results = run.study_results
+        for name in ("device", "fit", "circulation", "envelope", "cost"):
+            requested = study is not None and getattr(study, name) is not None
+            produced = getattr(results, name) is not None
+            if requested != produced:
+                raise ValueError(f"run {name} result must match its request")
+        if (getattr(scenario, "operating_case", None) is None) != (
+            results.operating_case is None
+        ):
+            raise ValueError("run operating-case result must match its source")
     for stage in run.stage_balances:
         expected = tuple(
             item.contribution_id
@@ -161,9 +202,14 @@ def _validate_result_links(run: "AnalysisRun", scenario: Scenario) -> None:
 
 
 def _validate_evidence(run: "AnalysisRun", scenario: Scenario) -> None:
+    thermal_model_ids = set(SYSTEM_MODEL_IDS)
+    thermal_model_ids.update(
+        model_id for model_id, _ in selected_model_versions(scenario.system)
+    )
     supporting = tuple(
         reference.status
         for item in run.evidence_snapshot
+        if item.model_id in thermal_model_ids
         for reference in (item.model_card, *item.validation_evidence)
     )
     if supporting and _EVIDENCE_ORDER[run.status.evidence_status] > min(
