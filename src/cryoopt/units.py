@@ -22,6 +22,10 @@ CANONICAL_TARGET_UNITS = (
     "Hz",
     "m",
     "dB/m",
+    "mol/s",
+    "s",
+    "J",
+    "J/(mol*K^2)",
 )
 
 
