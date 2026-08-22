@@ -5,6 +5,7 @@ from dataclasses import replace
 from typing import cast
 
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.reporting.document import SECTION_TITLES, ReportFigure, ReportSection
 from cryoopt.reporting.source_disclosure import inside_record, restricted_record_paths
 from cryoopt.reporting.source_tables import field_table, named_fields, scalar_fields
@@ -130,7 +131,7 @@ def run_sections(run: AnalysisRun) -> dict[int, ReportSection]:
             "connector_notes",
         }
     )
-    return {
+    sections = {
         0: section(0, table("identity", f"Run {prefix}", identity)),
         1: section(
             1,
@@ -197,6 +198,41 @@ def run_sections(run: AnalysisRun) -> dict[int, ReportSection]:
             ),
         ),
     }
+    if isinstance(run, AnalysisRunV2):
+        study_payload = payload["study_results"]
+        assert isinstance(study_payload, Mapping)
+        fields = tuple(
+            field
+            for name, value in study_payload.items()
+            if value is not None
+            for field in scalar_fields(value, f"/study_results/{name}")
+        )
+        if fields:
+            summary = sections[1]
+            fit_note = (
+                (
+                    (
+                        "A met predeclared held-out error threshold does not "
+                        "qualify the entire hardware or engineering claim."
+                    ),
+                )
+                if run.study_results.fit is not None
+                else ()
+            )
+            sections[1] = replace(
+                summary,
+                tables=(
+                    *summary.tables,
+                    table("studies", "Study results", fields),
+                ),
+                notes=(
+                    *summary.notes,
+                    "Study states and criteria are separate from thermal status. "
+                    "Unavailable values are not zero.",
+                    *fit_note,
+                ),
+            )
+    return sections
 
 
 def reference_figures(run: AnalysisRun) -> tuple[ReportFigure, ...]:

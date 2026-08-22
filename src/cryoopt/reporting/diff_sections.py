@@ -1,6 +1,7 @@
 """Check that the supplied runs match the scenario results in the report."""
 
 from cryoopt.contracts.diff import RunOutcomeReference, ScenarioDiff
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.reporting.document import (
     SECTION_TITLES,
@@ -39,23 +40,23 @@ def match_runs(diff: ScenarioDiff, runs: tuple[AnalysisRun, ...]) -> None:
 
 def diff_section(diff: ScenarioDiff) -> ReportSection:
     source = view_source(diff)
+    fields: tuple[str, ...] = (
+        "comparison_id",
+        "artifact_hash",
+        "comparison_fingerprint",
+        "baseline_scenario_id",
+        "comparison_status",
+        "scenario_outcomes",
+        "metrics",
+        "diagnostics",
+    )
+    if isinstance(diff, ScenarioDiffV2):
+        fields += ("operating_cases", "costs")
     table = field_table(
         "diff:record",
         "Baseline, outcomes and recorded deltas",
         diff.checksum,
-        named_fields(
-            source.payload,
-            (
-                "comparison_id",
-                "artifact_hash",
-                "comparison_fingerprint",
-                "baseline_scenario_id",
-                "comparison_status",
-                "scenario_outcomes",
-                "metrics",
-                "diagnostics",
-            ),
-        ),
+        named_fields(source.payload, fields),
         fingerprint=diff.diff_fingerprint,
     )
     return ReportSection(
