@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from cryoopt.application.project_migration import convert_project_v1_to_v2
 from cryoopt.gui.output_destination import protect_project_output
 from cryoopt.gui.project_session import ProjectSession
 from cryoopt.gui.project_storage import (
@@ -15,7 +16,11 @@ from cryoopt.gui.project_storage import (
 )
 from cryoopt.gui.recovery_store import make_recovery, write_draft
 from cryoopt.gui.session_requests import SessionRequest
-from cryoopt.io.project_json import load_project_json
+from cryoopt.io.project_json import (
+    canonical_project_json,
+    load_project_json,
+    load_system_project,
+)
 
 if TYPE_CHECKING:
     from cryoopt.gui.main_window import MainWindow
@@ -75,6 +80,37 @@ class ProjectActions:
             return
         self.window.jobs.start(
             "open", lambda _: _inspect_destination(path), self._save_destination
+        )
+
+    def convert_to_v2(self) -> None:
+        session, generation = self.window.session, self.window.session.generation
+        version = session.draft.get("schema_version")
+        if type(version) is not int or version != 1:
+            self.window.show_message("Open a version-one project to convert it.")
+            return
+        default = "project-v2.json"
+        if session.source_path is not None:
+            source = Path(session.source_path)
+            default = str(source.with_name(f"{source.stem}-v2.json"))
+        path, _ = QFileDialog.getSaveFileName(
+            self.window,
+            "Save converted v2 project as",
+            default,
+            "CryoOpt project (*.json)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if not path or not self._unchanged(session, generation):
+            return
+        try:
+            protect_project_output(path, session.source_path)
+        except ValueError:
+            self.window.show_error(
+                "Choose another file; conversion cannot replace the opened project "
+                "or a symbolic link."
+            )
+            return
+        self.window.jobs.start(
+            "open", lambda _: _inspect_destination(path), self._conversion_destination
         )
 
     def save_draft(self) -> None:
@@ -154,6 +190,54 @@ class ProjectActions:
             )
             return
         self._save(path, expected, expected is not None)
+
+    def _conversion_destination(self, request: SessionRequest, outcome: object) -> None:
+        if not isinstance(outcome, tuple) or len(outcome) != 2:
+            raise TypeError("Expected a destination inspection.")
+        path, expected = outcome
+        if expected is not None:
+            answer = QMessageBox.question(
+                self.window,
+                "Replace converted project?",
+                f"Replace the inspected file at {path}?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        if not self.window.session.accepts(request):
+            self.window.show_message(
+                "The project changed while confirming conversion; choose it again."
+            )
+            return
+        self.window.jobs.start(
+            "save",
+            lambda request: self._convert_and_save(request, path, expected),
+            self._converted,
+            mutating=True,
+        )
+
+    @staticmethod
+    def _convert_and_save(
+        request: SessionRequest, path: str, expected: str | None
+    ) -> SavedProject:
+        destination = protect_project_output(path, request.source_path)
+        project = load_system_project(request.data)
+        converted = convert_project_v1_to_v2(project)
+        return save_project(
+            canonical_project_json(converted),
+            destination,
+            expected_hash=expected,
+            overwrite=expected is not None,
+        )
+
+    def _converted(self, request: SessionRequest, outcome: object) -> None:
+        if not isinstance(outcome, SavedProject):
+            raise TypeError("Expected a verified converted project.")
+        session = ProjectSession(load_project_json(outcome.written_data))
+        session.mark_saved(outcome.written_data, outcome.path, outcome.source_hash)
+        self.window.bind_session(session)
+        self.window.show_message(f"Converted project saved: {outcome.path}")
 
     def _save(self, path: str, expected: str | None, overwrite: bool) -> None:
         self.window.jobs.start(

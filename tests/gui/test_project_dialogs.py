@@ -11,7 +11,9 @@ from cryoopt.gui.project_storage import content_hash
 from cryoopt.io.project_json import load_project_json
 
 
-@pytest.mark.parametrize("command", ("open", "save_as", "save_draft"))
+@pytest.mark.parametrize(
+    "command", ("open", "save_as", "save_draft", "convert_to_v2")
+)
 @pytest.mark.parametrize("change", ("session", "generation"))
 def test_project_dialog_refuses_changed_draft(
     window: MainWindow,

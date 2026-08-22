@@ -1,9 +1,10 @@
-"""Explicit support for the one published project format; no guessed migrations."""
+"""Identify published project formats without implicit conversion."""
 
 from dataclasses import dataclass
 from typing import Literal
 
 from cryoopt.json_types import JsonValue
+from cryoopt.version import SUPPORTED_PROJECT_SCHEMA_VERSIONS
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,10 +23,13 @@ def check_version(document: dict[str, JsonValue]) -> VersionCheck:
     version = document["schema_version"]
     if type(version) is not int or version < 1:
         return VersionCheck("malformed", "schema_version must be a positive integer.")
-    if version != 1:
+    if version not in SUPPORTED_PROJECT_SCHEMA_VERSIONS:
         return VersionCheck(
             "unsupported",
-            f"Project schema {version} is not supported. Only schema 1 is published; "
+            f"Project schema {version} is not supported. Supported schemas: "
+            f"{', '.join(map(str, SUPPORTED_PROJECT_SCHEMA_VERSIONS))}; "
             "no conversion will be attempted. The original file is unchanged.",
         )
-    return VersionCheck("current", "Project schema 1; no migration is required.")
+    return VersionCheck(
+        "current", f"Project schema {version}; no migration is required."
+    )

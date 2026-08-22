@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.gui.editors.draft_values import MISSING, Draft, DraftPath, value_at
 from cryoopt.json_types import JsonValue
 
@@ -21,8 +22,12 @@ class TypeChoice:
 
 
 class ProjectSchema:
-    def __init__(self) -> None:
-        self.root = SystemProject.model_json_schema()
+    def __init__(self, version: int = 1) -> None:
+        if version not in (1, 2):
+            raise ValueError("unsupported project schema version")
+        self.version = version
+        contract = SystemProject if version == 1 else SystemProjectV2
+        self.root = contract.model_json_schema()
 
     def dereference(self, schema: Schema) -> Schema:
         if "$ref" not in schema:

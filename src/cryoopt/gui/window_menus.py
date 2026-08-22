@@ -28,6 +28,12 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     window.project_actions.save_as,
                 ),
                 (
+                    "convert_v2",
+                    "Convert v1 project to v2...",
+                    "",
+                    window.project_actions.convert_to_v2,
+                ),
+                (
                     "draft",
                     "Save local &draft...",
                     "",
