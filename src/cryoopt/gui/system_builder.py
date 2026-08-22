@@ -89,6 +89,7 @@ class SystemBuilder(QWidget):
         if not isinstance(draft, dict):
             raise TypeError("a project draft must be a JSON object")
         self._draft = deepcopy(draft)
+        self._select_schema()
         self.message.clear()
         self._refresh_navigation()
         self._show_path(self._nearest_path(self._path))
@@ -166,11 +167,18 @@ class SystemBuilder(QWidget):
         except (ValueError, KeyError, IndexError) as exc:
             self.message.setText(str(exc))
             return
+        self._select_schema()
         self.message.clear()
         self._refresh_navigation()
         if edit.refresh:
             self._show_path(self._path)
         self.draft_changed.emit(deepcopy(self._draft))
+
+    def _select_schema(self) -> None:
+        version = self._draft.get("schema_version")
+        selected = 2 if version == 2 else 1
+        if self.schemas.version != selected:
+            self.schemas = ProjectSchema(selected)
 
     def _refresh_navigation(self) -> None:
         current = self.navigation.currentItem()

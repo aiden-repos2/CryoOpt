@@ -19,6 +19,7 @@ def navigation_entries(document: Draft) -> tuple[NavigationEntry, ...]:
         ("metadata", "Project information"),
         ("scenarios", "Scenarios"),
         ("catalog_manifests", "Catalog references"),
+        ("response_datasets", "Response datasets"),
         ("model_policy", "Model policy"),
         ("migration_history", "Migration history"),
         ("display_preferences", "Display preferences"),
@@ -26,7 +27,13 @@ def navigation_entries(document: Draft) -> tuple[NavigationEntry, ...]:
     ):
         if key not in document:
             continue
-        children = _scenarios(document[key]) if key == "scenarios" else ()
+        children = (
+            _scenarios(document[key])
+            if key == "scenarios"
+            else _owners(document[key], (key,))
+            if key == "response_datasets"
+            else ()
+        )
         entries.append(NavigationEntry(label, (key,), children))
     return tuple(entries)
 
@@ -57,9 +64,32 @@ def _scenarios(value: JsonValue) -> tuple[NavigationEntry, ...]:
             for key, label in (
                 ("analysis_settings", "Analysis settings"),
                 ("assumption_notes", "Assumptions"),
+                ("operating_case", "Operating case"),
             ):
                 if key in scenario:
                     children.append(NavigationEntry(label, (*path, key)))
+            study = scenario.get("study")
+            if isinstance(study, dict):
+                study_path = (*path, "study")
+                children.append(
+                    NavigationEntry(
+                        "Studies",
+                        study_path,
+                        tuple(
+                            NavigationEntry(
+                                key.replace("_", " ").title(), (*study_path, key)
+                            )
+                            for key in (
+                                "device",
+                                "fit",
+                                "circulation",
+                                "envelope",
+                                "cost",
+                            )
+                            if key in study and study[key] is not None
+                        ),
+                    )
+                )
         entries.append(NavigationEntry(display_value(scenario), path, tuple(children)))
     return tuple(entries)
 
@@ -74,7 +104,13 @@ def _owners(value: JsonValue, path: DraftPath) -> tuple[NavigationEntry, ...]:
             identity = next(
                 (
                     owner[key]
-                    for key in ("node_id", "path_id", "cable_id", "source_id")
+                    for key in (
+                        "node_id",
+                        "path_id",
+                        "cable_id",
+                        "source_id",
+                        "dataset_id",
+                    )
                     if key in owner
                 ),
                 index + 1,
