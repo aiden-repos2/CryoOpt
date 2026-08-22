@@ -10,6 +10,7 @@ from cryoopt.contracts.diff import (
     RunOutcomeReference,
     ScenarioDiff,
 )
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.io.csv_encoding import (
     CsvFile,
     encode_csv,
@@ -17,16 +18,19 @@ from cryoopt.io.csv_encoding import (
     numeric_cell,
 )
 from cryoopt.io.diff_csv_bases import diff_bases_csv
+from cryoopt.io.diff_csv_v2 import study_diff_csv_files
 
 
 def diff_csv_files(diff: ScenarioDiff) -> tuple[CsvFile, ...]:
-    files = (
+    files: tuple[CsvFile, ...] = (
         diff_bases_csv(diff),
         _summary(diff),
         _outcomes(diff),
         _metrics(diff),
         _diagnostics(diff),
     )
+    if isinstance(diff, ScenarioDiffV2):
+        files += study_diff_csv_files(diff)
     return tuple(sorted(files, key=lambda item: item.name))
 
 

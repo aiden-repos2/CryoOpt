@@ -24,6 +24,8 @@ PROSE_KEYS = frozenset(
         "authors",
         "affiliation",
         "source_note",
+        "intended_use",
+        "load_zero_reference",
         "origin_note",
         "source_conditions",
         "assumption_notes",

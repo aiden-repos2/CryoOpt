@@ -2,6 +2,7 @@
 
 from cryoopt.contracts.cable_results import CableAssemblyResult
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.io.csv_encoding import (
     CsvFile,
     contract_cell,
@@ -10,10 +11,13 @@ from cryoopt.io.csv_encoding import (
     numeric_cell,
 )
 from cryoopt.io.run_csv_details import detail_csv_files
+from cryoopt.io.study_csv import study_csv_file
 
 
 def run_csv_files(run: AnalysisRun) -> tuple[CsvFile, ...]:
     files = (_summary(run), _stages(run), _cables(run), *detail_csv_files(run))
+    if isinstance(run, AnalysisRunV2):
+        files += (study_csv_file(run),)
     return tuple(sorted(files, key=lambda item: item.name))
 
 
