@@ -10,6 +10,7 @@ from cryoopt.contracts.diff import (
     RunOutcomeReference,
     ScenarioDiff,
 )
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.io.run_fingerprints import (
     document_checksum,
     scientific_payload_fingerprint,
@@ -26,9 +27,9 @@ def diff_checksum(diff: ScenarioDiff) -> str:
     return document_checksum(payload)
 
 
-def seal_scenario_diff(
-    diff: ScenarioDiff,
-) -> ScenarioDiff:
+def seal_scenario_diff[T: ScenarioDiff](
+    diff: T,
+) -> T:
     """Recompute the fingerprint before calculating the file checksum."""
     with_fingerprint = diff.model_copy(
         update={"comparison_fingerprint": diff_fingerprint(diff)}
@@ -45,7 +46,7 @@ def diff_checksums_match(diff: ScenarioDiff) -> bool:
 
 
 def _diff_payload(diff: ScenarioDiff) -> dict[str, object]:
-    return {
+    payload = {
         "comparison_schema_version": diff.comparison_schema_version,
         "engine_package_version": diff.engine.package_version,
         "project_id": diff.project_id,
@@ -57,6 +58,10 @@ def _diff_payload(diff: ScenarioDiff) -> dict[str, object]:
         "comparison_status": diff.status.value,
         "diagnostics": [_stable_diagnostic(item) for item in diff.diagnostics],
     }
+    if isinstance(diff, ScenarioDiffV2):
+        payload["operating_cases"] = _contracts_json(diff.operating_cases)
+        payload["costs"] = _contracts_json(diff.costs)
+    return payload
 
 
 def _stable_outcome(

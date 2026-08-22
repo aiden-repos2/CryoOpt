@@ -9,6 +9,7 @@ from math import isfinite
 from pathlib import Path
 
 from cryoopt.contracts.diff import ScenarioDiff
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.contracts.result_serialization import result_json_payload
 from cryoopt.io.diff_integrity import (
     diff_checksum,
@@ -38,11 +39,17 @@ def read_diff_bytes(path: str | Path) -> bytes:
     return data
 
 
-def load_scenario_diff(data: bytes) -> ScenarioDiff:
+def load_scenario_diff(
+    data: bytes,
+) -> ScenarioDiff | ScenarioDiffV2:
     """Read a scenario diff and verify its fingerprint and checksum."""
-    _load_document(data)
+    document = _load_document(data)
     try:
-        diff = ScenarioDiff.model_validate_json(data, strict=True)
+        version = document.get("comparison_schema_version", 1)
+        if type(version) is not int or version not in (1, 2):
+            raise ValueError("unsupported scenario diff schema version")
+        contract = ScenarioDiffV2 if version == 2 else ScenarioDiff
+        diff = contract.model_validate_json(data, strict=True)
     except (RecursionError, ValueError) as exc:
         raise DiffJsonError(
             "COMPARISON_SCHEMA_INVALID",

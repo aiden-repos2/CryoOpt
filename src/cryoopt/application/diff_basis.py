@@ -7,7 +7,11 @@ from cryoopt.analysis.diff_models import (
 )
 from cryoopt.application.project_source import ParsedProject
 from cryoopt.application.run_context import RunContext
-from cryoopt.version import PROJECT_FINGERPRINT_POLICY, __version__
+from cryoopt.version import (
+    PROJECT_FINGERPRINT_POLICY,
+    PROJECT_FINGERPRINT_POLICY_V2,
+    __version__,
+)
 
 
 def project_diff_basis(
@@ -20,7 +24,11 @@ def project_diff_basis(
         project_id=project.project_id,
         source_checksum=parsed.source_checksum,
         project_fingerprint=parsed.project_fingerprint,
-        fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
+        fingerprint_policy=(
+            PROJECT_FINGERPRINT_POLICY_V2
+            if int(project.schema_version) == 2
+            else PROJECT_FINGERPRINT_POLICY
+        ),
         engine=EngineBasis(package_version=__version__, build_id=context.build_id),
         model_versions=tuple(policy.model_versions.items()),
         catalog_manifests=tuple(
