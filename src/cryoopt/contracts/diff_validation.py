@@ -11,8 +11,10 @@ from cryoopt.contracts.diff_metric_validation import (
 )
 from cryoopt.version import (
     DIFF_FINGERPRINT_POLICY,
+    DIFF_FINGERPRINT_POLICY_V2,
     DOCUMENT_HASH_POLICY,
     PROJECT_FINGERPRINT_POLICY,
+    PROJECT_FINGERPRINT_POLICY_V2,
 )
 
 
@@ -70,9 +72,25 @@ def validate_diff(diff: ScenarioDiff) -> None:
 
 
 def _validate_policies(diff: ScenarioDiff) -> None:
+    expected_project_policy = (
+        PROJECT_FINGERPRINT_POLICY_V2
+        if int(diff.comparison_schema_version) == 2
+        else PROJECT_FINGERPRINT_POLICY
+    )
+    if diff.project_fingerprint_policy != expected_project_policy:
+        raise ValueError("scenario diff uses an unsupported project fingerprint policy")
+    if any(
+        item.basis.fingerprint_policy != diff.project_fingerprint_policy
+        for item in diff.scenario_outcomes
+    ):
+        raise ValueError("scenario outcome project policies must match")
+    expected_fingerprint_policy = (
+        DIFF_FINGERPRINT_POLICY_V2
+        if int(diff.comparison_schema_version) == 2
+        else DIFF_FINGERPRINT_POLICY
+    )
     policies = (
-        (diff.project_fingerprint_policy, PROJECT_FINGERPRINT_POLICY),
-        (diff.comparison_fingerprint_policy, DIFF_FINGERPRINT_POLICY),
+        (diff.comparison_fingerprint_policy, expected_fingerprint_policy),
         (diff.artifact_hash_policy, DOCUMENT_HASH_POLICY),
     )
     if any(actual != expected for actual, expected in policies):

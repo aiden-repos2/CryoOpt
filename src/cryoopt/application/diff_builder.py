@@ -1,7 +1,7 @@
 """Build a saved scenario diff from the calculated outcomes."""
 
 from collections.abc import Mapping
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 from cryoopt.analysis.diff_adapters import comparable_from_analysis_run
 from cryoopt.analysis.diff_models import (
@@ -18,6 +18,7 @@ from cryoopt.analysis.diff_models import (
 )
 from cryoopt.application.diff_basis_snapshot import diff_basis_snapshot
 from cryoopt.application.diff_context import DiffContext
+from cryoopt.application.diff_v2_builder import build_study_diff
 from cryoopt.application.project_preparation import PreparedProject
 from cryoopt.application.project_source import ParsedProject
 from cryoopt.contracts.diff import (
@@ -35,6 +36,7 @@ from cryoopt.contracts.diff import (
     SourceValueStatus,
     StageMetricId,
 )
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.run import AnalysisRun, EngineIdentity
 from cryoopt.contracts.validation import ValidationReport, ValidationStatus
 from cryoopt.io.diff_integrity import seal_scenario_diff
@@ -44,6 +46,7 @@ from cryoopt.version import (
     DIFF_FINGERPRINT_POLICY,
     DOCUMENT_HASH_POLICY,
     PROJECT_FINGERPRINT_POLICY,
+    PROJECT_FINGERPRINT_POLICY_V2,
     __version__,
 )
 
@@ -75,14 +78,18 @@ def build_scenario_diff(
         )
         for outcome in diff.outcomes
     )
-    draft = ScenarioDiff(
+    values: dict[str, Any] = dict(
         comparison_id=context.diff_id,
         created_at_utc=context.created_at_utc,
         engine=EngineIdentity(package_version=__version__, build_id=context.build_id),
         project_id=prepared.source_project.project_id,
         source_artifact_hash=prepared.source_checksum,
         project_fingerprint=prepared.project_fingerprint,
-        project_fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
+        project_fingerprint_policy=(
+            PROJECT_FINGERPRINT_POLICY_V2
+            if isinstance(prepared.source_project, SystemProjectV2)
+            else PROJECT_FINGERPRINT_POLICY
+        ),
         scenario_outcomes=outcome_references,
         baseline_scenario_id=diff.baseline_scenario_id,
         metrics=tuple(_metric_row(row) for row in diff.metrics),
@@ -94,6 +101,9 @@ def build_scenario_diff(
         artifact_hash_policy=DOCUMENT_HASH_POLICY,
         artifact_hash=_EMPTY_HASH,
     )
+    if isinstance(prepared.source_project, SystemProjectV2):
+        return build_study_diff(values, prepared.source_project, runs)
+    draft = ScenarioDiff(**values)
     return seal_scenario_diff(draft)
 
 
@@ -157,7 +167,11 @@ def _validate_unavailable_basis(
         project_id=project.project_id,
         source_checksum=prepared.source_checksum,
         project_fingerprint=prepared.project_fingerprint,
-        fingerprint_policy=PROJECT_FINGERPRINT_POLICY,
+        fingerprint_policy=(
+            PROJECT_FINGERPRINT_POLICY_V2
+            if isinstance(project, SystemProjectV2)
+            else PROJECT_FINGERPRINT_POLICY
+        ),
         engine=outcome.basis.engine,
         model_versions=tuple(policy.model_versions.items()),
         catalog_manifests=tuple(
