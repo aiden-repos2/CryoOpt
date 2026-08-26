@@ -63,6 +63,7 @@ def evaluate_operating_case(
             if name == "circulation"
             and studies.circulation is not None
             and studies.circulation.outcome.state == "available"
+            and studies.circulation.applicability == "applicable"
             else None
         )
         for name in case.required_study_constraints

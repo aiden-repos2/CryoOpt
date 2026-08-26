@@ -141,6 +141,13 @@ def test_missing_applicability_remains_screening_only_after_reopening(
     reference_bytes: bytes,
 ) -> None:
     project = _project(reference_bytes)
+    project["scenarios"][0]["operating_case"] = {
+        "case_id": "flow-case",
+        "workload_id": "synthetic-load",
+        "kind": "nominal",
+        "required_for_design": True,
+        "required_study_constraints": ["circulation"],
+    }
     flow_request = project["scenarios"][0]["study"]["circulation"]
     del flow_request["model_applicability_domain"]
     del flow_request["applicability_source_note"]
@@ -153,6 +160,10 @@ def test_missing_applicability_remains_screening_only_after_reopening(
     assert flow.applicability == "screening_only"
     assert envelope.feasibility_status == "feasible"
     assert envelope.applicability == "screening_only"
+    case = run.study_results.operating_case
+    assert case is not None
+    assert case.study_constraints_met["circulation"] is None
+    assert case.overall_requirements_met is None
     views = {item.view_id: item for item in run_views(run)}
     circulation = views["study-circulation"]
     envelope_view = views["study-envelope"]

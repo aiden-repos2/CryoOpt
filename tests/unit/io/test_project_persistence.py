@@ -67,7 +67,7 @@ def test_public_load_requires_an_explicit_schema_version(
     document = _document(reference_bytes)
     del document["schema_version"]
 
-    with pytest.raises(ProjectJsonError, match="version 1 must be explicit"):
+    with pytest.raises(ProjectJsonError, match="version 1 or 2 must be explicit"):
         load_system_project(json.dumps(document).encode())
 
 
