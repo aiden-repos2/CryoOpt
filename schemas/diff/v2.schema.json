@@ -1,0 +1,1598 @@
+{
+  "$defs": {
+    "ApplicabilityStatus": {
+      "enum": [
+        "applicable",
+        "screening_only",
+        "out_of_domain"
+      ],
+      "title": "ApplicabilityStatus",
+      "type": "string"
+    },
+    "CableMetricId": {
+      "enum": [
+        "mass",
+        "delay",
+        "attenuation",
+        "input_power",
+        "output_power",
+        "lost_power"
+      ],
+      "title": "CableMetricId",
+      "type": "string"
+    },
+    "CableStatusReference": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "cable_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Cable Id",
+          "type": "string"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        }
+      },
+      "required": [
+        "cable_id",
+        "calculation_status",
+        "applicability_status"
+      ],
+      "title": "CableStatusReference",
+      "type": "object"
+    },
+    "CalculationStatus": {
+      "enum": [
+        "complete",
+        "incomplete"
+      ],
+      "title": "CalculationStatus",
+      "type": "string"
+    },
+    "ChannelRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "cable_assembly_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Cable Assembly Ids",
+          "type": "array"
+        },
+        "channel_kind": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Channel Kind",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "channel_kind",
+        "count"
+      ],
+      "title": "ChannelRequirement",
+      "type": "object"
+    },
+    "CostDiff": {
+      "additionalProperties": false,
+      "properties": {
+        "ownership_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownership Delta"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CostStudyResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "comparable",
+            "outcome_unavailable",
+            "case_incomparable",
+            "capability_unmet",
+            "capability_unknown",
+            "missing_baseline_cost",
+            "missing_cost",
+            "result_unavailable",
+            "currency_mismatch",
+            "price_year_mismatch",
+            "horizon_mismatch"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "status"
+      ],
+      "title": "CostDiff",
+      "type": "object"
+    },
+    "CostLineItem": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "minimum": 0.0,
+          "title": "Amount",
+          "type": "number"
+        },
+        "category": {
+          "enum": [
+            "capital",
+            "annual_maintenance",
+            "annual_helium_loss"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "item_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Item Id",
+          "type": "string"
+        },
+        "source_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "category",
+        "amount",
+        "description",
+        "source_kind",
+        "source_note"
+      ],
+      "title": "CostLineItem",
+      "type": "object"
+    },
+    "CostStudyResult": {
+      "additionalProperties": false,
+      "properties": {
+        "annual_electricity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annual Electricity"
+        },
+        "annual_helium": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annual Helium"
+        },
+        "annual_maintenance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annual Maintenance"
+        },
+        "annual_operating_total": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Annual Operating Total"
+        },
+        "capital_total": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capital Total"
+        },
+        "currency": {
+          "maxLength": 12,
+          "minLength": 3,
+          "title": "Currency",
+          "type": "string"
+        },
+        "equipment_power_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equipment Power Note"
+        },
+        "equipment_power_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OriginKind"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "equipment_power_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Equipment Power W"
+        },
+        "horizon_years": {
+          "title": "Horizon Years",
+          "type": "number"
+        },
+        "line_items": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CostLineItem"
+          },
+          "title": "Line Items",
+          "type": "array"
+        },
+        "missing_categories": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Categories",
+          "type": "array"
+        },
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "operating_hours_per_year": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operating Hours Per Year"
+        },
+        "outcome": {
+          "$ref": "#/$defs/PackageOutcome"
+        },
+        "ownership_total": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ownership Total"
+        },
+        "price_year": {
+          "maximum": 2200,
+          "minimum": 1900,
+          "title": "Price Year",
+          "type": "integer"
+        },
+        "tariff_per_kwh": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tariff Per Kwh"
+        }
+      },
+      "required": [
+        "outcome",
+        "model_id",
+        "model_version",
+        "currency",
+        "price_year",
+        "horizon_years"
+      ],
+      "title": "CostStudyResult",
+      "type": "object"
+    },
+    "DeltaStatus": {
+      "enum": [
+        "available",
+        "outcome_ineligible",
+        "baseline_ineligible",
+        "source_unavailable",
+        "baseline_unavailable",
+        "relative_undefined",
+        "numeric_invalid"
+      ],
+      "title": "DeltaStatus",
+      "type": "string"
+    },
+    "Diagnostic": {
+      "additionalProperties": false,
+      "properties": {
+        "caused_by": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "minLength": 3,
+              "pattern": "^[A-Z][A-Z0-9_]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caused By"
+        },
+        "code": {
+          "maxLength": 96,
+          "minLength": 3,
+          "pattern": "^[A-Z][A-Z0-9_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/FrozenMapping_str_JsonValue_"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        },
+        "path": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Path",
+          "type": "string"
+        },
+        "remedy": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remedy"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "Diagnostic",
+      "type": "object"
+    },
+    "DiffBasisSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_manifests": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DiffCatalogManifest"
+          },
+          "title": "Catalog Manifests",
+          "type": "array"
+        },
+        "engine": {
+          "$ref": "#/$defs/EngineIdentity"
+        },
+        "fingerprint_policy": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Fingerprint Policy",
+          "type": "string"
+        },
+        "model_versions": {
+          "items": {
+            "$ref": "#/$defs/DiffModelVersion"
+          },
+          "minItems": 1,
+          "title": "Model Versions",
+          "type": "array"
+        },
+        "numerical_policy_id": {
+          "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$",
+          "title": "Numerical Policy Id",
+          "type": "string"
+        },
+        "numerical_policy_version": {
+          "minimum": 1,
+          "title": "Numerical Policy Version",
+          "type": "integer"
+        },
+        "physical_constants_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Physical Constants Version",
+          "type": "string"
+        },
+        "project_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Project Fingerprint",
+          "type": "string"
+        },
+        "project_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Project Id",
+          "type": "string"
+        },
+        "source_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source checksum",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project_id",
+        "source_artifact_hash",
+        "project_fingerprint",
+        "fingerprint_policy",
+        "engine",
+        "model_versions",
+        "numerical_policy_id",
+        "numerical_policy_version",
+        "physical_constants_version"
+      ],
+      "title": "DiffBasisSnapshot",
+      "type": "object"
+    },
+    "DiffCatalogManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Catalog Id",
+          "type": "string"
+        },
+        "catalog_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Catalog Version",
+          "type": "string"
+        },
+        "manifest_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Manifest Hash",
+          "type": "string"
+        }
+      },
+      "required": [
+        "catalog_id",
+        "catalog_version",
+        "manifest_hash"
+      ],
+      "title": "DiffCatalogManifest",
+      "type": "object"
+    },
+    "DiffMetricCell": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Absolute Delta"
+        },
+        "absolute_status": {
+          "$ref": "#/$defs/DeltaStatus"
+        },
+        "diagnostic_codes": {
+          "default": [],
+          "items": {
+            "maxLength": 96,
+            "minLength": 3,
+            "pattern": "^[A-Z][A-Z0-9_]+$",
+            "type": "string"
+          },
+          "title": "Diagnostic Codes",
+          "type": "array"
+        },
+        "relative_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Relative Delta"
+        },
+        "relative_status": {
+          "$ref": "#/$defs/DeltaStatus"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "source_status": {
+          "$ref": "#/$defs/SourceValueStatus"
+        },
+        "source_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Value"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "source_value",
+        "source_status",
+        "absolute_delta",
+        "absolute_status",
+        "relative_delta",
+        "relative_status"
+      ],
+      "title": "DiffMetricCell",
+      "type": "object"
+    },
+    "DiffMetricRow": {
+      "additionalProperties": false,
+      "properties": {
+        "cable_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cable Id"
+        },
+        "cells": {
+          "items": {
+            "$ref": "#/$defs/DiffMetricCell"
+          },
+          "minItems": 2,
+          "title": "Cells",
+          "type": "array"
+        },
+        "metric_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StageMetricId"
+            },
+            {
+              "$ref": "#/$defs/CableMetricId"
+            }
+          ],
+          "title": "Metric Id"
+        },
+        "scope": {
+          "$ref": "#/$defs/MetricScope"
+        },
+        "stage_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stage Id"
+        },
+        "unit": {
+          "enum": [
+            "W",
+            "1",
+            "kg",
+            "s",
+            "dB"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "metric_id",
+        "unit",
+        "cells"
+      ],
+      "title": "DiffMetricRow",
+      "type": "object"
+    },
+    "DiffModelVersion": {
+      "additionalProperties": false,
+      "properties": {
+        "model_id": {
+          "pattern": "^SM-[A-Z]{3}-[0-9]{3}$",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "model_version"
+      ],
+      "title": "DiffModelVersion",
+      "type": "object"
+    },
+    "DiffStatus": {
+      "enum": [
+        "complete",
+        "incomplete",
+        "failed"
+      ],
+      "title": "DiffStatus",
+      "type": "string"
+    },
+    "EngineIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "build_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Build Id"
+        },
+        "package_version": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_version"
+      ],
+      "title": "EngineIdentity",
+      "type": "object"
+    },
+    "EvidenceStatus": {
+      "enum": [
+        "validated",
+        "verified",
+        "unreviewed",
+        "not_assessed"
+      ],
+      "title": "EvidenceStatus",
+      "type": "string"
+    },
+    "FeasibilityStatus": {
+      "enum": [
+        "feasible",
+        "infeasible",
+        "heating_required",
+        "indeterminate_zero_capacity",
+        "unavailable"
+      ],
+      "title": "FeasibilityStatus",
+      "type": "string"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__Union_bool__NoneType__": {
+      "patternProperties": {
+        "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "type": "object"
+    },
+    "FrozenMapping_Annotated_str__StringConstraints__int_": {
+      "patternProperties": {
+        "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
+          "type": "integer"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "type": "object"
+    },
+    "FrozenMapping_str_JsonValue_": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MetricScope": {
+      "enum": [
+        "stage",
+        "cable"
+      ],
+      "title": "MetricScope",
+      "type": "string"
+    },
+    "OperatingCase": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "nominal",
+            "adverse",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "required_channels": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ChannelRequirement"
+          },
+          "title": "Required Channels",
+          "type": "array"
+        },
+        "required_for_design": {
+          "title": "Required For Design",
+          "type": "boolean"
+        },
+        "required_stage_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "title": "Required Stage Ids",
+          "type": "array"
+        },
+        "required_study_constraints": {
+          "default": [],
+          "items": {
+            "enum": [
+              "qubit_population",
+              "readout_occupation",
+              "circulation"
+            ],
+            "type": "string"
+          },
+          "title": "Required Study Constraints",
+          "type": "array"
+        },
+        "workload_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Workload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "workload_id",
+        "kind",
+        "required_for_design"
+      ],
+      "title": "OperatingCase",
+      "type": "object"
+    },
+    "OperatingCaseDiff": {
+      "additionalProperties": false,
+      "properties": {
+        "case": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperatingCase"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "installation_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Installation Id"
+        },
+        "operating_configuration_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operating Configuration Id"
+        },
+        "operating_state_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Operating State Id"
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OperatingCaseResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "same_configuration": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Same Configuration"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "smallest_margin_delta_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Smallest Margin Delta W"
+        },
+        "status": {
+          "enum": [
+            "comparable",
+            "outcome_unavailable",
+            "missing_baseline_case",
+            "missing_case",
+            "workload_mismatch",
+            "requirements_mismatch",
+            "result_unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "status"
+      ],
+      "title": "OperatingCaseDiff",
+      "type": "object"
+    },
+    "OperatingCaseResult": {
+      "additionalProperties": false,
+      "properties": {
+        "available_channels": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__int_"
+        },
+        "case_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "channel_requirements_met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Channel Requirements Met"
+        },
+        "kind": {
+          "enum": [
+            "nominal",
+            "adverse",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "overall_requirements_met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Overall Requirements Met"
+        },
+        "required_channels": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__int_"
+        },
+        "required_for_decision": {
+          "title": "Required For Decision",
+          "type": "boolean"
+        },
+        "smallest_stage_margin_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Smallest Stage Margin W"
+        },
+        "study_constraints_met": {
+          "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__Union_bool__NoneType__"
+        },
+        "thermal_limits_met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thermal Limits Met"
+        },
+        "workload_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Workload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "workload_id",
+        "kind",
+        "required_for_decision"
+      ],
+      "title": "OperatingCaseResult",
+      "type": "object"
+    },
+    "OriginKind": {
+      "enum": [
+        "measured",
+        "sourced_estimate",
+        "engineering_assumption"
+      ],
+      "title": "OriginKind",
+      "type": "string"
+    },
+    "PackageOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "state": {
+          "enum": [
+            "available",
+            "unavailable",
+            "out_of_domain",
+            "failed"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "PackageOutcome",
+      "type": "object"
+    },
+    "ReportOutcomeReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "basis": {
+          "$ref": "#/$defs/DiffBasisSnapshot"
+        },
+        "outcome_type": {
+          "const": "validation_report",
+          "default": "validation_report",
+          "title": "Outcome Type",
+          "type": "string"
+        },
+        "report_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Report Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ValidationStatus"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "scenario_id",
+        "basis",
+        "report_id",
+        "status"
+      ],
+      "title": "ReportOutcomeReference",
+      "type": "object"
+    },
+    "RunEnvironment": {
+      "additionalProperties": false,
+      "properties": {
+        "dependencies": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "locale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Locale"
+        },
+        "platform": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Platform",
+          "type": "string"
+        },
+        "python_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Python Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "python_version",
+        "platform"
+      ],
+      "title": "RunEnvironment",
+      "type": "object"
+    },
+    "RunOutcomeReference": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "basis": {
+          "$ref": "#/$defs/DiffBasisSnapshot"
+        },
+        "cable_statuses": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CableStatusReference"
+          },
+          "title": "Cable Statuses",
+          "type": "array"
+        },
+        "input_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Input Fingerprint",
+          "type": "string"
+        },
+        "outcome_type": {
+          "const": "analysis_run",
+          "default": "analysis_run",
+          "title": "Outcome Type",
+          "type": "string"
+        },
+        "result_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Result Fingerprint",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "stage_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Stage Ids",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/RunStatus"
+        }
+      },
+      "required": [
+        "artifact_hash",
+        "scenario_id",
+        "basis",
+        "run_id",
+        "input_fingerprint",
+        "result_fingerprint",
+        "status",
+        "stage_ids"
+      ],
+      "title": "RunOutcomeReference",
+      "type": "object"
+    },
+    "RunStatus": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability_status": {
+          "$ref": "#/$defs/ApplicabilityStatus"
+        },
+        "calculation_status": {
+          "$ref": "#/$defs/CalculationStatus"
+        },
+        "evidence_status": {
+          "$ref": "#/$defs/EvidenceStatus"
+        },
+        "feasibility_status": {
+          "$ref": "#/$defs/FeasibilityStatus"
+        }
+      },
+      "required": [
+        "calculation_status",
+        "applicability_status",
+        "evidence_status",
+        "feasibility_status"
+      ],
+      "title": "RunStatus",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SourceValueStatus": {
+      "enum": [
+        "available",
+        "outcome_unavailable",
+        "stage_missing",
+        "cable_missing",
+        "cable_unavailable",
+        "metric_unavailable"
+      ],
+      "title": "SourceValueStatus",
+      "type": "string"
+    },
+    "StageMetricId": {
+      "enum": [
+        "signed_balance",
+        "cooling_required",
+        "capacity_required",
+        "capacity",
+        "margin",
+        "utilization",
+        "reserve_fraction"
+      ],
+      "title": "StageMetricId",
+      "type": "string"
+    },
+    "ValidationStatus": {
+      "enum": [
+        "valid",
+        "invalid",
+        "resource_error"
+      ],
+      "title": "ValidationStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checksum",
+      "type": "string"
+    },
+    "artifact_hash_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Checksum policy",
+      "type": "string"
+    },
+    "baseline_scenario_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Baseline Scenario Id",
+      "type": "string"
+    },
+    "comparison_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Diff fingerprint",
+      "type": "string"
+    },
+    "comparison_fingerprint_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Diff fingerprint policy",
+      "type": "string"
+    },
+    "comparison_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Diff ID",
+      "type": "string"
+    },
+    "comparison_schema_version": {
+      "const": 2,
+      "default": 2,
+      "title": "Schema version",
+      "type": "integer"
+    },
+    "comparison_status": {
+      "$ref": "#/$defs/DiffStatus",
+      "title": "Status"
+    },
+    "costs": {
+      "items": {
+        "$ref": "#/$defs/CostDiff"
+      },
+      "title": "Costs",
+      "type": "array"
+    },
+    "created_at_utc": {
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "diagnostics": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Diagnostic"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    },
+    "engine": {
+      "$ref": "#/$defs/EngineIdentity"
+    },
+    "environment": {
+      "$ref": "#/$defs/RunEnvironment"
+    },
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/DiffMetricRow"
+      },
+      "title": "Metrics",
+      "type": "array"
+    },
+    "operating_cases": {
+      "items": {
+        "$ref": "#/$defs/OperatingCaseDiff"
+      },
+      "title": "Operating Cases",
+      "type": "array"
+    },
+    "project_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Project Fingerprint",
+      "type": "string"
+    },
+    "project_fingerprint_policy": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Project Fingerprint Policy",
+      "type": "string"
+    },
+    "project_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "scenario_outcomes": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "analysis_run": "#/$defs/RunOutcomeReference",
+            "validation_report": "#/$defs/ReportOutcomeReference"
+          },
+          "propertyName": "outcome_type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/RunOutcomeReference"
+          },
+          {
+            "$ref": "#/$defs/ReportOutcomeReference"
+          }
+        ]
+      },
+      "minItems": 2,
+      "title": "Scenario Outcomes",
+      "type": "array"
+    },
+    "source_artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Source checksum",
+      "type": "string"
+    }
+  },
+  "required": [
+    "artifact_hash",
+    "comparison_id",
+    "created_at_utc",
+    "engine",
+    "project_id",
+    "source_artifact_hash",
+    "project_fingerprint",
+    "project_fingerprint_policy",
+    "scenario_outcomes",
+    "baseline_scenario_id",
+    "metrics",
+    "comparison_status",
+    "comparison_fingerprint",
+    "comparison_fingerprint_policy",
+    "environment",
+    "artifact_hash_policy",
+    "operating_cases",
+    "costs"
+  ],
+  "title": "ScenarioDiffV2",
+  "type": "object"
+}

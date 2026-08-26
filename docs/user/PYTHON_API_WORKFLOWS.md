@@ -32,6 +32,32 @@ print(outcome.status)
 `ValidationReport`; invalid scientific input is a typed outcome rather than a
 normal traceback.
 
+Version 2 adds optional system-specific studies without changing this analysis
+entry point. Existing version 1 projects remain supported:
+
+```python
+from pathlib import Path
+
+from cryoopt import (
+    AnalysisRunV2,
+    analyze_project_file,
+    convert_project_v1_to_v2,
+    read_system_project,
+    write_system_project,
+)
+
+original = read_system_project(Path("examples/first_slice/project.json"))
+converted = convert_project_v1_to_v2(original)
+write_system_project(Path("out/project-v2.json"), converted)
+
+outcome = analyze_project_file("out/project-v2.json")
+if isinstance(outcome, AnalysisRunV2):
+    print(outcome.study_results)  # Empty until a study is requested.
+```
+
+See [System-specific studies](STUDIES.md) for the inputs, statuses and
+limits of the optional calculations.
+
 For a project with multiple scenarios, select one explicitly:
 
 ```python
