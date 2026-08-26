@@ -29,6 +29,7 @@ from cryoopt.application.export_result import (
     export_result_bytes,
     export_result_file,
 )
+from cryoopt.application.project_migration import convert_project_v1_to_v2
 from cryoopt.application.reference_projects import (
     REFERENCE_PROJECT_IDS,
     ReferenceProjectId,
@@ -49,7 +50,9 @@ from cryoopt.application.validate_project import (
 )
 from cryoopt.contracts.catalog_file import CatalogCsvMetadata, CatalogFile
 from cryoopt.contracts.diff import ScenarioDiff
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.contracts.project import SystemProject
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.reproducibility import (
     ObservationStatus,
     QuantityKind,
@@ -61,6 +64,7 @@ from cryoopt.contracts.reproducibility import (
     ToleranceRule,
 )
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.contracts.validation import ValidationReport
 from cryoopt.domain.context import AnalysisContext
 from cryoopt.io.catalog_csv import (
@@ -129,6 +133,7 @@ __all__ = [
     "AnalysisContext",
     "AnalysisOutcome",
     "AnalysisRun",
+    "AnalysisRunV2",
     "CatalogCsvError",
     "CatalogCsvMetadata",
     "CatalogFile",
@@ -156,10 +161,12 @@ __all__ = [
     "ReproducibilityTolerancePolicy",
     "RunJsonError",
     "ScenarioDiff",
+    "ScenarioDiffV2",
     "ScenarioSelectionError",
     "StageContributorBreakdown",
     "StageContributorRow",
     "SystemProject",
+    "SystemProjectV2",
     "ToleranceRule",
     "ValidationJsonError",
     "ValidationReport",
@@ -179,6 +186,7 @@ __all__ = [
     "compare_run_files",
     "compare_run_objects",
     "diff_csv_files",
+    "convert_project_v1_to_v2",
     "default_reproducibility_context",
     "export_result_bytes",
     "export_result_file",
