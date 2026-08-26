@@ -43,7 +43,9 @@ Without all categories, it shows known subtotals but no ownership total.
 An `operating_case` records the workload, required stages, channels, and study
 checks for a named nominal or adverse case. To verify a channel count, name the
 corresponding cable assembly IDs; without that mapping the channel check is
-unknown. Compare cases with the same workload and requirements. Different
+unknown. A cable assembly can count toward only one channel kind; shared or
+multiplexed wiring needs a separate explicit capacity model. Compare cases with
+the same workload and requirements. Different
 capability is labeled, not described as an efficiency gain. These are checks of
 the supplied cases, not a probability or a guarantee about unexamined cases.
 

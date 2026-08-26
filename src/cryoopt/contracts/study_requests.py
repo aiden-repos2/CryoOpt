@@ -40,6 +40,13 @@ class OperatingCase(FrozenContract):
         for requirement in self.required_channels:
             if duplicate_values(requirement.cable_assembly_ids):
                 raise ValueError("channel cable assembly IDs must be unique")
+        assigned_ids = tuple(
+            cable_id
+            for requirement in self.required_channels
+            for cable_id in requirement.cable_assembly_ids
+        )
+        if duplicate_values(assigned_ids):
+            raise ValueError("a cable assembly cannot satisfy multiple channel kinds")
         if duplicate_values(self.required_stage_ids):
             raise ValueError("required stage IDs must be unique")
         if len(set(self.required_study_constraints)) != len(

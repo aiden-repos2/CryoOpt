@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.project_v2 import SystemProjectV2
+from cryoopt.contracts.study_requests import OperatingCase
 
 
 def _v2(reference_bytes: bytes) -> dict:
@@ -208,6 +209,32 @@ def test_device_temperature_and_case_requirements(reference_bytes: bytes) -> Non
     ] = "m"
     with pytest.raises(ValidationError):
         _validate(document)
+
+
+def test_operating_case_cannot_double_count_cable_assemblies() -> None:
+    with pytest.raises(ValidationError, match="multiple channel kinds"):
+        OperatingCase.model_validate_json(
+            json.dumps(
+                {
+                    "case_id": "shared-cable-case",
+                    "workload_id": "synthetic-workload",
+                    "kind": "nominal",
+                    "required_for_design": True,
+                    "required_channels": [
+                        {
+                            "channel_kind": "drive",
+                            "count": 8,
+                            "cable_assembly_ids": ["shared-assembly"],
+                        },
+                        {
+                            "channel_kind": "readout",
+                            "count": 8,
+                            "cable_assembly_ids": ["shared-assembly"],
+                        },
+                    ],
+                }
+            )
+        )
 
 
 def test_all_optional_request_types_and_exact_policy(reference_bytes: bytes) -> None:
