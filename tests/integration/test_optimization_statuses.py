@@ -1,0 +1,182 @@
+"""Exclude designs with unresolved requirements from the ranking."""
+
+import pytest
+from tests.integration._optimization_support import (
+    authored_document,
+    authored_problem,
+    cable_document,
+    generated_problem,
+    project,
+    ref,
+)
+
+from cryoopt.application.optimization_candidates import OptimizationInputError
+from cryoopt.application.optimization_evaluation import evaluate_optimization
+from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
+from cryoopt.contracts.optimization_problem import (
+    MetricTarget,
+    OptimizationObjective,
+)
+
+
+def _cost(currency: str) -> dict:
+    return {
+        "currency": currency,
+        "price_year": 2026,
+        "horizon_years": 5,
+        "equipment_power": {"value": 100, "unit": "W"},
+        "equipment_power_source": "engineering_assumption",
+        "equipment_power_note": "Synthetic planning input",
+        "operating_hours_per_year": 1000,
+        "tariff_per_kwh": 0.1,
+        "line_items": [
+            {
+                "item_id": name,
+                "category": category,
+                "amount": amount,
+                "description": name,
+                "source_kind": "engineering_assumption",
+                "source_note": "Synthetic planning input",
+            }
+            for name, category, amount in (
+                ("hardware", "capital", 100),
+                ("service", "annual_maintenance", 5),
+                ("helium", "annual_helium_loss", 2),
+            )
+        ],
+    }
+
+
+def test_differing_cost_bases_make_all_feasible_values_incomparable() -> None:
+    base = authored_document()
+    base["model_policy"]["physical_constants_version"] = PHYSICAL_CONSTANTS_VERSION_V2
+    base["model_policy"]["model_versions"]["SM-CST-001"] = "1.0.0"
+    base["scenarios"][0]["study"] = {"cost": _cost("USD")}
+    other = authored_document()
+    other["project_id"] = "cost-eur-design"
+    other["model_policy"]["physical_constants_version"] = PHYSICAL_CONSTANTS_VERSION_V2
+    other["model_policy"]["model_versions"]["SM-CST-001"] = "1.0.0"
+    other["scenarios"][0]["study"] = {"cost": _cost("EUR")}
+    first, second = project(base), project(other)
+    problem = authored_problem((first, second)).model_copy(
+        update={
+            "objectives": (
+                OptimizationObjective(
+                    metric=MetricTarget(metric_id="ownership_total", case_id="nominal"),
+                    direction="min",
+                ),
+            )
+        }
+    )
+
+    evaluation = evaluate_optimization(
+        problem,
+        {
+            ref(first).project_fingerprint: first,
+            ref(second).project_fingerprint: second,
+        },
+    )
+
+    assert [item.outcome for item in evaluation.candidates] == [
+        "incomparable",
+        "incomparable",
+    ]
+    assert all(item.objectives[0].value is not None for item in evaluation.candidates)
+    assert all(item.case_runs for item in evaluation.candidates)
+
+
+def test_out_of_domain_required_circulation_cannot_win() -> None:
+    document = cable_document()
+    document["model_policy"]["physical_constants_version"] = (
+        PHYSICAL_CONSTANTS_VERSION_V2
+    )
+    document["model_policy"]["model_versions"]["SM-CIR-001"] = "1.0.0"
+    document["scenarios"][0]["operating_case"]["required_study_constraints"] = [
+        "circulation"
+    ]
+    document["scenarios"][0]["study"] = {
+        "circulation": {
+            "mxc_stage_id": "stage-50k",
+            "model_kind": "full_95_11",
+            "inlet_temperature": {"value": 20, "unit": "K"},
+            "heat_load_source": "selected_stage_total",
+            "heat_load_basis": "total_heat",
+            "study_domain": {
+                "minimum": {"value": 49, "unit": "K"},
+                "maximum": {"value": 51, "unit": "K"},
+            },
+            "model_applicability_domain": {
+                "minimum": {"value": 0.01, "unit": "K"},
+                "maximum": {"value": 1, "unit": "K"},
+            },
+            "applicability_source_note": "Synthetic restricted domain",
+            "available_flow_limit": {"value": 1, "unit": "mol/s"},
+        }
+    }
+    source = project(document)
+    problem = generated_problem(source)
+
+    evaluation = evaluate_optimization(
+        problem, {ref(source).project_fingerprint: source}
+    )
+
+    assert evaluation.candidates[0].outcome == "out_of_domain"
+    assert evaluation.candidates[0].case_runs
+
+
+def test_later_case_resource_failure_leaves_no_partial_candidate_run() -> None:
+    document = cable_document(two_cases=True)
+    second = document["scenarios"][1]
+    capacity = second["system"]["nodes"][1]["capacity"]["record"]
+    second["system"]["nodes"][1]["capacity"]["record"] = {
+        "source_kind": "catalog",
+        "catalog_id": "unavailable-capacity",
+        "record_id": capacity["record_id"],
+        "record_version": capacity["record_version"],
+    }
+    document["catalog_manifests"] = [
+        {
+            "catalog_id": "unavailable-capacity",
+            "catalog_version": "1.0.0",
+            "content_hash": "sha256:" + "a" * 64,
+            "source_kind": "bundled",
+            "expected_evidence_status": "verified",
+            "expected_licensing_status": "approved",
+        }
+    ]
+    source = project(document)
+    problem = generated_problem(source)
+
+    evaluation = evaluate_optimization(
+        problem, {ref(source).project_fingerprint: source}
+    )
+
+    assert evaluation.candidates[0].outcome == "evaluation_failed"
+    assert evaluation.candidates[0].case_runs == ()
+    assert evaluation.runs == ()
+    assert evaluation.candidates[0].diagnostics
+
+
+def test_repeated_candidate_runs_keep_scientific_identity() -> None:
+    source = project(cable_document())
+    problem = generated_problem(source)
+    projects = {ref(source).project_fingerprint: source}
+
+    first = evaluate_optimization(problem, projects)
+    repeated = evaluate_optimization(problem, projects)
+
+    assert first.candidates[0].objectives == repeated.candidates[0].objectives
+    assert first.runs[0].input.project_fingerprint == (
+        repeated.runs[0].input.project_fingerprint
+    )
+    assert first.runs[0].result_fingerprint == repeated.runs[0].result_fingerprint
+
+
+def test_hardware_cannot_change_between_required_cases() -> None:
+    document = cable_document(two_cases=True)
+    document["scenarios"][1]["system"]["cable_assemblies"][0]["count"] = 1
+    source = project(document)
+    problem = generated_problem(source)
+
+    with pytest.raises(OptimizationInputError, match="different physical hardware"):
+        evaluate_optimization(problem, {ref(source).project_fingerprint: source})
