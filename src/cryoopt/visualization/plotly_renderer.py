@@ -36,6 +36,16 @@ def plotly_html(view: ViewSpec, *, metric_id: str | None = None) -> str:
         )
         layout["xaxis"] = {"type": "linear", "title": temperature_label}
         layout["yaxis"] = {"type": "linear", "title": "Capacity (W)"}
+    elif view.view_id == "optimization-pareto":
+        axes = tuple(
+            item.label
+            for item in view.columns
+            if item.column_id in {"objective_0", "objective_1"}
+        )
+        if len(axes) != 2:
+            raise ValueError("Pareto view requires two plotted objectives")
+        layout["xaxis"] = {"type": "linear", "title": axes[0]}
+        layout["yaxis"] = {"type": "linear", "title": axes[1]}
     elif view.rows and (metrics := selected_metrics(view, metric_id)):
         unit = row_cell(view, view.rows[0], metrics[0]).display_unit
         layout["yaxis"]["title"] = f"Value ({unit})" if unit else "Value"

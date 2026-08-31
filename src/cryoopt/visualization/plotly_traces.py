@@ -14,6 +14,10 @@ from cryoopt.visualization.view_types import ViewSpec
 
 
 def plot_traces(view: ViewSpec, metric_id: str | None) -> list[dict[str, Any]]:
+    if view.view_id == "optimization-pareto":
+        if metric_id is not None:
+            raise ValueError("Pareto view uses its first two declared objectives")
+        return _pareto(view)
     if view.kind == "heat_flow":
         if metric_id not in {None, "heat_current_w"}:
             raise ValueError(f"unknown heat-flow metric: {metric_id}")
@@ -43,6 +47,45 @@ def plot_traces(view: ViewSpec, metric_id: str | None) -> list[dict[str, Any]]:
             }
         )
     return traces
+
+
+def _pareto(view: ViewSpec) -> list[dict[str, Any]]:
+    if not view.rows:
+        return []
+    objective_columns = tuple(
+        item.column_id
+        for item in view.columns
+        if item.column_id.startswith("objective_")
+    )
+    if len(objective_columns) not in (2, 3):
+        raise ValueError("Pareto view requires two or three objective columns")
+    x = tuple(row_cell(view, row, objective_columns[0]) for row in view.rows)
+    y = tuple(row_cell(view, row, objective_columns[1]) for row in view.rows)
+    third = (
+        tuple(row_cell(view, row, objective_columns[2]) for row in view.rows)
+        if len(objective_columns) == 3
+        else None
+    )
+    details = []
+    for index, row in enumerate(view.rows):
+        parts = [row.row_id, cell_detail(x[index]), cell_detail(y[index])]
+        if third is not None:
+            parts.append(cell_detail(third[index]))
+        details.append(escape(" | ".join(parts)))
+    return [
+        {
+            "type": "scatter",
+            "name": "Nondominated supplied designs",
+            "mode": "markers",
+            "x": [numeric_value(cell) for cell in x],
+            "y": [numeric_value(cell) for cell in y],
+            "ids": [cell.cell_id for cell in y],
+            "customdata": details,
+            "hovertemplate": "%{customdata}<extra></extra>",
+            "marker": {"symbol": "circle", "size": 10},
+            "connectgaps": False,
+        }
+    ]
 
 
 def _flow(view: ViewSpec) -> list[dict[str, Any]]:
