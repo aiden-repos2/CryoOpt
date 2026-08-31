@@ -6,6 +6,8 @@ from cryoopt.contracts.catalog_file import CatalogFile
 from cryoopt.contracts.diff import ScenarioDiff
 from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.contracts.export import ExportManifest
+from cryoopt.contracts.optimization_problem import OptimizationProblem
+from cryoopt.contracts.optimization_result import OptimizationResult
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.reproducibility import ReproducibilityReport
@@ -19,6 +21,8 @@ SCHEMA_CONTRACTS: tuple[tuple[str, type[BaseModel]], ...] = (
     ("schemas/diff/v1.schema.json", ScenarioDiff),
     ("schemas/diff/v2.schema.json", ScenarioDiffV2),
     ("schemas/export/v1.schema.json", ExportManifest),
+    ("schemas/optimization/problem/v1.schema.json", OptimizationProblem),
+    ("schemas/optimization/result/v1.schema.json", OptimizationResult),
     ("schemas/project/v1.schema.json", SystemProject),
     ("schemas/project/v2.schema.json", SystemProjectV2),
     ("schemas/reproducibility/v1.schema.json", ReproducibilityReport),

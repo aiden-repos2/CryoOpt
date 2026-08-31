@@ -1,0 +1,574 @@
+{
+  "$defs": {
+    "CandidateResult": {
+      "additionalProperties": false,
+      "properties": {
+        "assignment": {
+          "items": {
+            "$ref": "#/$defs/OptionAssignment"
+          },
+          "title": "Assignment",
+          "type": "array"
+        },
+        "candidate_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "case_runs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CaseRunReference"
+          },
+          "title": "Case Runs",
+          "type": "array"
+        },
+        "constraints": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ConstraintResult"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "diagnostics": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "title": "Diagnostics",
+          "type": "array"
+        },
+        "materialized_project_fingerprint": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Materialized Project Fingerprint"
+        },
+        "objectives": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/MetricValue"
+          },
+          "title": "Objectives",
+          "type": "array"
+        },
+        "outcome": {
+          "enum": [
+            "feasible",
+            "infeasible",
+            "unknown",
+            "invalid",
+            "out_of_domain",
+            "incomparable",
+            "evaluation_failed"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "source_project_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source Project Fingerprint",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "assignment",
+        "source_project_fingerprint",
+        "outcome"
+      ],
+      "title": "CandidateResult",
+      "type": "object"
+    },
+    "CaseRunReference": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "overall_requirements_met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Overall Requirements Met"
+        },
+        "run_artifact_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run checksum",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "run_result_fingerprint": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Run Result Fingerprint",
+          "type": "string"
+        },
+        "scenario_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Scenario Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "scenario_id",
+        "run_id",
+        "run_artifact_hash",
+        "run_result_fingerprint",
+        "overall_requirements_met"
+      ],
+      "title": "CaseRunReference",
+      "type": "object"
+    },
+    "ConstraintResult": {
+      "additionalProperties": false,
+      "properties": {
+        "constraint": {
+          "$ref": "#/$defs/OptimizationConstraint"
+        },
+        "met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met"
+        },
+        "metric_value": {
+          "$ref": "#/$defs/MetricValue"
+        }
+      },
+      "required": [
+        "constraint",
+        "metric_value",
+        "met"
+      ],
+      "title": "ConstraintResult",
+      "type": "object"
+    },
+    "Diagnostic": {
+      "additionalProperties": false,
+      "properties": {
+        "caused_by": {
+          "anyOf": [
+            {
+              "maxLength": 96,
+              "minLength": 3,
+              "pattern": "^[A-Z][A-Z0-9_]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caused By"
+        },
+        "code": {
+          "maxLength": 96,
+          "minLength": 3,
+          "pattern": "^[A-Z][A-Z0-9_]+$",
+          "title": "Code",
+          "type": "string"
+        },
+        "context": {
+          "$ref": "#/$defs/FrozenMapping_str_JsonValue_"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        },
+        "path": {
+          "default": "",
+          "maxLength": 512,
+          "title": "Path",
+          "type": "string"
+        },
+        "remedy": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Remedy"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "Diagnostic",
+      "type": "object"
+    },
+    "FrozenMapping_str_JsonValue_": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MetricTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "metric_id": {
+          "enum": [
+            "stage_cooling_required_w",
+            "stage_capacity_required_w",
+            "stage_margin_w",
+            "smallest_stage_margin_w",
+            "ownership_total",
+            "required_circulation_mol_s",
+            "excited_population",
+            "readout_occupation",
+            "cable_mass_kg",
+            "cable_delay_s",
+            "cable_attenuation_db"
+          ],
+          "title": "Metric Id",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        }
+      },
+      "required": [
+        "metric_id",
+        "case_id"
+      ],
+      "title": "MetricTarget",
+      "type": "object"
+    },
+    "MetricValue": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/MetricTarget"
+        },
+        "missing_reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Missing Reason"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "metric"
+      ],
+      "title": "MetricValue",
+      "type": "object"
+    },
+    "OptimizationConstraint": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_tolerance": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Absolute Tolerance",
+          "type": "number"
+        },
+        "bound": {
+          "title": "Bound",
+          "type": "number"
+        },
+        "constraint_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Constraint Id",
+          "type": "string"
+        },
+        "metric": {
+          "$ref": "#/$defs/MetricTarget"
+        },
+        "relation": {
+          "enum": [
+            "le",
+            "ge"
+          ],
+          "title": "Relation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "constraint_id",
+        "metric",
+        "relation",
+        "bound"
+      ],
+      "title": "OptimizationConstraint",
+      "type": "object"
+    },
+    "OptionAssignment": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "enum": [
+            "construction",
+            "count",
+            "design"
+          ],
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "option_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Option Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "option_id"
+      ],
+      "title": "OptionAssignment",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "algorithm_id": {
+      "const": "exhaustive",
+      "default": "exhaustive",
+      "title": "Algorithm Id",
+      "type": "string"
+    },
+    "algorithm_version": {
+      "default": "1.0.0",
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[0-9A-Za-z_.+-]+$",
+      "title": "Algorithm Version",
+      "type": "string"
+    },
+    "artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Checksum",
+      "type": "string"
+    },
+    "artifact_hash_policy": {
+      "const": "sha256-json-artifact-v1",
+      "default": "sha256-json-artifact-v1",
+      "title": "Checksum policy",
+      "type": "string"
+    },
+    "candidates": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CandidateResult"
+      },
+      "title": "Candidates",
+      "type": "array"
+    },
+    "combination_count": {
+      "maximum": 500,
+      "minimum": 1,
+      "title": "Combination Count",
+      "type": "integer"
+    },
+    "completion_status": {
+      "enum": [
+        "complete",
+        "cancelled"
+      ],
+      "title": "Completion Status",
+      "type": "string"
+    },
+    "evaluated_count": {
+      "maximum": 500,
+      "minimum": 0,
+      "title": "Evaluated Count",
+      "type": "integer"
+    },
+    "pareto_candidate_ids": {
+      "default": [],
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+        "type": "string"
+      },
+      "title": "Pareto Candidate Ids",
+      "type": "array"
+    },
+    "problem_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Problem Fingerprint",
+      "type": "string"
+    },
+    "problem_fingerprint_policy": {
+      "const": "sha256-f64-optimization-problem-v1",
+      "default": "sha256-f64-optimization-problem-v1",
+      "title": "Problem Fingerprint Policy",
+      "type": "string"
+    },
+    "result_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Result Fingerprint",
+      "type": "string"
+    },
+    "result_fingerprint_policy": {
+      "const": "sha256-f64-optimization-result-v1",
+      "default": "sha256-f64-optimization-result-v1",
+      "title": "Result Fingerprint Policy",
+      "type": "string"
+    },
+    "result_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Result Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "selected_candidate_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selected Candidate Id"
+    }
+  },
+  "required": [
+    "artifact_hash",
+    "result_id",
+    "problem_fingerprint",
+    "combination_count",
+    "evaluated_count",
+    "completion_status",
+    "result_fingerprint"
+  ],
+  "title": "OptimizationResult",
+  "type": "object"
+}
