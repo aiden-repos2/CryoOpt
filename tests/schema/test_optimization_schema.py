@@ -48,3 +48,18 @@ def test_result_schema_requires_audit_links_and_seal_fields() -> None:
         candidate
     )
     assert {"run_artifact_hash", "run_result_fingerprint", "case_id"} <= set(run)
+
+
+def test_export_schema_identifies_optimization_without_fake_project_identity() -> None:
+    schema = _schema("export")
+    properties = schema["properties"]
+    assert properties["export_schema_version"]["const"] == 1
+    assert properties["artifact_type"]["const"] == "optimization_study"
+    assert {
+        "problem_fingerprint",
+        "result_artifact_hash",
+        "result_fingerprint",
+        "files",
+    } <= set(schema["required"])
+    assert "project_id" not in properties
+    assert schema["additionalProperties"] is False
