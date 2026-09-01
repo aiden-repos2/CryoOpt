@@ -1,0 +1,333 @@
+"""Saved optimization studies retain exact choices and linked run values."""
+
+import json
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+from tests.integration._optimization_support import (
+    cable_document,
+    generated_problem,
+)
+from tests.integration._optimization_support import (
+    project as cable_project,
+)
+from tests.integration._optimization_support import (
+    ref as cable_ref,
+)
+
+from cryoopt.application.optimization_bundle import (
+    load_optimization_study,
+    save_optimization_study,
+)
+from cryoopt.application.optimization_catalogs import load_optimization_catalogs
+from cryoopt.application.optimization_study_validation import (
+    OptimizationStudyError,
+    verify_optimization_study,
+)
+from cryoopt.application.optimization_workflow import (
+    OptimizationStudy,
+    run_optimization,
+)
+from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
+from cryoopt.contracts.diagnostics import Diagnostic, Severity
+from cryoopt.contracts.optimization_problem import (
+    AuthoredDesignOption,
+    CountOption,
+    InputProjectRef,
+    MetricTarget,
+    OptimizationObjective,
+    OptimizationProblem,
+)
+from cryoopt.contracts.optimization_result import CandidateResult
+from cryoopt.contracts.project_v2 import SystemProjectV2
+from cryoopt.io.fingerprints import input_fingerprint
+from cryoopt.io.optimization_integrity import seal_optimization_result
+from cryoopt.io.project_json import canonical_project_json
+from cryoopt.normalization.project import normalize_authored_project
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _project(
+    reference_bytes: bytes, *, project_id: str, area: float
+) -> SystemProjectV2:
+    document = json.loads(reference_bytes)
+    document["schema_version"] = 2
+    document["project_id"] = project_id
+    document["model_policy"]["physical_constants_version"] = (
+        PHYSICAL_CONSTANTS_VERSION_V2
+    )
+    scenario = document["scenarios"][0]
+    scenario["operating_case"] = {
+        "case_id": "nominal",
+        "workload_id": "same-workload",
+        "kind": "nominal",
+        "required_for_design": True,
+        "required_stage_ids": ["stage-4k"],
+    }
+    scenario["system"]["thermal_paths"][0]["area"]["value"] = area
+    return SystemProjectV2.model_validate_json(json.dumps(document), strict=True)
+
+
+def _study(reference_bytes: bytes) -> OptimizationStudy:
+    projects = (
+        _project(reference_bytes, project_id="larger-support", area=0.0001),
+        _project(reference_bytes, project_id="smaller-support", area=0.00005),
+    )
+    pins = tuple(
+        InputProjectRef(
+            project_id=project.project_id,
+            project_fingerprint=input_fingerprint(normalize_authored_project(project)),
+        )
+        for project in projects
+    )
+    problem = OptimizationProblem(
+        problem_id="support-choice",
+        mode="authored",
+        authored_designs=(
+            AuthoredDesignOption(option_id="large", project=pins[0]),
+            AuthoredDesignOption(option_id="small", project=pins[1]),
+        ),
+        required_cases=(projects[0].scenarios[0].operating_case,),
+        objectives=(
+            OptimizationObjective(
+                metric=MetricTarget(
+                    metric_id="stage_cooling_required_w",
+                    case_id="nominal",
+                    target_id="stage-4k",
+                ),
+                direction="min",
+            ),
+        ),
+    )
+    inputs = dict(zip((pin.project_fingerprint for pin in pins), projects, strict=True))
+    return run_optimization(problem, inputs)
+
+
+def test_authored_study_save_reopen_and_selects_lower_load(
+    reference_bytes: bytes, tmp_path: Path
+) -> None:
+    study = _study(reference_bytes)
+    assert study.result.completion_status == "complete"
+    assert study.result.selected_candidate_id is not None
+    selected = next(
+        item
+        for item in study.result.candidates
+        if item.candidate_id == study.result.selected_candidate_id
+    )
+    assert selected.assignment[0].option_id == "small"
+    assert all(item.outcome == "feasible" for item in study.result.candidates)
+    verify_optimization_study(study)
+    destination = tmp_path / "study"
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.result == study.result
+    assert len(reopened.runs) == 2
+
+
+def test_wrong_resealed_winner_is_rejected(reference_bytes: bytes) -> None:
+    study = _study(reference_bytes)
+    loser = next(
+        item.candidate_id
+        for item in study.result.candidates
+        if item.candidate_id != study.result.selected_candidate_id
+    )
+    wrong = seal_optimization_result(
+        study.problem, study.result.model_copy(update={"selected_candidate_id": loser})
+    )
+    with pytest.raises(OptimizationStudyError, match="exact ranking"):
+        verify_optimization_study(
+            OptimizationStudy(study.problem, study.input_projects, wrong, study.runs)
+        )
+
+
+def test_resealed_metric_value_is_rejected(reference_bytes: bytes) -> None:
+    study = _study(reference_bytes)
+    first = study.result.candidates[0]
+    changed_metric = first.objectives[0].model_copy(update={"value": 0.0})
+    changed_candidate = first.model_copy(update={"objectives": (changed_metric,)})
+    changed_rows = (changed_candidate, *study.result.candidates[1:])
+    changed = seal_optimization_result(
+        study.problem, study.result.model_copy(update={"candidates": changed_rows})
+    )
+    with pytest.raises(OptimizationStudyError, match="linked run values"):
+        verify_optimization_study(
+            OptimizationStudy(study.problem, study.input_projects, changed, study.runs)
+        )
+
+
+def test_zero_run_failure_cannot_keep_an_objective_value(
+    reference_bytes: bytes,
+) -> None:
+    study = _study(reference_bytes)
+    first = study.result.candidates[0]
+    forged = CandidateResult(
+        candidate_id=first.candidate_id,
+        assignment=first.assignment,
+        source_project_fingerprint=first.source_project_fingerprint,
+        objectives=first.objectives,
+        outcome="evaluation_failed",
+        reason="simulated failure",
+        diagnostics=(
+            Diagnostic(
+                code="OPT_EVALUATION_FAILED",
+                severity=Severity.ERROR,
+                message="simulated failure",
+            ),
+        ),
+    )
+    changed = seal_optimization_result(
+        study.problem,
+        study.result.model_copy(
+            update={"candidates": (forged, study.result.candidates[1])}
+        ),
+    )
+    surviving = tuple(
+        run for run in study.runs if run.run_id != first.case_runs[0].run_id
+    )
+    with pytest.raises(OptimizationStudyError, match="unsupported saved metric"):
+        verify_optimization_study(
+            OptimizationStudy(study.problem, study.input_projects, changed, surviving)
+        )
+
+
+def test_cancelled_study_contains_no_partial_rows(
+    reference_bytes: bytes, tmp_path: Path
+) -> None:
+    ready = _study(reference_bytes)
+    cancelled = run_optimization(
+        ready.problem, ready.input_projects, cancelled=lambda: True
+    )
+    assert cancelled.result.completion_status == "cancelled"
+    assert cancelled.result.candidates == cancelled.runs == ()
+    destination = tmp_path / "cancelled"
+    save_optimization_study(destination, cancelled)
+    assert load_optimization_study(destination).result == cancelled.result
+
+
+def test_generated_two_case_study_keeps_infeasible_choice(
+    tmp_path: Path,
+) -> None:
+    source = cable_project(cable_document(two_cases=True))
+    pin = cable_ref(source)
+    problem = generated_problem(
+        source,
+        counts=(
+            CountOption(option_id="one", count=1),
+            CountOption(option_id="two", count=2),
+        ),
+    )
+    study = run_optimization(problem, {pin.project_fingerprint: source})
+    assert [item.outcome for item in study.result.candidates] == [
+        "infeasible",
+        "feasible",
+    ]
+    assert study.result.selected_candidate_id == study.result.candidates[1].candidate_id
+    destination = tmp_path / "generated"
+    save_optimization_study(destination, study)
+    assert load_optimization_study(destination).result == study.result
+
+
+def test_no_feasible_design_has_no_fallback_winner(tmp_path: Path) -> None:
+    source = cable_project(cable_document())
+    pin = cable_ref(source)
+    problem = generated_problem(
+        source, counts=(CountOption(option_id="too-few", count=1),)
+    )
+    study = run_optimization(problem, {pin.project_fingerprint: source})
+    assert study.result.candidates[0].outcome == "infeasible"
+    assert study.result.selected_candidate_id is None
+    destination = tmp_path / "no-feasible"
+    save_optimization_study(destination, study)
+    assert load_optimization_study(destination).result == study.result
+
+
+def test_missing_or_modified_run_is_rejected(
+    reference_bytes: bytes, tmp_path: Path
+) -> None:
+    destination = tmp_path / "study"
+    save_optimization_study(destination, _study(reference_bytes))
+    run_file = next((destination / "runs").iterdir())
+    original = run_file.read_bytes()
+    run_file.unlink()
+    with pytest.raises(ValueError, match="missing or extra"):
+        load_optimization_study(destination)
+    run_file.write_bytes(original)
+    changed = deepcopy(json.loads(original))
+    changed["stage_balances"][0]["cooling_required_w"] = 0.0
+    run_file.write_text(json.dumps(changed))
+    with pytest.raises(ValueError):
+        load_optimization_study(destination)
+
+
+def test_local_catalog_is_bundled_and_can_be_resolved_again(tmp_path: Path) -> None:
+    fixture = ROOT / "examples" / "golden" / "gld_009"
+    document = json.loads((fixture / "project.json").read_bytes())
+    document["schema_version"] = 2
+    document["scenarios"] = document["scenarios"][:1]
+    document["scenarios"][0]["operating_case"] = {
+        "case_id": "nominal",
+        "workload_id": "catalog-load",
+        "kind": "nominal",
+        "required_for_design": True,
+        "required_stage_ids": ["stage-4k"],
+    }
+    project = SystemProjectV2.model_validate_json(json.dumps(document), strict=True)
+    pin = InputProjectRef(
+        project_id=project.project_id,
+        project_fingerprint=input_fingerprint(normalize_authored_project(project)),
+    )
+    problem = OptimizationProblem(
+        problem_id="catalog-study",
+        mode="authored",
+        authored_designs=(AuthoredDesignOption(option_id="catalog", project=pin),),
+        required_cases=(project.scenarios[0].operating_case,),
+        objectives=(
+            OptimizationObjective(
+                metric=MetricTarget(
+                    metric_id="stage_margin_w",
+                    case_id="nominal",
+                    target_id="stage-4k",
+                ),
+                direction="max",
+            ),
+        ),
+    )
+    source_directory = tmp_path / "source"
+    source_directory.mkdir()
+    source_path = source_directory / "project.json"
+    source_path.write_bytes(canonical_project_json(project))
+    (source_directory / "catalog.json").write_bytes(
+        (fixture / "catalog.json").read_bytes()
+    )
+    inputs = {pin.project_fingerprint: project}
+    paths = {pin.project_fingerprint: source_path}
+    registry = load_optimization_catalogs(problem, inputs, paths)
+    study = run_optimization(
+        problem, inputs, catalog_registry=registry, source_paths=paths
+    )
+    assert study.result.candidates[0].outcome == "feasible"
+    destination = tmp_path / "study"
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.source_paths is not None
+    assert reopened.result == study.result
+    replay_registry = load_optimization_catalogs(
+        reopened.problem, reopened.input_projects, reopened.source_paths
+    )
+    replay = run_optimization(
+        reopened.problem,
+        reopened.input_projects,
+        catalog_registry=replay_registry,
+    )
+    assert (
+        replay.result.candidates[0].objectives
+        == study.result.candidates[0].objectives
+    )
+    copied_catalog = (
+        destination / "inputs" / pin.project_fingerprint[7:] / "catalog.json"
+    )
+    copied_catalog.write_bytes(b"{}")
+    with pytest.raises(ValueError):
+        load_optimization_study(destination)
