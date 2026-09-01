@@ -20,6 +20,12 @@ SECTION_TITLES = (
     "Sources, evidence and rights",
     "Source-path audit appendix",
 )
+OPTIMIZATION_SECTION_TITLES = (
+    "Optimization identity and status",
+    "Decisions and constraints",
+    "Candidate outcomes and solutions",
+    "Evidence, assumptions and limits",
+)
 
 
 class ReportError(ValueError):
@@ -113,16 +119,21 @@ class ReportDocument:
         )
 
     def __post_init__(self) -> None:
-        if self.report_schema_version != 1 or not self.sources:
+        if self.report_schema_version not in (1, 2) or not self.sources:
             raise ReportError(
                 "REPORT_DOCUMENT_INVALID", "report requires versioned sources"
             )
-        if tuple(item.title for item in self.sections) != SECTION_TITLES:
+        expected_titles = (
+            SECTION_TITLES
+            if self.report_schema_version == 1
+            else OPTIMIZATION_SECTION_TITLES
+        )
+        if tuple(item.title for item in self.sections) != expected_titles:
             raise ReportError(
-                "REPORT_DOCUMENT_INVALID", "report requires all twelve sections"
+                "REPORT_DOCUMENT_INVALID", "report sections do not match its schema"
             )
         if tuple(item.section_id for item in self.sections) != tuple(
-            map(str, range(1, 13))
+            map(str, range(1, len(expected_titles) + 1))
         ):
             raise ReportError(
                 "REPORT_DOCUMENT_INVALID", "report section IDs must be ordered"
@@ -159,12 +170,17 @@ class ReportDocument:
                     "view source identity does not match the report",
                 )
             if any(
-                cell.source.checksum != source.checksum
+                cell.source.checksum
+                not in (
+                    {source.checksum}
+                    if self.report_schema_version == 1
+                    else sources.keys()
+                )
                 for row in view.rows
                 for cell in row.cells
             ):
                 raise ReportError(
-                    "REPORT_DOCUMENT_INVALID", "cell belongs to another source file"
+                    "REPORT_DOCUMENT_INVALID", "cell source file is unknown"
                 )
         if any(item.source.checksum not in sources for item in self.audit):
             raise ReportError(

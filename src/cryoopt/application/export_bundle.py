@@ -71,6 +71,15 @@ def publish_export_bundle(
         raise ResultExportError(
             ExportErrorKind.WRITE, "EXPORT_OUTPUT_INVALID", str(exc)
         ) from exc
+    publish_export_bundle_bytes(destination, files, manifest_data)
+
+
+def publish_export_bundle_bytes(
+    destination: Path,
+    files: tuple[BundleFile, ...],
+    manifest_data: bytes,
+) -> None:
+    """Publish a separately validated manifest with the same atomic file path."""
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         temporary = Path(
@@ -138,5 +147,6 @@ __all__ = [
     "ResultExportError",
     "check_export_destination",
     "publish_export_bundle",
+    "publish_export_bundle_bytes",
     "validated_bundle_files",
 ]

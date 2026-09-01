@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "ExportFileEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_size": {
+          "minimum": 0,
+          "title": "Byte Size",
+          "type": "integer"
+        },
+        "filename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "media_type": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "filename",
+        "media_type",
+        "byte_size",
+        "sha256"
+      ],
+      "title": "ExportFileEntry",
+      "type": "object"
+    },
+    "FigureFormat": {
+      "enum": [
+        "png",
+        "svg"
+      ],
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "artifact_type": {
+      "const": "optimization_study",
+      "title": "Source type",
+      "type": "string"
+    },
+    "completion_status": {
+      "enum": [
+        "complete",
+        "cancelled"
+      ],
+      "title": "Completion Status",
+      "type": "string"
+    },
+    "export_schema_version": {
+      "const": 1,
+      "title": "Export Schema Version",
+      "type": "integer"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ExportFileEntry"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "problem_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Problem Fingerprint",
+      "type": "string"
+    },
+    "problem_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Problem Id",
+      "type": "string"
+    },
+    "report_semantic_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Report Semantic Hash",
+      "type": "string"
+    },
+    "requested_figure_formats": {
+      "items": {
+        "$ref": "#/$defs/FigureFormat"
+      },
+      "title": "Requested Figure Formats",
+      "type": "array"
+    },
+    "result_artifact_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Result checksum",
+      "type": "string"
+    },
+    "result_fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Result Fingerprint",
+      "type": "string"
+    },
+    "result_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+      "title": "Result Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "export_schema_version",
+    "artifact_type",
+    "problem_id",
+    "problem_fingerprint",
+    "result_id",
+    "result_artifact_hash",
+    "result_fingerprint",
+    "completion_status",
+    "report_semantic_hash",
+    "requested_figure_formats",
+    "files"
+  ],
+  "title": "OptimizationExportManifest",
+  "type": "object"
+}

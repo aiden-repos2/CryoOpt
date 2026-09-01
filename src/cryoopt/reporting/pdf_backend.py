@@ -45,11 +45,20 @@ def render_report_pdf(document: ReportDocument, figures: Mapping[str, bytes]) ->
         story: list[Any] = []
         for index, section in enumerate(document.sections):
             if index:
-                story.append(PageBreak())
+                story.append(
+                    PageBreak()
+                    if document.report_schema_version == 1
+                    else Spacer(1, 14)
+                )
             else:
                 story.append(paragraph("CryoOpt", styles["title"]))
                 story.append(
-                    paragraph("Conceptual engineering report", styles["subheading"])
+                    paragraph(
+                        "Experimental optimization report"
+                        if document.report_schema_version == 2
+                        else "Conceptual engineering report",
+                        styles["subheading"],
+                    )
                 )
                 story.append(
                     paragraph(
@@ -99,7 +108,7 @@ def render_report_pdf(document: ReportDocument, figures: Mapping[str, bytes]) ->
                 )
                 block.append(Spacer(1, 10))
                 story.append(KeepTogether(block))
-            if section.section_id == "12":
+            if document.report_schema_version == 1 and section.section_id == "12":
                 story.extend(audit_table(document, styles, pdf.width))
 
         def footer(canvas: Any, doc: Any) -> None:
