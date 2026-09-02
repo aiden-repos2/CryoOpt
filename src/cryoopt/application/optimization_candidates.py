@@ -53,6 +53,7 @@ def materialize_candidates(
         source = _pinned_project(problem.source_project, input_projects)
         validate_required_cases(problem, source)
         preflight_targets(problem, source)
+        _preflight_catalog_options(problem, source)
         return _generated_candidates(problem, source)
     options = sorted(problem.authored_designs, key=lambda item: item.option_id)
     projects = tuple(_pinned_project(item.project, input_projects) for item in options)
@@ -100,6 +101,23 @@ def _pinned_project(
     ):
         raise OptimizationInputError("input project does not match its pinned identity")
     return project
+
+
+def _preflight_catalog_options(
+    problem: OptimizationProblem, source: SystemProjectV2
+) -> None:
+    domain = problem.generated_cable
+    assert domain is not None
+    declared = {pin.catalog_id: pin for pin in source.catalog_manifests}
+    for option in domain.construction_options:
+        pin = option.catalog_manifest
+        if pin is not None and (
+            pin.catalog_id in declared and declared[pin.catalog_id] != pin
+        ):
+            raise OptimizationInputError(
+                f"construction option {option.option_id} conflicts with "
+                "a source catalog pin"
+            )
 
 
 def _generated_candidates(
