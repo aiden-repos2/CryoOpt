@@ -1,6 +1,7 @@
 """Keep local pinned catalog files beside frozen optimization inputs."""
 
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
 from cryoopt.contracts.catalog import CatalogManifestReference, SourceKind
@@ -35,13 +36,26 @@ def local_catalog_pins(
     )
     paths = tuple(pin.resource_path for pin in local)
     if any(
-        path is not None and Path(path).parts[0] == "project.json"
-        for path in paths
+        path is not None and Path(path).parts[0] == "project.json" for path in paths
     ):
         raise ValueError("catalog resource path cannot replace the project file")
     if len(set(paths)) != len(paths):
         raise ValueError("different catalogs cannot share one resource path")
     return local
+
+
+def bundled_catalog_paths(
+    directory: Path,
+    pins: Mapping[tuple[str, str], CatalogManifestReference],
+) -> dict[tuple[str, str], Path]:
+    """Give each pinned bundled snapshot a content-addressed bundle path."""
+    paths = {
+        key: directory / "bundled_catalogs" / f"{pin.content_hash[7:]}.json"
+        for key, pin in pins.items()
+    }
+    if len(set(paths.values())) != len(paths):
+        raise ValueError("bundled catalog snapshots have conflicting file names")
+    return paths
 
 
 def copy_catalog_resources(
@@ -89,8 +103,7 @@ def verify_catalog_resources(
             if (root / name).is_symlink():
                 raise ValueError("optimization input cannot contain a symlink")
         actual_files.update(
-            (root / name).relative_to(input_directory).as_posix()
-            for name in filenames
+            (root / name).relative_to(input_directory).as_posix() for name in filenames
         )
     if actual_files != expected_files or actual_dirs != expected_dirs:
         raise ValueError("optimization input has missing or extra catalog files")
@@ -110,6 +123,7 @@ def _contained_resource(directory: Path, pin: CatalogManifestReference) -> Path:
 
 
 __all__ = [
+    "bundled_catalog_paths",
     "copy_catalog_resources",
     "local_catalog_pins",
     "verify_catalog_resources",
