@@ -5,11 +5,15 @@ import json
 import sys
 from collections.abc import Sequence
 
+from cryoopt.application.optimization_bundle import OptimizationBundleError
 from cryoopt.cli.analyze import run_analyze
 from cryoopt.cli.compare import run_compare
 from cryoopt.cli.export import run_export
+from cryoopt.cli.export_optimization import run_export_optimization
+from cryoopt.cli.optimize import run_optimize
 from cryoopt.cli.validate import run_validate
 from cryoopt.io.diff_json import DiffJsonError
+from cryoopt.io.optimization_json import OptimizationJsonError
 from cryoopt.io.run_json import RunJsonError
 from cryoopt.io.validation_json import ValidationJsonError
 
@@ -65,6 +69,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="figure formats for a saved run",
     )
     export.set_defaults(handler=run_export)
+
+    optimize = subcommands.add_parser(
+        "optimize", help="evaluate a bounded set of supplied designs"
+    )
+    optimize.add_argument("problem", help="path to an optimization problem JSON file")
+    optimize.add_argument(
+        "--project",
+        action="append",
+        dest="projects",
+        required=True,
+        help="path to a pinned version-two project; repeat for authored designs",
+    )
+    optimize.add_argument(
+        "--catalog",
+        action="append",
+        dest="catalogs",
+        default=[],
+        help="exact pinned bundled catalog JSON; repeat for each required catalog",
+    )
+    optimize.add_argument("--output", required=True, help="new study directory")
+    optimize.set_defaults(handler=run_optimize)
+
+    export_opt = subcommands.add_parser(
+        "export-optimization", help="export a saved optimization study"
+    )
+    export_opt.add_argument("study", help="saved optimization study directory")
+    export_opt.add_argument("--output", required=True, help="new export directory")
+    export_opt.add_argument(
+        "--figures", choices=("none", "png", "svg", "both"), default="none"
+    )
+    export_opt.add_argument(
+        "--pdf", action="store_true", help="include compact PDF report"
+    )
+    export_opt.set_defaults(handler=run_export_optimization)
     return parser
 
 
@@ -73,7 +111,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     try:
         return int(arguments.handler(arguments))
-    except (OSError, RunJsonError, DiffJsonError, ValidationJsonError) as exc:
+    except (
+        OSError,
+        RunJsonError,
+        DiffJsonError,
+        ValidationJsonError,
+        OptimizationBundleError,
+        OptimizationJsonError,
+    ) as exc:
         envelope = {
             "status": "output_error",
             "exit_code": 7,
