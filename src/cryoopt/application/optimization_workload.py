@@ -43,12 +43,17 @@ def validate_required_cases(
             raise OptimizationInputError(
                 f"operating case {expected.case_id} changes the declared workload"
             )
-    first = scenarios[0].system
+    first_case = scenarios[0]
+    first = first_case.system
     for scenario in scenarios[1:]:
         system = scenario.system
-        if system.thermal_paths != first.thermal_paths or (
-            _physical_cables(system.cable_assemblies)
-            != _physical_cables(first.cable_assemblies)
+        if (
+            not _same_physical_nodes(first_case, scenario)
+            or system.thermal_paths != first.thermal_paths
+            or (
+                _physical_cables(system.cable_assemblies)
+                != _physical_cables(first.cable_assemblies)
+            )
         ):
             raise OptimizationInputError(
                 "one candidate cannot use different physical hardware across cases"
@@ -106,6 +111,8 @@ def authored_case_issue(
             return "incomparable", "non-decision heat loads differ"
         if scenario.installation_id != reference.installation_id:
             return "incomparable", "installation context differs"
+        if scenario.operating_configuration_id != reference.operating_configuration_id:
+            return "incomparable", "operating-configuration context differs"
         if scenario.operating_state_id != reference.operating_state_id:
             return "incomparable", "operating-state context differs"
         source_study = scenario.study
@@ -135,6 +142,34 @@ def _physical_cables(
     return tuple(
         (item.cable_id, item.count, item.construction, item.anchors) for item in cables
     )
+
+
+def _same_physical_nodes(first: ScenarioV2, other: ScenarioV2) -> bool:
+    left = {node.node_id: node for node in first.system.nodes}
+    right = {node.node_id: node for node in other.system.nodes}
+    if left.keys() != right.keys():
+        return False
+    for node_id, original in left.items():
+        current = right[node_id]
+        if original.role != current.role:
+            return False
+        if original.capacity == current.capacity:
+            continue
+        # A different documented operating configuration may have its own curve.
+        configs = (
+            first.operating_configuration_id,
+            other.operating_configuration_id,
+        )
+        if (
+            None in configs
+            or configs[0] == configs[1]
+            or original.capacity is None
+            or current.capacity is None
+            or original.capacity.operating_configuration_id != configs[0]
+            or current.capacity.operating_configuration_id != configs[1]
+        ):
+            return False
+    return True
 
 
 __all__ = [
