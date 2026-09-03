@@ -126,7 +126,12 @@ def test_out_of_domain_required_circulation_cannot_win() -> None:
 
 def test_later_case_resource_failure_leaves_no_partial_candidate_run() -> None:
     document = cable_document(two_cases=True)
+    document["scenarios"][0]["operating_configuration_id"] = "gld-002-50k-config"
     second = document["scenarios"][1]
+    second["operating_configuration_id"] = "unavailable-config"
+    second["system"]["nodes"][1]["capacity"]["operating_configuration_id"] = (
+        "unavailable-config"
+    )
     capacity = second["system"]["nodes"][1]["capacity"]["record"]
     second["system"]["nodes"][1]["capacity"]["record"] = {
         "source_kind": "catalog",
@@ -175,6 +180,17 @@ def test_repeated_candidate_runs_keep_scientific_identity() -> None:
 def test_hardware_cannot_change_between_required_cases() -> None:
     document = cable_document(two_cases=True)
     document["scenarios"][1]["system"]["cable_assemblies"][0]["count"] = 1
+    source = project(document)
+    problem = generated_problem(source)
+
+    with pytest.raises(OptimizationInputError, match="different physical hardware"):
+        evaluate_optimization(problem, {ref(source).project_fingerprint: source})
+
+
+def test_capacity_cannot_change_without_distinct_documented_configuration() -> None:
+    document = cable_document(two_cases=True)
+    capacity = document["scenarios"][1]["system"]["nodes"][1]["capacity"]
+    capacity["record"]["capacity_model"]["capacity"]["value"] *= 2
     source = project(document)
     problem = generated_problem(source)
 
