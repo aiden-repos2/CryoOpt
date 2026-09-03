@@ -64,7 +64,7 @@ def load_pinned_bundled_catalogs(
 ) -> CatalogRegistry:
     """Load only explicitly supplied files matching every bundled catalog pin."""
     materialize_candidates(problem, input_projects)
-    pins = _bundled_pins(problem, input_projects)
+    pins = bundled_catalog_pins(problem, input_projects)
     if set(files) != set(pins):
         raise OptimizationCatalogError(
             "OPT_BUNDLED_FILES_MISMATCH",
@@ -98,7 +98,7 @@ def load_pinned_bundled_catalogs(
     return registry
 
 
-def _bundled_pins(
+def bundled_catalog_pins(
     problem: OptimizationProblem,
     input_projects: Mapping[str, SystemProjectV2],
 ) -> dict[tuple[str, str], CatalogManifestReference]:
@@ -137,6 +137,7 @@ def _bundled_pins(
 
 __all__ = [
     "OptimizationCatalogError",
+    "bundled_catalog_pins",
     "load_optimization_catalogs",
     "load_pinned_bundled_catalogs",
     "project_scientific_fingerprint",

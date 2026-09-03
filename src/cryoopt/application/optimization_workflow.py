@@ -28,6 +28,8 @@ class OptimizationStudy:
     result: OptimizationResult
     runs: tuple[AnalysisRunV2, ...]
     source_paths: Mapping[str, Path] | None = None
+    bundled_catalog_paths: Mapping[tuple[str, str], Path] | None = None
+    bundle_path: Path | None = None
 
 
 def run_optimization(
@@ -38,6 +40,7 @@ def run_optimization(
     context: RunContext | None = None,
     cancelled: Callable[[], bool] | None = None,
     source_paths: Mapping[str, Path] | None = None,
+    bundled_catalog_paths: Mapping[tuple[str, str], Path] | None = None,
 ) -> OptimizationStudy:
     """Evaluate the full declared domain; cancellation publishes no partial rows."""
     evaluation = evaluate_optimization(
@@ -74,6 +77,7 @@ def run_optimization(
         result,
         evaluation.runs,
         dict(source_paths) if source_paths is not None else None,
+        dict(bundled_catalog_paths) if bundled_catalog_paths is not None else None,
     )
 
 

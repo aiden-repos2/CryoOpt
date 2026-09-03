@@ -6,15 +6,21 @@ import tempfile
 from pathlib import Path
 
 from cryoopt.application.optimization_bundle_catalogs import (
+    bundled_catalog_paths,
     copy_catalog_resources,
     local_catalog_pins,
     verify_catalog_resources,
+)
+from cryoopt.application.optimization_catalogs import (
+    bundled_catalog_pins,
+    load_pinned_bundled_catalogs,
 )
 from cryoopt.application.optimization_study_validation import verify_optimization_study
 from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.optimization_problem import InputProjectRef, OptimizationProblem
 from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.run_v2 import AnalysisRunV2
+from cryoopt.io.catalog_json import read_catalog_bytes
 from cryoopt.io.optimization_json import (
     optimization_problem_json,
     optimization_result_json,
@@ -44,6 +50,13 @@ def save_optimization_study(path: str | Path, study: OptimizationStudy) -> None:
     """Publish a complete study directory only after all members verify."""
     verify_optimization_study(study)
     destination = Path(path)
+    if study.bundle_path is not None and destination.resolve(
+        strict=False
+    ).is_relative_to(study.bundle_path.resolve(strict=True)):
+        raise OptimizationBundleError("destination is inside its source study")
+    bundled_pins = bundled_catalog_pins(study.problem, study.input_projects)
+    supplied = study.bundled_catalog_paths or {}
+    load_pinned_bundled_catalogs(study.problem, study.input_projects, supplied)
     if os.path.lexists(destination):
         raise OptimizationBundleError("optimization study destination already exists")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -53,9 +66,7 @@ def save_optimization_study(path: str | Path, study: OptimizationStudy) -> None:
     try:
         (staging / "inputs").mkdir()
         (staging / "runs").mkdir()
-        (staging / "problem.json").write_bytes(
-            optimization_problem_json(study.problem)
-        )
+        (staging / "problem.json").write_bytes(optimization_problem_json(study.problem))
         (staging / "result.json").write_bytes(
             optimization_result_json(study.problem, study.result)
         )
@@ -64,15 +75,19 @@ def save_optimization_study(path: str | Path, study: OptimizationStudy) -> None:
             input_directory = _input_directory(staging, reference)
             input_directory.mkdir()
             _input_path(staging, reference).write_bytes(canonical_project_json(project))
-            pins = local_catalog_pins(study.problem, reference, project)
+            local_pins = local_catalog_pins(study.problem, reference, project)
             source_path = (
                 study.source_paths.get(reference.project_fingerprint)
                 if study.source_paths is not None
                 else None
             )
-            copy_catalog_resources(pins, source_path, input_directory, project)
+            copy_catalog_resources(local_pins, source_path, input_directory, project)
         for run in study.runs:
             _run_path(staging, run.run_id).write_bytes(analysis_run_json(run))
+        if bundled_pins:
+            (staging / "bundled_catalogs").mkdir()
+            for key, target in bundled_catalog_paths(staging, bundled_pins).items():
+                target.write_bytes(read_catalog_bytes(supplied[key]))
         load_optimization_study(staging)
         if os.path.lexists(destination):
             raise OptimizationBundleError("optimization study destination appeared")
@@ -85,15 +100,19 @@ def save_optimization_study(path: str | Path, study: OptimizationStudy) -> None:
 def load_optimization_study(path: str | Path) -> OptimizationStudy:
     """Check all saved members and rederive rankings from their linked runs."""
     directory = Path(path)
-    _require_members(directory, {"problem.json", "result.json", "inputs", "runs"})
+    _require_directory(directory)
+    directory = directory.resolve(strict=True)
+    basic = {"problem.json", "result.json", "inputs", "runs"}
+    names = {member.name for member in directory.iterdir()}
+    if names not in (basic, basic | {"bundled_catalogs"}):
+        raise OptimizationBundleError("optimization study has missing or extra members")
+    _require_members(directory, names)
     problem = read_optimization_problem(directory / "problem.json")
     result = read_optimization_result(directory / "result.json", problem)
     input_refs = expected_input_refs(problem)
     expected_inputs = {_input_name(ref) for ref in input_refs}
     run_ids = {
-        ref.run_id
-        for candidate in result.candidates
-        for ref in candidate.case_runs
+        ref.run_id for candidate in result.candidates for ref in candidate.case_runs
     }
     _require_members(directory / "inputs", expected_inputs)
     _require_members(directory / "runs", {f"{run_id}.json" for run_id in run_ids})
@@ -106,19 +125,36 @@ def load_optimization_study(path: str | Path) -> OptimizationStudy:
         loaded = load_system_project(data)
         if not isinstance(loaded, SystemProjectV2):
             raise OptimizationBundleError("optimization input must be version two")
-        pins = local_catalog_pins(problem, reference, loaded)
-        verify_catalog_resources(pins, input_directory)
+        local_pins = local_catalog_pins(problem, reference, loaded)
+        verify_catalog_resources(local_pins, input_directory)
         inputs[reference.project_fingerprint] = loaded
-        source_paths[reference.project_fingerprint] = _input_path(
-            directory, reference
+        source_paths[reference.project_fingerprint] = _input_path(directory, reference)
+    bundled_pins = bundled_catalog_pins(problem, inputs)
+    _require_members(
+        directory, basic | ({"bundled_catalogs"} if bundled_pins else set())
+    )
+    bundled_paths = bundled_catalog_paths(directory, bundled_pins)
+    if bundled_pins:
+        _require_members(
+            directory / "bundled_catalogs",
+            {path.name for path in bundled_paths.values()},
         )
+    load_pinned_bundled_catalogs(problem, inputs, bundled_paths)
     runs: list[AnalysisRunV2] = []
     for run_id in sorted(run_ids):
         loaded_run = load_analysis_run(read_run_bytes(_run_path(directory, run_id)))
         if not isinstance(loaded_run, AnalysisRunV2):
             raise OptimizationBundleError("optimization run must be version two")
         runs.append(loaded_run)
-    study = OptimizationStudy(problem, inputs, result, tuple(runs), source_paths)
+    study = OptimizationStudy(
+        problem,
+        inputs,
+        result,
+        tuple(runs),
+        source_paths,
+        bundled_paths,
+        directory,
+    )
     verify_optimization_study(study)
     return study
 

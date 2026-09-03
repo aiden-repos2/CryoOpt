@@ -30,9 +30,11 @@ from cryoopt.application.optimization_workflow import (
     run_optimization,
 )
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
+from cryoopt.contracts.catalog import CatalogManifestReference, RecordReference
 from cryoopt.contracts.diagnostics import Diagnostic, Severity
 from cryoopt.contracts.optimization_problem import (
     AuthoredDesignOption,
+    ConstructionOption,
     CountOption,
     InputProjectRef,
     MetricTarget,
@@ -41,6 +43,7 @@ from cryoopt.contracts.optimization_problem import (
 )
 from cryoopt.contracts.optimization_result import CandidateResult
 from cryoopt.contracts.project_v2 import SystemProjectV2
+from cryoopt.io.catalog_json import catalog_content_hash
 from cryoopt.io.fingerprints import input_fingerprint
 from cryoopt.io.optimization_integrity import seal_optimization_result
 from cryoopt.io.project_json import canonical_project_json
@@ -331,3 +334,60 @@ def test_local_catalog_is_bundled_and_can_be_resolved_again(tmp_path: Path) -> N
     copied_catalog.write_bytes(b"{}")
     with pytest.raises(ValueError):
         load_optimization_study(destination)
+
+
+def test_two_versions_of_one_catalog_can_be_archived(tmp_path: Path) -> None:
+    source = cable_project(cable_document())
+    construction = source.scenarios[0].system.cable_assemblies[0].construction
+    source_path = tmp_path / "project.json"
+    source_path.write_bytes(canonical_project_json(source))
+    options = []
+    for version in ("1.0.0", "2.0.0"):
+        resource_path = f"cable-{version}.json"
+        document = {
+            "manifest": {
+                "catalog_id": "versioned-cables",
+                "catalog_version": version,
+                "content_hash": "sha256:" + "0" * 64,
+                "source_kind": "user_snapshot",
+                "resource_path": resource_path,
+                "expected_evidence_status": "verified",
+                "expected_licensing_status": "user_supplied",
+            },
+            "records": [
+                {
+                    "record_type": "cable",
+                    "review_decision": "approved",
+                    "record": construction.model_dump(mode="json"),
+                }
+            ],
+        }
+        document["manifest"]["content_hash"] = catalog_content_hash(document)
+        (tmp_path / resource_path).write_text(json.dumps(document))
+        pin = CatalogManifestReference.model_validate_json(
+            json.dumps(document["manifest"]), strict=True
+        )
+        options.append(
+            ConstructionOption(
+                option_id=f"version-{version[0]}",
+                construction=RecordReference(
+                    catalog_id=pin.catalog_id,
+                    record_id=construction.record_id,
+                    record_version=construction.record_version,
+                ),
+                catalog_manifest=pin,
+            )
+        )
+    problem = generated_problem(source, constructions=tuple(options))
+    source_pin = cable_ref(source)
+    inputs = {source_pin.project_fingerprint: source}
+    paths = {source_pin.project_fingerprint: source_path}
+    registry = load_optimization_catalogs(problem, inputs, paths)
+    study = run_optimization(
+        problem, inputs, catalog_registry=registry, source_paths=paths
+    )
+    destination = tmp_path / "versions-study"
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.result == study.result
+    assert all(item.outcome == "feasible" for item in reopened.result.candidates)
