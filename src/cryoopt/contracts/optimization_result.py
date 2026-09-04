@@ -261,3 +261,12 @@ def _expected_assignments(problem: OptimizationProblem) -> set[tuple[str, ...]]:
             (option.option_id for option in domain.count_options),
         )
     )
+
+
+def runless_failure_count(result: OptimizationResult) -> int:
+    """Count choices whose recorded failure has no forward-run evidence."""
+    return sum(
+        not candidate.case_runs
+        and candidate.outcome in {"invalid", "evaluation_failed"}
+        for candidate in result.candidates
+    )

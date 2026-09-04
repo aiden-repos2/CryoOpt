@@ -85,13 +85,15 @@ be exported as current. File publication cannot be cancelled once it starts.
 
 ## Reports and exports
 
-**Report → Compose report** uses the current immutable run/scenario diff. Choose
+**Report → Compose report** uses the current immutable run, scenario diff or
+optimization study. Choose
 whether to include researcher-authored prose; No is the default. Raw catalog
 payloads, local paths and diagnostic context dumps remain excluded. This filter
 does not guarantee that arbitrary names or notes contain no private information.
 
-The preview exposes twelve sections, exact tables, statuses, citations and every
-binding, figures, source identities and the audit appendix. Figure zoom offers
+Run and scenario previews expose twelve sections; optimization reports use four
+compact sections. Exact tables, statuses and source identities remain visible.
+Figure zoom offers
 Fit, 100%, 150% and 200%. Inspect it before **Export current PDF**. Temperature
 display is recorded in the report policy; separately listed authored-unit fields
 still describe original input units.
@@ -103,9 +105,31 @@ scenario views. Choose an empty bundle directory. File replacement needs
 confirmation, and exports cannot replace the open project. If a project/result
 changes during a destination dialog, choose the command again.
 
+## Optimize bounded choices
+
+Save a version-two project with at least one required operating case and a cable
+assembly, then choose **Analysis → Optimize cable choices**. Choose explicitly
+supplied cable constructions and whole-number counts, a required case and stage,
+and whether to minimize cooling load or maximize margin. The search checks the
+unchanged workload and runs the normal analyzer for each allowed combination;
+it does not invent cable properties or relax channel requirements. If a choice
+uses a bundled catalog, the app asks for its exact pinned JSON snapshot.
+
+The Results tab shows every candidate, its outcome and blocking reason, plus
+the selected feasible design and linked forward runs. **File → Save optimization
+study** creates a portable directory with the problem, inputs, catalog
+snapshots and verifiable runs. **File → Open saved optimization** verifies that
+directory and shows its saved result without recalculating; authored-design
+and Pareto studies created through Python or CLI can also be opened. The
+desktop form does not yet author those broader problem types. **Export →
+Optimization tables and report** writes the current study's CSV, compact
+report/PDF and Pareto figure where applicable.
+Failed choices have no forward-run proof; any selection is best only among
+successfully evaluated, eligible choices, not a certified recommendation.
+
 ## Save, recover, upgrade and remove
 
-**Save project** validates and atomically writes schema 1. Failed writes preserve
+**Save project** validates and atomically writes supported schema 1 or 2. Failed writes preserve
 the previous file. A conflicting external edit is rejected; reopen it or select
 another destination. **Save local draft** writes a separate `.cryodraft`, including
 invalid form text; it does not certify a valid project.
@@ -118,9 +142,9 @@ full storage does not silently remove old work. Corrupt/unsupported copies are
 rejected and left intact for inspection. Recovery is not a substitute for saving
 or backups. Closing prompts for unsaved work and running operations.
 
-Schema 1 is the only published project format here. Unknown/future versions are
-rejected; there is no invented converter for an unpublished schema. A future
-supported migration must show changes and save separately before acceptance.
+Schema 1 and 2 are supported. Unknown/future versions are rejected. The
+explicit schema-1-to-2 converter writes a separate project; it does not
+silently migrate the open file.
 
 To upgrade, back up projects, quit the app and install the chosen wheel/checkout
 in an isolated environment. Keep the previous environment until your projects

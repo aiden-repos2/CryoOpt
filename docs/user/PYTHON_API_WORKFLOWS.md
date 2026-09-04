@@ -58,6 +58,63 @@ if isinstance(outcome, AnalysisRunV2):
 See [System-specific studies](STUDIES.md) for the inputs, statuses and
 limits of the optional calculations.
 
+## Optimize supplied designs
+
+The optimization service uses the same version-two forward analyzer for every
+candidate. Pass the exact projects pinned by the problem, keyed by their
+scientific fingerprints:
+
+```python
+from pathlib import Path
+
+from cryoopt import (
+    expected_input_refs,
+    export_optimization_study,
+    load_optimization_catalogs,
+    load_optimization_study,
+    load_pinned_bundled_catalogs,
+    read_optimization_problem,
+    read_system_project,
+    run_optimization,
+    save_optimization_study,
+)
+
+problem = read_optimization_problem("out/count-example/problem.json")
+source_path = Path("out/count-example/project.json")
+project = read_system_project(source_path)
+reference = expected_input_refs(problem)[0]
+inputs = {reference.project_fingerprint: project}
+source_paths = {reference.project_fingerprint: source_path}
+bundled_files = {}  # Exact (catalog_id, version) -> JSON path, if required.
+bundled = load_pinned_bundled_catalogs(problem, inputs, bundled_files)
+registry = load_optimization_catalogs(
+    problem, inputs, source_paths, base_registry=bundled
+)
+study = run_optimization(
+    problem,
+    inputs,
+    catalog_registry=registry,
+    source_paths=source_paths,
+    bundled_catalog_paths=bundled_files,
+)
+save_optimization_study("out/saved-study", study)
+reopened = load_optimization_study("out/saved-study")
+print(reopened.result.selected_candidate_id)
+export_optimization_study(reopened, "out/study-export", include_pdf=True)
+```
+
+For authored mode, supply every pinned alternative in the mapping. A wrong
+fingerprint, changed workload, missing referenced run, or unsealed result edit is
+rejected. The
+selected design is best only among the supplied, eligible choices under their
+stated assumptions. Verify the design on your system. The saved
+study directory is the shared source for the CLI, desktop, and export views.
+For catalog-backed projects, `source_paths` lets CryoOpt read exact local files;
+`bundled_files` must contain every explicitly pinned bundled catalog. Saving
+archives those catalog snapshots. Failed candidates have no verifiable forward
+run, so any winner is best only among successfully evaluated, eligible choices.
+Saved hashes check internal consistency, not authorship.
+
 For a project with multiple scenarios, select one explicitly:
 
 ```python

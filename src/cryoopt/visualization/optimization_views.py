@@ -7,6 +7,7 @@ from cryoopt.contracts.optimization_problem import OptimizationProblem
 from cryoopt.contracts.optimization_result import (
     CandidateResult,
     OptimizationResult,
+    runless_failure_count,
     validate_result_against_problem,
 )
 from cryoopt.contracts.optimization_saved_basis import (
@@ -56,6 +57,17 @@ def optimization_views(
     all_rows = _candidate_rows(
         problem, result, source, columns, range(len(result.candidates)), bases
     )
+    runless_count = runless_failure_count(result)
+    runless_notice = (
+        (
+            (
+                f"{runless_count} choices have no linked forward run; their recorded "
+                "failure reasons cannot be checked against a run."
+            ),
+        )
+        if runless_count
+        else ()
+    )
     candidate_table = _table(
         result,
         "optimization-candidates",
@@ -65,6 +77,7 @@ def optimization_views(
         (
             "Values are recorded in the saved result and linked to analysis runs; "
             "missing values are not zero.",
+            *runless_notice,
         ),
     )
     selected = (
@@ -88,8 +101,9 @@ def optimization_views(
         columns,
         solution_rows,
         (
-            "Best among evaluated, supplied choices; not a certified "
+            "Best among successfully evaluated, supplied choices; not a certified "
             "hardware recommendation.",
+            *runless_notice,
             *(
                 ("Search was cancelled; no partial result was sealed.",)
                 if result.completion_status == "cancelled"

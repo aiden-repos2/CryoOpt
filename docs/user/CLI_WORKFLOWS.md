@@ -1,7 +1,8 @@
 # Command-line guide
 
 CryoOpt's headless interface validates projects, analyzes one explicit scenario,
-compares named scenarios, and exports a frozen run or scenario diff. Install the
+compares named scenarios, evaluates bounded design choices, and exports frozen
+results. Install the
 development checkout from the repository root:
 
 ```console
@@ -19,6 +20,11 @@ cryoopt compare PROJECT --baseline ID [--scenario ID ...]
                 [--output DIFF.json] [--compact]
 cryoopt export RESULT.json --output DIRECTORY
                [--figures none|png|svg|both]
+cryoopt optimize PROBLEM --project PROJECT [--project PROJECT ...]
+                 [--catalog PINNED_CATALOG.json ...]
+                 --output NEW_DIRECTORY
+cryoopt export-optimization STUDY --output NEW_DIRECTORY
+                            [--figures none|png|svg|both] [--pdf]
 ```
 
 `validate` checks bounded strict JSON, schemas, units, references, catalog pins,
@@ -40,8 +46,37 @@ Run exports support PNG, SVG, or both for the heat-budget, stage-margin, and
 contribution figures. `none` is the default. Scenario diffs accept
 only `none`.
 
-The v0.1 application services are synchronous. They do not expose progress or
-cancellation callbacks; downstream clients must not invent those semantics.
+`optimize` reads a version-one optimization problem and every version-two
+project it pins. Repeat `--project` once per authored alternative; generated
+cable mode needs one source project. The command checks each scientific
+fingerprint before evaluation and saves a portable directory containing
+`problem.json`, `result.json`, `inputs/`, verifiable `runs/`, and exact bundled
+catalog snapshots when used. Its output
+directory must not already exist. Standard output is a short JSON summary with
+the attempted/feasible counts, runless-failure count, and selected or Pareto
+candidate IDs. A completed
+study with no feasible option is still a successful search, not a recommendation.
+If a project or cable choice pins a bundled catalog, pass its exact JSON snapshot
+with `--catalog` for each distinct pinned catalog. Missing, extra, duplicate, or
+hash-mismatched snapshots are rejected. Local project-relative catalogs are
+loaded from their declared paths beside the source projects.
+An `evaluation_failed` choice has no verifiable forward run; any selection is
+best only among successfully evaluated, eligible choices. Saved SHA-256 hashes
+check internal consistency, not the identity of the study author.
+
+The original v0.1 analysis services are synchronous. The optimization Python
+service additionally accepts a cancellation callback; the CLI runs to completion.
+
+`export-optimization` opens and verifies a saved optimization study directory,
+then writes a separate derived export directory. It does not rerun the forward
+models. The export contains all-candidate and linked-run CSV files, a compact
+four-section report in JSON, an optional PDF (`--pdf`), and optional PNG/SVG
+Pareto figures for studies with two or three objectives. A single-objective
+study must use `--figures none`. The dedicated `manifest.json` identifies the
+problem/result fingerprints and checksums for every file. Keep the original
+study directory: the derived export links to its run hashes but does not copy
+private project and run JSON into the export. A completed study with no eligible
+candidate exports an empty solution table rather than a fallback recommendation.
 
 Successful and handled runtime outcomes write exactly one JSON result or typed
 error envelope to standard output. For `validate`, `analyze`, and `compare`,
@@ -96,13 +131,22 @@ cryoopt export out/total-lift-diff.json \
 
 Use a new or empty export directory when repeating these examples.
 
+After saving an optimization study, export its result without another search:
+
+```console
+cryoopt export-optimization out/optimization-study \
+  --output out/optimization-export --figures svg --pdf
+```
+
+For a one-objective study, omit `--figures svg` or pass `--figures none`.
+
 ## Exit codes
 
 | Code | Outcome |
 |---:|---|
-| `0` | Calculation completed. a complete, applicable but infeasible analysis is still successful. |
+| `0` | Calculation completed. an infeasible analysis or a completed optimization with no feasible candidate is still a successful evaluation. |
 | `2` | Command syntax or option error. |
-| `3` | Invalid project or result or invalid scenario selection. |
+| `3` | Invalid project or result, invalid scenario selection, or mismatched optimization input. |
 | `4` | Required catalog or file resource could not be resolved. |
 | `5` | Analysis is incomplete, screening-only, out of domain, heating-required, or indeterminate at zero capacity. |
 | `6` | The scenario diff is incomplete or incompatible. |
