@@ -75,7 +75,7 @@ def test_invalid_draft_cannot_masquerade_as_saved_project(tmp_path: Path) -> Non
         ({"schema_version": True}, "malformed"),
         ({"schema_version": "1"}, "malformed"),
         ({"schema_version": 0}, "malformed"),
-        ({"schema_version": 2}, "unsupported"),
+        ({"schema_version": 2}, "current"),
         ({"schema_version": 1}, "current"),
     ],
 )

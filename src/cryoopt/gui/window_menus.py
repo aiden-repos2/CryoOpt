@@ -39,6 +39,18 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     "",
                     window.project_actions.save_draft,
                 ),
+                (
+                    "open_study",
+                    "Open saved optimization...",
+                    "",
+                    window.optimization.open_study,
+                ),
+                (
+                    "save_study",
+                    "Save optimization study...",
+                    "",
+                    window.optimization.save_study,
+                ),
                 ("recover", "Inspect &recovery copies...", "", window.recovery.inspect),
                 ("close", "&Close", "Ctrl+W", window.close),
             ),
@@ -65,6 +77,12 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     "&Compare scenarios...",
                     "Ctrl+Shift+R",
                     window.analysis.compare,
+                ),
+                (
+                    "optimize",
+                    "Optimize cable choices...",
+                    "",
+                    window.optimization.optimize,
                 ),
                 ("cancel", "&Discard pending result", "Escape", window.jobs.cancel),
             ),
@@ -102,6 +120,12 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     "",
                     window.exports.selected_chart,
                 ),
+                (
+                    "export_study",
+                    "Optimization tables and report...",
+                    "",
+                    window.exports.optimization_bundle,
+                ),
             ),
         ),
     )
@@ -119,7 +143,15 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
     toolbar = QToolBar("Primary project actions", window)
     toolbar.setObjectName("primary-actions")
     toolbar.setMovable(False)
-    for identifier in ("open", "save", "validate", "analyze", "compare", "cancel"):
+    for identifier in (
+        "open",
+        "save",
+        "validate",
+        "analyze",
+        "compare",
+        "optimize",
+        "cancel",
+    ):
         toolbar.addAction(actions[identifier])
     window.addToolBar(toolbar)
     return actions

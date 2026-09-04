@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 type RequestKind = Literal[
-    "validate", "analyze", "compare", "open", "save", "render", "report"
+    "validate", "analyze", "compare", "optimize", "open", "save", "render", "report"
 ]
 
 

@@ -4,6 +4,7 @@ import json
 from uuid import uuid4
 
 from cryoopt.application.diff_execution import DiffExecution
+from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.contracts.validation import ValidationReport, ValidationStatus
 from cryoopt.gui.session_requests import RequestKind, SessionRequest
@@ -40,7 +41,9 @@ class ProjectSession:
         self._history_limit = history_limit
         self._history_bytes = history_bytes
         self.active_request: SessionRequest | None = None
-        self.result: AnalysisRun | DiffExecution | ValidationReport | None = None
+        self.result: (
+            AnalysisRun | DiffExecution | OptimizationStudy | ValidationReport | None
+        ) = None
         self.result_generation: int | None = None
         self.validation: ValidationReport | None = None
         self.validation_generation: int | None = None
@@ -132,8 +135,11 @@ class ProjectSession:
             self.validation, self.validation_generation = outcome, self.generation
             if outcome.status is ValidationStatus.VALID:
                 self.last_valid_report = outcome
-        elif request.kind in {"analyze", "compare"}:
-            if not isinstance(outcome, (AnalysisRun, DiffExecution, ValidationReport)):
+        elif request.kind in {"analyze", "compare", "optimize"}:
+            if not isinstance(
+                outcome,
+                (AnalysisRun, DiffExecution, OptimizationStudy, ValidationReport),
+            ):
                 raise TypeError(
                     "analysis requests require an immutable service outcome"
                 )

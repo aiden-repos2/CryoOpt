@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
 from cryoopt.application.diff_execution import DiffExecution
+from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.output_destination import protect_project_output
 from cryoopt.gui.plot_documents import PlotDocuments
@@ -97,10 +98,10 @@ class ResultActions:
         session = self.window.session
         generation = session.generation
         if not self.window.session.result_current or not isinstance(
-            outcome, (AnalysisRun, DiffExecution)
+            outcome, (AnalysisRun, DiffExecution, OptimizationStudy)
         ):
             self.window.show_error(
-                "A current analysis or scenario diff is required for a report."
+                "Run an analysis, compare scenarios or optimize a design first."
             )
             return
         choice = QMessageBox.question(
@@ -192,19 +193,23 @@ class ResultActions:
 
 
 def _compose(
-    outcome: AnalysisRun | DiffExecution,
+    outcome: AnalysisRun | DiffExecution | OptimizationStudy,
     include_text: bool,
     temperature_unit: str = "K",
 ) -> ReportPreviewResult:
     from cryoopt.reporting.compose import compose_diff_report, compose_report
     from cryoopt.reporting.document import ReportPolicy
+    from cryoopt.reporting.optimization_report import compose_optimization_report
 
     policy = ReportPolicy(
         include_authored_text=include_text, temperature_unit=temperature_unit
     )
-    document = (
-        compose_report(outcome, policy=policy)
-        if isinstance(outcome, AnalysisRun)
-        else compose_diff_report(outcome.diff, runs=outcome.runs, policy=policy)
-    )
+    if isinstance(outcome, OptimizationStudy):
+        document = compose_optimization_report(
+            outcome.problem, outcome.result, outcome.runs, policy=policy
+        )
+    elif isinstance(outcome, AnalysisRun):
+        document = compose_report(outcome, policy=policy)
+    else:
+        document = compose_diff_report(outcome.diff, runs=outcome.runs, policy=policy)
     return ReportPreviewResult(document, document.semantic_hash)
