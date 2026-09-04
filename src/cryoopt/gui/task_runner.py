@@ -34,7 +34,9 @@ class _Signals(QObject):
 
 class _Work(QRunnable):
     def __init__(
-        self, request: SessionRequest, operation: Callable[[], object]
+        self,
+        request: SessionRequest,
+        operation: Callable[[Callable[[], bool]], object],
     ) -> None:
         super().__init__()
         self.request = request
@@ -48,7 +50,7 @@ class _Work(QRunnable):
         failure: TaskFailure | None = None
         if not self.cancelled.is_set():
             try:
-                outcome = self.operation()
+                outcome = self.operation(self.cancelled.is_set)
             except SaveValidationError as exc:
                 failure = TaskFailure(
                     f"Save validation: {exc.report.status.value}. {exc}",
@@ -90,6 +92,13 @@ class TaskRunner(QObject):
         return len(self._jobs)
 
     def submit(self, request: SessionRequest, operation: Callable[[], object]) -> None:
+        self.submit_cancellable(request, lambda _: operation())
+
+    def submit_cancellable(
+        self,
+        request: SessionRequest,
+        operation: Callable[[Callable[[], bool]], object],
+    ) -> None:
         if request.request_id in self._jobs:
             raise ValueError("This request is already queued.")
         job = _Work(request, operation)

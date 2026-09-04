@@ -57,6 +57,24 @@ class JobController(QObject):
         self.runner.submit(request, lambda: operation(request))
         self.window.refresh_state()
 
+    def start_cancellable(
+        self,
+        kind: RequestKind,
+        operation: Callable[[SessionRequest, Callable[[], bool]], object],
+        deliver: Delivery,
+    ) -> None:
+        if self._mutating:
+            self.window.show_message("Wait for the file write to finish.")
+            return
+        self.cancel()
+        request = self.window.session.request(kind)
+        self._deliveries[request.request_id] = deliver
+        self.window.show_message(f"{kind.capitalize()} in progress...")
+        self.runner.submit_cancellable(
+            request, lambda cancelled: operation(request, cancelled)
+        )
+        self.window.refresh_state()
+
     def cancel(self) -> None:
         request = self.window.session.active_request
         if request is None:

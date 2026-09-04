@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.export_result import export_result_bytes
+from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.diff import ScenarioDiff
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.output_destination import protect_project_output
@@ -97,7 +98,11 @@ class ExportActions:
         self.window.jobs.start("save", export, self._exported, mutating=True)
 
     def selected_chart(self) -> None:
-        if self._current() is None:
+        result = self.window.session.result
+        if not self.window.session.result_current or not isinstance(
+            result, (AnalysisRun, DiffExecution, OptimizationStudy)
+        ):
+            self.window.show_error("Select a current result before exporting a chart.")
             return
         state = self._state()
         view = self.window.results.selected_view
@@ -123,6 +128,53 @@ class ExportActions:
             self._exported,
             mutating=True,
         )
+
+    def optimization_bundle(self) -> None:
+        study = self.window.session.result
+        if not self.window.session.result_current or not isinstance(
+            study, OptimizationStudy
+        ):
+            self.window.show_error("Run or open a current optimization study first.")
+            return
+        state = self._state()
+        path, _ = QFileDialog.getSaveFileName(
+            self.window,
+            "Export optimization into a new folder",
+            "cryoopt-optimization-export",
+            "Export folder (*)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if not path:
+            return
+        choice, accepted = QInputDialog.getItem(
+            self.window,
+            "Optimization export",
+            "Include:",
+            ("Tables and report", "Tables, report, and PDF"),
+            0,
+            False,
+        )
+        if not accepted or not self._ready(state):
+            return
+        try:
+            destination = protect_project_output(path, self.window.session.source_path)
+        except ValueError as exc:
+            self.window.show_error(str(exc))
+            return
+
+        def export(_: SessionRequest) -> str:
+            from cryoopt.application.optimization_export import (
+                export_optimization_study,
+            )
+
+            export_optimization_study(
+                study,
+                destination,
+                include_pdf=choice == "Tables, report, and PDF",
+            )
+            return str(destination)
+
+        self.window.jobs.start("save", export, self._exported, mutating=True)
 
     def _state(self) -> tuple[str, int, object]:
         session = self.window.session

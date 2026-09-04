@@ -17,11 +17,13 @@ from PySide6.QtWidgets import (
 )
 
 from cryoopt.application.diff_execution import DiffExecution
+from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.analysis_actions import AnalysisActions, scenario_ids
 from cryoopt.gui.diagnostics_view import DiagnosticsDock, DiagnosticsView
 from cryoopt.gui.export_actions import ExportActions
 from cryoopt.gui.job_controller import JobController
+from cryoopt.gui.optimization_actions import OptimizeActions
 from cryoopt.gui.project_actions import ProjectActions
 from cryoopt.gui.project_session import ProjectSession
 from cryoopt.gui.recovery_actions import RecoveryActions
@@ -94,6 +96,7 @@ class MainWindow(QMainWindow):
         self.recovery = RecoveryActions(self, recovery_directory)
         self.project_actions = ProjectActions(self)
         self.analysis = AnalysisActions(self)
+        self.optimization = OptimizeActions(self)
         self.result_actions = ResultActions(self)
         self.exports = ExportActions(self)
         self.commands = install_menus(self)
@@ -198,11 +201,34 @@ class MainWindow(QMainWindow):
             self.session.active_request is not None and not self._write_locked
         )
         reportable = current and isinstance(
-            self.session.result, (AnalysisRun, DiffExecution)
+            self.session.result, (AnalysisRun, DiffExecution, OptimizationStudy)
         )
         self.commands["report"].setEnabled(reportable and not self._write_locked)
-        for key in ("json", "bundle", "chart"):
-            self.commands[key].setEnabled(reportable and not self._write_locked)
+        ordinary = current and isinstance(
+            self.session.result, (AnalysisRun, DiffExecution)
+        )
+        for key in ("json", "bundle"):
+            self.commands[key].setEnabled(ordinary and not self._write_locked)
+        self.commands["chart"].setEnabled(reportable and not self._write_locked)
+        self.commands["save_study"].setEnabled(
+            current
+            and isinstance(self.session.result, OptimizationStudy)
+            and self.session.result.result.completion_status == "complete"
+            and not self._write_locked
+        )
+        saved_v2 = (
+            type(version) is int
+            and version == 2
+            and not self.session.dirty
+            and self.session.source_path is not None
+        )
+        self.commands["optimize"].setEnabled(saved_v2 and not self._write_locked)
+        self.commands["open_study"].setEnabled(not self._write_locked)
+        self.commands["export_study"].setEnabled(
+            current
+            and isinstance(self.session.result, OptimizationStudy)
+            and not self._write_locked
+        )
         self.commands["pdf"].setEnabled(
             self.report.document is not None
             and self.report_generation == self.session.generation
