@@ -140,6 +140,11 @@ cryoopt export-optimization out/optimization-study \
 
 For a one-objective study, omit `--figures svg` or pass `--figures none`.
 
+For a reproducible optimization from documented inputs, follow the
+[synthetic cable-count walkthrough](../../examples/optimization/README.md). It
+generates a version-two project and its exact fingerprint-pinned problem, runs
+the CLI, and checks the four candidate outcomes against hand calculations.
+
 ## Exit codes
 
 | Code | Outcome |
