@@ -1,4 +1,4 @@
-"""Public CryoOpt validation, analysis, and scenario diff API."""
+"""Analyze refrigerator designs, compare scenarios and optimize cable choices."""
 
 from cryoopt.analysis.stage_contributors import (
     StageContributorBreakdown,
@@ -29,6 +29,25 @@ from cryoopt.application.export_result import (
     export_result_bytes,
     export_result_file,
 )
+from cryoopt.application.optimization_bundle import (
+    OptimizationBundleError,
+    expected_input_refs,
+    load_optimization_study,
+    save_optimization_study,
+)
+from cryoopt.application.optimization_catalogs import (
+    OptimizationCatalogError,
+    load_optimization_catalogs,
+    load_pinned_bundled_catalogs,
+)
+from cryoopt.application.optimization_export import (
+    export_optimization_study,
+    verify_optimization_export,
+)
+from cryoopt.application.optimization_workflow import (
+    OptimizationStudy,
+    run_optimization,
+)
 from cryoopt.application.project_migration import convert_project_v1_to_v2
 from cryoopt.application.reference_projects import (
     REFERENCE_PROJECT_IDS,
@@ -51,6 +70,18 @@ from cryoopt.application.validate_project import (
 from cryoopt.contracts.catalog_file import CatalogCsvMetadata, CatalogFile
 from cryoopt.contracts.diff import ScenarioDiff
 from cryoopt.contracts.diff_v2 import ScenarioDiffV2
+from cryoopt.contracts.optimization_problem import (
+    AuthoredDesignOption,
+    ConstructionOption,
+    CountOption,
+    GeneratedCableDomain,
+    InputProjectRef,
+    MetricTarget,
+    OptimizationConstraint,
+    OptimizationObjective,
+    OptimizationProblem,
+)
+from cryoopt.contracts.optimization_result import CandidateResult, OptimizationResult
 from cryoopt.contracts.project import SystemProject
 from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.reproducibility import (
@@ -96,6 +127,11 @@ from cryoopt.io.export_manifest import (
     read_export_manifest_bytes,
     verify_export_bundle,
 )
+from cryoopt.io.optimization_json import (
+    OptimizationJsonError,
+    optimization_problem_json,
+    read_optimization_problem,
+)
 from cryoopt.io.project_json import (
     ProjectJsonError,
     canonical_project_json,
@@ -134,6 +170,8 @@ __all__ = [
     "AnalysisOutcome",
     "AnalysisRun",
     "AnalysisRunV2",
+    "AuthoredDesignOption",
+    "CandidateResult",
     "CatalogCsvError",
     "CatalogCsvMetadata",
     "CatalogFile",
@@ -141,12 +179,25 @@ __all__ = [
     "DiffExecution",
     "DiffJsonError",
     "DiffSelectionError",
+    "ConstructionOption",
+    "CountOption",
     "CsvFile",
     "ResultExportError",
     "ExportErrorKind",
     "ExportManifest",
     "ExportManifestError",
+    "GeneratedCableDomain",
+    "InputProjectRef",
+    "MetricTarget",
     "ObservationStatus",
+    "OptimizationBundleError",
+    "OptimizationCatalogError",
+    "OptimizationConstraint",
+    "OptimizationJsonError",
+    "OptimizationObjective",
+    "OptimizationProblem",
+    "OptimizationResult",
+    "OptimizationStudy",
     "ProjectDiffOutcome",
     "ProjectJsonError",
     "QuantityKind",
@@ -188,23 +239,30 @@ __all__ = [
     "diff_csv_files",
     "convert_project_v1_to_v2",
     "default_reproducibility_context",
+    "expected_input_refs",
     "export_result_bytes",
     "export_result_file",
     "export_manifest_json",
+    "export_optimization_study",
     "load_analysis_run",
     "load_catalog_csv",
     "load_catalog_file",
     "load_export_manifest",
+    "load_optimization_catalogs",
+    "load_optimization_study",
+    "load_pinned_bundled_catalogs",
     "load_reference_project",
     "load_reproducibility_report",
     "load_scenario_diff",
     "load_system_project",
     "load_validation_report",
+    "optimization_problem_json",
     "rank_stage_contributors",
     "read_catalog_csv",
     "read_catalog_file",
     "read_diff_bytes",
     "read_export_manifest_bytes",
+    "read_optimization_problem",
     "read_reproducibility_bytes",
     "read_run_bytes",
     "read_system_project",
@@ -212,11 +270,14 @@ __all__ = [
     "reference_project_bytes",
     "reproducibility_report_json",
     "run_csv_files",
+    "run_optimization",
+    "save_optimization_study",
     "scenario_diff_json",
     "validate_project_bytes",
     "validate_project_file",
     "validation_report_json",
     "verify_export_bundle",
+    "verify_optimization_export",
     "write_analysis_run",
     "write_reproducibility_report",
     "write_scenario_diff",

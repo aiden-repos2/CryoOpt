@@ -7,6 +7,7 @@ from dataclasses import replace
 from cryoopt.contracts.optimization_problem import OptimizationProblem
 from cryoopt.contracts.optimization_result import (
     OptimizationResult,
+    runless_failure_count,
     validate_result_against_problem,
 )
 from cryoopt.contracts.run_v2 import AnalysisRunV2
@@ -59,6 +60,16 @@ def compose_optimization_report(
         ", ".join(f"{name}: {counts[name]}" for name in sorted(counts))
         or "no candidate rows (cancelled)"
     )
+    runless_count = runless_failure_count(result)
+    failure_note = (
+        (
+            f"{runless_count} choices have no linked forward run; their recorded "
+            "failure reasons cannot be checked against a run. Any selected "
+            "design is best only among successfully evaluated choices.",
+        )
+        if runless_count
+        else ()
+    )
     sections = (
         ReportSection(
             "1",
@@ -68,6 +79,7 @@ def compose_optimization_report(
                 f"{result.evaluated_count} of {result.combination_count} declared "
                 f"choices evaluated; {result.completion_status}.",
                 f"Candidate outcomes: {outcome_summary}.",
+                *failure_note,
             ),
         ),
         ReportSection(
@@ -102,7 +114,8 @@ def compose_optimization_report(
             notes=(
                 "Experimental conceptual engineering estimates, not certified "
                 "performance or a validated hardware recommendation.",
-                "The ranking is best only among the evaluated, supplied choices. "
+                "The ranking is best only among successfully evaluated, supplied "
+                "choices. "
                 "No redesigned equilibrium temperature or unsupplied cost is inferred.",
                 "Each displayed value retains its source checksum and JSON path; "
                 "inspect the linked run for model applicability and input assumptions.",

@@ -11,6 +11,7 @@ from tests.integration._optimization_support import (
     ref,
 )
 
+import cryoopt.application.optimization_evaluation as optimization_evaluation
 from cryoopt.application.optimization_export import (
     export_optimization_study,
     verify_optimization_export,
@@ -25,6 +26,7 @@ from cryoopt.reporting.document import ReportPolicy
 from cryoopt.reporting.optimization_report import compose_optimization_report
 from cryoopt.reporting.pdf_backend import render_report_pdf
 from cryoopt.visualization.optimization_figure import render_pareto_figure
+from cryoopt.visualization.optimization_views import optimization_views
 
 
 def _study(*, pareto: bool = False):
@@ -92,6 +94,24 @@ def test_missing_saved_run_is_rejected_before_reporting() -> None:
     study = _study()
     with pytest.raises(ValueError, match="saved run set"):
         compose_optimization_report(study.problem, study.result, ())
+
+
+def test_runless_failures_are_visible_in_report_and_desktop_views(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_analysis(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("unavailable source")
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
+    study = _study()
+    assert all(
+        candidate.outcome == "evaluation_failed"
+        for candidate in study.result.candidates
+    )
+    report = compose_optimization_report(study.problem, study.result, study.runs)
+    views = optimization_views(study.problem, study.result, {})
+    assert "2 choices have no linked forward run" in " ".join(report.sections[0].notes)
+    assert "2 choices have no linked forward run" in " ".join(views[1].notices)
 
 
 def test_export_publishes_compact_report_and_figure(tmp_path: Path) -> None:
