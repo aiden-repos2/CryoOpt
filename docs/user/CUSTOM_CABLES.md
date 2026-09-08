@@ -110,6 +110,10 @@ Metadata is preserved through project and catalog exchange, including nested
 custom materials; it does not change nominal cable calculations or propagate
 uncertainty into results.
 
+The [cable data guide](CABLE_DATA.md) identifies the optional Raicu
+measured-conductor seed, its narrow temperature ranges, and a working synthetic
+custom-cable project. The seed is two material records, not a complete cable.
+
 ## Reuse cable and material catalogs
 
 A cable catalog record can reference a material in a separate catalog. Declare

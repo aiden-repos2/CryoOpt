@@ -1,4 +1,4 @@
-"""Built-in, non-numerical catalog metadata."""
+"""Construction templates and the optional measured-material seed."""
 
 from cryoopt.catalogs.cable_templates import (
     BUILTIN_CABLE_TEMPLATES,
@@ -25,6 +25,7 @@ from cryoopt.catalogs.registry import (
     CatalogResolutionError,
     CatalogSnapshot,
 )
+from cryoopt.catalogs.seed_materials import load_raicu_sc086_materials
 
 __all__ = [
     "BUILTIN_CABLE_TEMPLATES",
@@ -45,5 +46,6 @@ __all__ = [
     "ConstituentRequirement",
     "ResolvedProjectCatalogs",
     "get_cable_template",
+    "load_raicu_sc086_materials",
     "resolve_project_catalogs",
 ]

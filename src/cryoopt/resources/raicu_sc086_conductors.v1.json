@@ -1,0 +1,2202 @@
+{
+  "manifest": {
+    "catalog_id": "raicu-2025-sc086-conductor-materials",
+    "catalog_version": "1.0.0",
+    "content_hash": "sha256:8ad8dc121550c4f44227002678a5f9f885a2ad934163c5cb2e890f08e9ff8947",
+    "source_kind": "bundled",
+    "expected_evidence_status": "unreviewed",
+    "expected_licensing_status": "approved"
+  },
+  "records": [
+    {
+      "record_type": "material",
+      "review_decision": "pending",
+      "record": {
+        "source_kind": "inline",
+        "record_id": "sc086-silver-coated-inner-conductor",
+        "record_version": "1.0.0",
+        "origin_note": "Direct numeric transcription from the Zenodo CSV; no polynomial fit or low-temperature extension is included. Runtime uses bounded log-log interpolation between measured knots.",
+        "source_conditions": [
+          "SC-086/50-SCN-CN cable conductor specimen measured with Quantum Design PPMS Thermal Transport Option.",
+          "Measured temperature interval 2.217600659–292.6994447 K; no extrapolation above or below the recorded endpoints."
+        ],
+        "subject": "SC-086/50-SCN-CN silver-coated inner conductor",
+        "material_grade": "Silver-coated C7150 cupronickel as measured in this cable",
+        "provenance": {
+          "citations": [
+            {
+              "citation": "Raicu, N., Hogan, T., Xian, W., Vahidpour, M., Snow, D., Hollister, M., and Field, M. (2025). Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling. Zenodo. https://doi.org/10.5281/zenodo.15238914",
+              "source_type": "repository",
+              "title": "Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling",
+              "authors": [
+                "Naomi Raicu",
+                "Tom Hogan",
+                "Xian Wu",
+                "Mehrnoosh Vahidpour",
+                "David Snow",
+                "Matthew Hollister",
+                "Mark Field"
+              ],
+              "publisher": "Zenodo",
+              "persistent_id": "doi:10.5281/zenodo.15238914",
+              "url": "https://zenodo.org/records/15238914",
+              "retrieved_date": "2026-09-21",
+              "locator": "SC-086-50-SCN-CN_inner_conductor_thermal_conductivity_vs_temperature.csv; SHA-256 bf7b4fefd8c3080576c7cf365c75d7c508a5a46f77d139cbf844cd30782bfbc1"
+            },
+            {
+              "citation": "Raicu, N., Hogan, T., Xian, W., Vahidpour, M., Snow, D., Hollister, M., and Field, M. (2025). Cryogenic thermal modeling of microwave high density signaling. EPJ Quantum Technology 12, 124. https://doi.org/10.1140/epjqt/s40507-025-00427-1",
+              "source_type": "primary_literature",
+              "title": "Cryogenic thermal modeling of microwave high density signaling",
+              "authors": [
+                "Naomi Raicu",
+                "Tom Hogan",
+                "Xian Wu",
+                "Mehrnoosh Vahidpour",
+                "David Snow",
+                "Matthew Hollister",
+                "Mark Field"
+              ],
+              "publisher": "EPJ Quantum Technology",
+              "persistent_id": "doi:10.1140/epjqt/s40507-025-00427-1",
+              "url": "https://link.springer.com/article/10.1140/epjqt/s40507-025-00427-1",
+              "retrieved_date": "2026-09-21",
+              "locator": "Section 3.2–3.3 and Figure 3"
+            }
+          ],
+          "license": {
+            "identifier": "CC-BY-4.0",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+            "attribution": "Raicu et al. (2025), Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling, Zenodo, doi:10.5281/zenodo.15238914. Source CSV values are adapted as CryoOpt log-log interpolation knots.",
+            "conditions": "Credit the creators, link the license, and indicate this catalog adaptation.",
+            "redistribution": "allowed",
+            "note": "Zenodo API record 15238914 identifies the dataset license as cc-by-4.0."
+          },
+          "uncertainties": [
+            {
+              "property_name": "thermal conductivity",
+              "kind": "unknown",
+              "source_type": "unknown",
+              "note": "The archived CSV does not provide pointwise measurement uncertainty; do not interpret absence as zero."
+            }
+          ],
+          "note": "This source-specific conductivity must not be generalized to every CuNi cable or used outside its measured interval. Scientific review is pending."
+        },
+        "conductivity_model": {
+          "model_kind": "log_log_table",
+          "knots": [
+            {
+              "temperature": {
+                "value": 2.217600659,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 6.956206036,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.621287925,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 9.027600983,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 4.386732315,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 14.73285548,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 6.677013433,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 21.67827288,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 9.489092582,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 29.84411724,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 12.894525,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 38.64732472,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 17.02821612,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 46.37209586,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 23.30130979,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 47.75446878,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 35.057515,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 45.91660083,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 48.70193121,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 45.31500556,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 63.02544076,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 49.0575647,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 77.23884584,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 53.23146079,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 91.37346391,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 58.16547925,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 105.4260466,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 61.52840867,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 119.3566298,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 64.2341103,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 133.1876057,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 66.13988718,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 146.7347894,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 68.12431565,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 160.3603503,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 69.50487025,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 173.9635217,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 71.22500082,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 187.4807089,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 72.86874904,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 200.9363425,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 74.74178229,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 214.2924026,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 76.58540949,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 227.5925018,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 78.96823901,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 240.814131,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 80.85341572,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 253.9402757,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 83.39826997,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 266.9556441,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 85.62333201,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 279.8809068,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 88.15199455,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 292.6994447,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 89.0238384,
+                "unit": "W/(m*K)"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "record_type": "material",
+      "review_decision": "pending",
+      "record": {
+        "source_kind": "inline",
+        "record_id": "sc086-c7150-outer-conductor",
+        "record_version": "1.0.0",
+        "origin_note": "Direct numeric transcription from the Zenodo CSV; no polynomial fit or low-temperature extension is included. Runtime uses bounded log-log interpolation between measured knots.",
+        "source_conditions": [
+          "SC-086/50-SCN-CN cable conductor specimen measured with Quantum Design PPMS Thermal Transport Option.",
+          "Measured temperature interval 1.990086814–297.6816905 K; no extrapolation above or below the recorded endpoints."
+        ],
+        "subject": "SC-086/50-SCN-CN outer conductor",
+        "material_grade": "C7150 cupronickel as measured in this cable",
+        "provenance": {
+          "citations": [
+            {
+              "citation": "Raicu, N., Hogan, T., Xian, W., Vahidpour, M., Snow, D., Hollister, M., and Field, M. (2025). Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling. Zenodo. https://doi.org/10.5281/zenodo.15238914",
+              "source_type": "repository",
+              "title": "Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling",
+              "authors": [
+                "Naomi Raicu",
+                "Tom Hogan",
+                "Xian Wu",
+                "Mehrnoosh Vahidpour",
+                "David Snow",
+                "Matthew Hollister",
+                "Mark Field"
+              ],
+              "publisher": "Zenodo",
+              "persistent_id": "doi:10.5281/zenodo.15238914",
+              "url": "https://zenodo.org/records/15238914",
+              "retrieved_date": "2026-09-21",
+              "locator": "SC-086-50-SCN-CN _outer_conductor_thermal_conductivity_vs_temperature.csv; SHA-256 eafef9d5a59173c96e75151484ddb48d6e40888e5695d42fed47e681e5d4573e"
+            },
+            {
+              "citation": "Raicu, N., Hogan, T., Xian, W., Vahidpour, M., Snow, D., Hollister, M., and Field, M. (2025). Cryogenic thermal modeling of microwave high density signaling. EPJ Quantum Technology 12, 124. https://doi.org/10.1140/epjqt/s40507-025-00427-1",
+              "source_type": "primary_literature",
+              "title": "Cryogenic thermal modeling of microwave high density signaling",
+              "authors": [
+                "Naomi Raicu",
+                "Tom Hogan",
+                "Xian Wu",
+                "Mehrnoosh Vahidpour",
+                "David Snow",
+                "Matthew Hollister",
+                "Mark Field"
+              ],
+              "publisher": "EPJ Quantum Technology",
+              "persistent_id": "doi:10.1140/epjqt/s40507-025-00427-1",
+              "url": "https://link.springer.com/article/10.1140/epjqt/s40507-025-00427-1",
+              "retrieved_date": "2026-09-21",
+              "locator": "Section 3.2–3.3 and Figure 3"
+            }
+          ],
+          "license": {
+            "identifier": "CC-BY-4.0",
+            "url": "https://creativecommons.org/licenses/by/4.0/",
+            "attribution": "Raicu et al. (2025), Data from: Cryogenic Thermal Modeling of Microwave High Density Signaling, Zenodo, doi:10.5281/zenodo.15238914. Source CSV values are adapted as CryoOpt log-log interpolation knots.",
+            "conditions": "Credit the creators, link the license, and indicate this catalog adaptation.",
+            "redistribution": "allowed",
+            "note": "Zenodo API record 15238914 identifies the dataset license as cc-by-4.0."
+          },
+          "uncertainties": [
+            {
+              "property_name": "thermal conductivity",
+              "kind": "unknown",
+              "source_type": "unknown",
+              "note": "The archived CSV does not provide pointwise measurement uncertainty; do not interpret absence as zero."
+            }
+          ],
+          "note": "This source-specific conductivity must not be generalized to every CuNi cable or used outside its measured interval. Scientific review is pending."
+        },
+        "conductivity_model": {
+          "model_kind": "log_log_table",
+          "knots": [
+            {
+              "temperature": {
+                "value": 1.990086814,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228846589,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990206947,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228360751,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990245143,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228137865,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990245627,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228174665,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990261395,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228367145,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990266253,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228332587,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990278352,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228239417,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990285286,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.22852427,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990306517,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228122092,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990329793,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228336862,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990334558,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228270376,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990354649,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228202545,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.99036015,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228653284,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990363356,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228179591,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990366214,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228531923,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990378395,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228409063,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990397386,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228347333,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990404583,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228254467,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990411353,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228157498,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990416368,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228317515,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990420793,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228581816,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990438139,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228206363,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990449706,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228156953,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990450345,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228467847,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990471914,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228249685,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990483186,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228501095,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990490605,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228390131,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990495189,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228407976,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990514239,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228618798,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.99052031,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228139556,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990533679,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228523405,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990539144,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228497874,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.99055555,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228068683,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990561311,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228373942,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990566074,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228204518,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990629664,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228416117,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990631416,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228352615,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990649873,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228398466,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990666158,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228246132,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990688688,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228381654,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990691299,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.22823772,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990699968,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228411873,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990709514,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228598841,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990718889,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228510196,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990750961,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228335229,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990774501,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228202389,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990785698,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228200061,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990823066,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228406463,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990830737,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228344155,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.990831288,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228608107,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.991197658,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.22874646,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.991279963,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228191684,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.991301055,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.200500677,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.991799541,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228177184,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.992938476,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228507415,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.995384163,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.228615238,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 1.999827868,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.229516427,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.008073546,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.231204728,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.023829312,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.235155343,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.053978527,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.241872788,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.110370006,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.257422749,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.158294964,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.238263674,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.212114549,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.282026499,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.408136995,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.33043592,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.409412477,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.330757276,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.410210252,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.33117929,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.410948817,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.331686568,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.411594239,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.332149255,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.412088685,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.332887002,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.412416035,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.333010039,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.412744256,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.333391328,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.412977499,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.333714876,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.413220724,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.329565087,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.413283095,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.33085025,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.46540058,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.275022745,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 2.77289571,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.316846943,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 3.084043541,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.362527293,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 3.394014549,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.407902452,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 3.708261298,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.456433038,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 4.019795132,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.507579134,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 4.335992675,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.563389752,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 4.655614276,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.62272939,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 4.979332718,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.686220398,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 5.300886655,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.790752444,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 5.577371075,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.245015603,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 5.964817119,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 0.83533572,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 6.383644269,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.000016547,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 6.759866555,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.082813241,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 7.134211536,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.188740481,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 7.491112243,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.29343969,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 7.845972753,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.379828497,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 8.213855076,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.495723972,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 8.577891836,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.611773535,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 8.947488148,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.728338021,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 9.326200335,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.853760333,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 9.708417599,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 1.979097561,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 10.09634411,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.110416363,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 10.49008337,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.253000588,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 10.88575306,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.397130361,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 11.28949024,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.549095355,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 11.69640994,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.702787796,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 12.11676446,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 2.864678117,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 12.53718401,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.03299981,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 12.96534403,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.204079046,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 13.40276207,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.382745694,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 13.84700858,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.549658616,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 14.308407,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.765708489,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 14.77416823,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 3.972931097,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 15.2446569,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 4.172287133,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 15.72366921,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 4.385865599,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 16.21616174,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 4.611643859,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 16.71629124,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 4.82484782,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 17.22391736,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 5.044683599,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 17.74175171,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 5.290809421,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 18.27316585,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 5.533851278,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 18.81684211,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 5.785693822,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 19.37513666,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 6.040430625,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 19.95031143,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 6.31236362,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 20.53844882,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 6.589682646,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 21.13891581,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 6.868398792,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 21.75779142,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 7.154075765,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 22.39300007,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 7.450571791,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 23.04841091,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 7.753290403,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 23.72540243,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 8.073580152,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 24.42332879,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 8.399857853,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 25.14580491,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 8.723048082,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 25.88790652,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 9.051143097,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 26.6599021,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 9.395062394,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 27.45737975,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 9.732720004,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 28.28413344,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 10.08403774,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 29.14021664,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 10.44797068,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 30.03218775,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 10.82545627,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 30.95807093,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 11.2074801,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 31.91982859,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 11.58479482,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 32.92378966,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 11.9827754,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 33.97374833,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 12.37298162,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 35.07126804,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 12.78264271,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 36.20619257,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 13.17328511,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 37.39625141,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 13.57785608,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 38.63784478,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 13.98230754,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 39.93857702,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 14.37313492,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 41.29555086,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 14.77908227,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 42.71631797,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 15.16967089,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 44.20398655,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 15.57296705,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 45.76297385,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 15.9713871,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 47.39427961,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 16.34753339,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 49.09605604,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 16.47071628,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 51.60795507,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 16.8570374,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 55.66316801,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 18.25120384,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 60.22030771,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 19.00404,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 65.16205826,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 19.63075203,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 70.53921342,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 20.18097594,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 76.41943874,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 20.63871029,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 82.86542584,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 21.01998174,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 89.90966933,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 21.42223737,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 97.56093272,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 21.80469363,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 105.8436472,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 22.19817342,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 114.727808,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 22.59594278,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 124.20593,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 23.03584365,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 134.1665061,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 23.51059266,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 144.5541603,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 24.00314739,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 155.3720143,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 24.51625787,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 166.5197491,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 25.0880715,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 177.8455039,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 25.7650742,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 189.248387,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 26.44961633,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 200.6788933,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 27.28851898,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 212.095071,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 28.11662046,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 223.4596342,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 29.02521334,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 234.7575068,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 29.96731557,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 245.9279399,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 31.7703632,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 256.8374716,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 33.60631202,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 267.5050068,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 33.33283693,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 277.9068732,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 34.72828655,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 288.0723965,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 35.99837615,
+                "unit": "W/(m*K)"
+              }
+            },
+            {
+              "temperature": {
+                "value": 297.6816905,
+                "unit": "K"
+              },
+              "conductivity": {
+                "value": 39.24319567,
+                "unit": "W/(m*K)"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

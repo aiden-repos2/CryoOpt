@@ -40,6 +40,7 @@ or calculate the selected scenario. Save a draft to keep incomplete inputs.
 - [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
 - [Supported file formats](docs/user/COMPATIBILITY.md)
 - [Custom cables](docs/user/CUSTOM_CABLES.md)
+- [Measured conductor data](docs/user/CABLE_DATA.md)
 - [Device, response and cost studies](docs/user/STUDIES.md)
 - [Optimize cable counts](examples/optimization/README.md)
 - [Run tests and build packages](CONTRIBUTING.md)

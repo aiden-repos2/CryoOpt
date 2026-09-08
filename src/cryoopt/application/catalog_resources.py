@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from cryoopt.catalogs.errors import CatalogResolutionError
 from cryoopt.catalogs.registry import CatalogRegistry
+from cryoopt.catalogs.seed_materials import include_pinned_raicu_materials
 from cryoopt.catalogs.snapshots import CatalogRecordEntry, CatalogSnapshot
 from cryoopt.contracts.catalog import CatalogManifestReference, SourceKind
 from cryoopt.contracts.catalog_file import CatalogFile
@@ -35,7 +36,11 @@ def load_project_catalogs(
             continue
         manifest_path = f"/catalog_manifests/{index}"
         if manifest.source_kind is SourceKind.BUNDLED:
-            if bundled_registry is None:
+            try:
+                registry = include_pinned_raicu_materials(registry, manifest)
+            except CatalogResolutionError as exc:
+                raise _at_manifest(exc, manifest_path) from exc
+            if bundled_registry is None and not registry.snapshots:
                 raise CatalogResolutionError(
                     "CAT_BUNDLED_REGISTRY_REQUIRED",
                     "bundled catalog resolution requires an installed registry",
