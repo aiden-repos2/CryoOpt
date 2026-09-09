@@ -3,7 +3,7 @@
 from copy import deepcopy
 from typing import cast
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFormLayout,
     QHBoxLayout,
@@ -149,6 +149,7 @@ class ObjectForm(QWidget):
 
     def _add_button(self, path: DraftPath, schema: Schema, text: str) -> QToolButton:
         button = QToolButton()
+        button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         button.setText(text)
         button.setAccessibleName(text + " " + pointer(path))
         button.setObjectName("field:" + pointer(path))
@@ -169,6 +170,7 @@ class ObjectForm(QWidget):
 
     def _actions(self, path: DraftPath, schema: Schema, value: object) -> QToolButton:
         button = QToolButton()
+        button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         button.setText("Options")
         button.setAccessibleName("Options for " + pointer(path))
         menu = QMenu(button)

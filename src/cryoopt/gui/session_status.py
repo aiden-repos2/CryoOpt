@@ -1,6 +1,7 @@
 """Bounded status fields whose complete messages remain keyboard-readable."""
 
-from PySide6.QtCore import QSize, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QLineEdit, QSizePolicy, QStatusBar, QWidget
 
 
@@ -26,6 +27,17 @@ class StatusText(QLineEdit):
 
     def minimumSizeHint(self) -> QSize:
         return QSize(80, super().minimumSizeHint().height())
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.modifiers() == Qt.KeyboardModifier.NoModifier and event.key() in (
+            Qt.Key.Key_Home,
+            Qt.Key.Key_End,
+        ):
+            position = 0 if event.key() == Qt.Key.Key_Home else len(self.text())
+            self.setCursorPosition(position)
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class SessionStatusBar(QStatusBar):

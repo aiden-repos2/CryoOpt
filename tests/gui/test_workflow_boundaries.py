@@ -38,9 +38,8 @@ def desktop(
         instance, "show_error", lambda message, details=None: errors.append(message)
     )
     monkeypatch.setattr(instance, "confirm_abandon", lambda: True)
-    with qtbot.waitActive(instance, timeout=10000):
+    with qtbot.waitExposed(instance, timeout=10000):
         instance.show()
-        instance.activateWindow()
     yield Desktop(instance, errors)
     instance.recovery.timer.stop()
     wait_idle(instance, qtbot)

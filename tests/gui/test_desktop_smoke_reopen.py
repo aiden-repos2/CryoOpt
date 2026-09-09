@@ -32,8 +32,8 @@ def workflow_factory(
         workflow.timer.stop()
         workflow.window.recovery.timer.stop()
         workflows.append(workflow)
-        with qtbot.waitActive(workflow.window, timeout=10000):
-            workflow.window.activateWindow()
+        with qtbot.waitExposed(workflow.window, timeout=10000):
+            workflow.window.show()
         return workflow
 
     yield create

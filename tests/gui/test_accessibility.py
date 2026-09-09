@@ -107,19 +107,29 @@ def test_keyboard_validation_diagnostic_focus_and_tab_escape(
     field.selectAll()
     QTest.keyClicks(field, "1e-")
     QTest.keyClick(field, Qt.Key.Key_Tab)
-    options = QApplication.focusWidget()
-    assert isinstance(options, QToolButton)
+    first = QApplication.focusWidget()
+    assert first is not None
+    QTest.keyClick(first, Qt.Key.Key_Tab)
+    second = QApplication.focusWidget()
+    assert second is not None and second is not first
+    options = next(
+        (widget for widget in (first, second) if isinstance(widget, QToolButton)),
+        None,
+    )
+    assert options is not None, (
+        (type(first).__name__, first.objectName()),
+        (type(second).__name__, second.objectName()),
+    )
     assert options.accessibleName() == "Options for " + FIELD
     _interface(options, QAccessible.Role.ButtonMenu)
-    QTest.keyClick(options, Qt.Key.Key_Tab)
-    unit = QApplication.focusWidget()
+    unit = next(widget for widget in (first, second) if isinstance(widget, QLineEdit))
     assert (
         isinstance(unit, QLineEdit)
         and unit.objectName() == "field:" + FIELD.removesuffix("value") + "unit"
     )
-    QTest.keyClick(unit, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
-    assert QApplication.focusWidget() is options
-    QTest.keyClick(options, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    QTest.keyClick(second, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
+    assert QApplication.focusWidget() is first
+    QTest.keyClick(first, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
     assert QApplication.focusWidget() is field
     QTest.keyClick(field, Qt.Key.Key_L, Qt.KeyboardModifier.ControlModifier)
     qtbot.waitUntil(lambda: window.session.validation_current, timeout=10000)

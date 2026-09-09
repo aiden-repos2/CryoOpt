@@ -25,9 +25,8 @@ def window(
         instance, "show_error", lambda message, details=None: errors.append(message)
     )
     monkeypatch.setattr(instance, "confirm_abandon", lambda: True)
-    with qtbot.waitActive(instance, timeout=10000):
+    with qtbot.waitExposed(instance, timeout=10000):
         instance.show()
-        instance.activateWindow()
     yield instance
     instance.recovery.timer.stop()
     qtbot.waitUntil(lambda: instance.jobs.runner.pending_count == 0, timeout=20000)

@@ -1,6 +1,6 @@
 """Accessible literal scalar controls, including paired authored quantities."""
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QEvent, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -21,6 +21,13 @@ from cryoopt.gui.editors.draft_values import (
 )
 from cryoopt.gui.editors.schema import Schema
 from cryoopt.json_types import JsonValue
+
+
+class ReadableLineEdit(QLineEdit):
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.FontChange:
+            self.setMinimumHeight(self.fontMetrics().height() + 8)
+        return super().event(event)
 
 
 class ScalarField(QWidget):
@@ -66,7 +73,7 @@ class ScalarField(QWidget):
             multiline.textChanged.connect(lambda: self._emit(multiline.toPlainText()))
             self.input = multiline
         else:
-            line = QLineEdit()
+            line = ReadableLineEdit()
             line.setMaxLength(2_147_483_647)
             line.setText(text)
             line.textEdited.connect(self._text_changed)

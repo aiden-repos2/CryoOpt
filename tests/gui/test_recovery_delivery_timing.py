@@ -17,6 +17,7 @@ from cryoopt.gui.project_session import ProjectSession
 from cryoopt.gui.project_storage import content_hash
 from cryoopt.gui.recovery_store import make_recovery
 from cryoopt.gui.session_requests import SessionRequest
+from cryoopt.gui.task_runner import TaskCompletion
 
 
 class _WorkflowProbe(SimpleNamespace):
@@ -67,7 +68,7 @@ def test_recovery_check_waits_for_actual_modal_delivery(
     )
     snapshots: list[dict[str, object]] = []
     failures: list[str] = []
-    completed: list[object] = []
+    completed: list[TaskCompletion] = []
     window.jobs.runner.completed.connect(completed.append)
 
     def observe_delivery(point: str) -> None:
@@ -117,7 +118,12 @@ def test_recovery_check_waits_for_actual_modal_delivery(
     monkeypatch.setattr(QMessageBox, "exec", modal_exec)
     try:
         window.recovery.open_draft(str(recovery_path))
-        qtbot.waitUntil(lambda: bool(completed), timeout=10000)
+        open_request = window.session.active_request
+        assert open_request is not None and open_request.kind == "open"
+        qtbot.waitUntil(
+            lambda: any(item.request == open_request for item in completed),
+            timeout=10000,
+        )
         assert not failures
         expected_points = ["dialog_finished"]
         if phase == "recover":
