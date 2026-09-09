@@ -257,3 +257,36 @@ def test_constraint_equality_and_tolerance_are_recorded() -> None:
     )
     assert evaluation.candidates[0].constraints[0].met is True
     assert evaluation.candidates[0].constraints[0].metric_value.value == value
+
+
+@pytest.mark.parametrize(
+    ("tolerance", "expected"),
+    ((0.000023, False), (0.000025, True)),
+)
+def test_constraint_tolerance_changes_eligibility_without_changing_metric(
+    tolerance: float, expected: bool
+) -> None:
+    source = _project(_cable_document())
+    base = _generated_problem(source)
+    problem = base.model_copy(
+        update={
+            "constraints": (
+                OptimizationConstraint(
+                    constraint_id="heat-upper",
+                    metric=base.objectives[0].metric,
+                    relation="le",
+                    bound=0.0012,
+                    absolute_tolerance=tolerance,
+                ),
+            )
+        }
+    )
+
+    evaluation = evaluate_optimization(
+        problem, {_ref(source).project_fingerprint: source}
+    )
+    candidate = evaluation.candidates[0]
+    assert candidate.objectives[0].value == pytest.approx(0.001224, abs=1e-15)
+    assert candidate.constraints[0].metric_value.value == candidate.objectives[0].value
+    assert candidate.constraints[0].met is expected
+    assert candidate.outcome == ("feasible" if expected else "infeasible")
