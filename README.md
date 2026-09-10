@@ -45,4 +45,5 @@ or calculate the selected scenario. Save a draft to keep incomplete inputs.
 - [Optimize cable counts](examples/optimization/README.md)
 - [Run tests and build packages](CONTRIBUTING.md)
 - [Build the desktop app](tools/desktop/README.md)
+- [Data attribution and terms](src/cryoopt/resources/DATA_NOTICES.md)
 - [Report software vulnerabilities](SECURITY.md)

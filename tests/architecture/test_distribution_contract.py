@@ -1,5 +1,6 @@
 import ast
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -22,7 +23,7 @@ def test_distribution_metadata_names_runtime_and_typing_contracts() -> None:
         "cryoopt-desktop": "cryoopt.gui.app:main",
     }
     assert "Typing :: Typed" in project["classifiers"]
-    assert package_data == ["py.typed", "resources/*.json"]
+    assert package_data == ["py.typed", "resources/*.json", "resources/*.md"]
     assert (SOURCE / "py.typed").is_file()
 
 
@@ -55,20 +56,39 @@ def test_source_distribution_manifest_carries_developer_and_test_inputs() -> Non
     }
 
     metadata_entry = (
-        "include CONTRIBUTING.md LICENSE README.md pyproject.toml"
+        "include CONTRIBUTING.md LICENSE README.md SECURITY.md "
+        "pyproject.toml"
     )
     assert metadata_entry in entries
     assert "recursive-include docs *.json *.md" in entries
-    assert "recursive-include examples *.json *.md" in entries
+    assert "recursive-include examples *.json *.md *.py" in entries
     assert "recursive-include model_cards *.md" in entries
     assert "recursive-include schemas *.json" in entries
+    assert "recursive-include src/cryoopt/resources *.md" in entries
     assert "recursive-include tests *.py" in entries
     assert "recursive-include tools *.py" in entries
     assert "recursive-include tools/desktop *.spec" in entries
+    assert "recursive-include tools/desktop/notices *.json *.txt *.md *.h" in entries
     assert (
         "recursive-include tools/desktop/qt_patches "
         "CMakeLists.txt *.md *.mm *.cpp *.h *.patch"
     ) in entries
+
+
+def test_core_import_does_not_require_optional_reportlab() -> None:
+    check = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; sys.modules['reportlab'] = None; "
+            "from cryoopt import export_optimization_study",
+        ],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert check.returncode == 0, check.stderr
 
 
 def _requirement_name(requirement: str) -> str:

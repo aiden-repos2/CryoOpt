@@ -37,7 +37,14 @@ class WorkflowPaths:
         )
 
     def expected_outputs(self) -> set[Path]:
-        return {self.project, self.validation, self.run, self.diff, self.export}
+        return {
+            self.project,
+            self.validation,
+            self.run,
+            self.diff,
+            self.export,
+            self.project.parent / "optimization",
+        }
 
 
 def _run_cli(name: str, arguments: Sequence[str]) -> JsonObject:
@@ -231,12 +238,15 @@ def _exercise(
     run_file: Path | None,
     export_bundle: Path | None,
 ) -> JsonObject:
+    from installed_optimization_smoke import run_optimization_smoke
+
     paths = WorkflowPaths.from_workspace(workspace)
     baseline_id, candidate_id = _materialize_project(paths.project)
     api = _run_python_api(paths.project, baseline_id)
     validation, analysis = _run_analysis(paths, baseline_id, api)
     diff = _run_diff(paths, baseline_id, candidate_id)
     export = _run_export(paths, preserve_png=export_bundle is not None)
+    optimization = run_optimization_smoke(workspace / "optimization")
 
     _require(
         set(workspace.iterdir()) == paths.expected_outputs(),
@@ -251,6 +261,7 @@ def _exercise(
     return {
         **api,
         **export,
+        **optimization,
         "analyze": analysis["status"]["calculation_status"],
         "compare": diff["comparison_status"],
         "run_checksum": analysis["artifact_hash"],

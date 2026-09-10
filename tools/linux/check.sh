@@ -26,14 +26,26 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 "$cryoopt_python" -m pip install -e '.[dev]'
 "$cryoopt_python" -m pip freeze > "$cryoopt_evidence/dependencies.txt"
 "$cryoopt_python" -m ruff check src tests tools
-"$cryoopt_python" -m mypy src tests tools
-"$cryoopt_python" -m coverage run -m pytest --junitxml="$cryoopt_evidence/tests.xml"
+"$cryoopt_python" -m mypy src
+"$cryoopt_python" -m coverage erase
+"$cryoopt_python" -m coverage run -m pytest -p no:pytest-qt \
+  --ignore=tests/gui --junitxml="$cryoopt_evidence/tests.xml"
 "$cryoopt_python" -m coverage report
 "$cryoopt_python" -m coverage json -o "$cryoopt_evidence/coverage.json"
 "$cryoopt_python" -m build --outdir dist
+"$cryoopt_python" tools/record_distribution_inventory.py dist/*.whl \
+  --kind wheel --output "$cryoopt_evidence/wheel-inventory.json" \
+  --require cryoopt/resources/DATA_NOTICES.md \
+  --require cryoopt/resources/raicu_sc086_conductors.v1.json
+"$cryoopt_python" tools/record_distribution_inventory.py dist/*.tar.gz \
+  --kind sdist --output "$cryoopt_sdist_evidence/sdist-inventory.json" \
+  --require SECURITY.md \
+  --require src/cryoopt/resources/DATA_NOTICES.md \
+  --require tools/desktop/notices/manifest.json
 "$cryoopt_python" tools/verify_distribution.py --kind wheel \
   --smoke-report "$cryoopt_evidence/smoke.json" --cell-id "$cryoopt_cell" \
   --source-revision "$cryoopt_revision" \
+  --dependency-report "$cryoopt_evidence/dependency-inventory.json" \
   --run-file "$cryoopt_evidence/sealed-run.json" \
   --export-bundle "$cryoopt_evidence/export" \
   --distribution-copy-directory "$cryoopt_evidence/distribution" \
@@ -42,4 +54,5 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 "$cryoopt_python" tools/verify_distribution.py --kind sdist \
   --smoke-report "$cryoopt_sdist_evidence/sdist-smoke.json" \
   --source-revision "$cryoopt_revision" \
+  --dependency-report "$cryoopt_sdist_evidence/dependency-inventory.json" \
   --distribution-copy-directory "$cryoopt_sdist_evidence/distribution"

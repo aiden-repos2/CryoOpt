@@ -21,7 +21,6 @@ from cryoopt.fingerprint_encoding import canonical_json_fingerprint
 from cryoopt.io.optimization_csv import optimization_csv
 from cryoopt.reporting.document import ReportPolicy
 from cryoopt.reporting.optimization_report import compose_optimization_report
-from cryoopt.reporting.pdf_backend import render_report_pdf
 from cryoopt.visualization.optimization_figure import render_pareto_figure
 from cryoopt.visualization.optimization_views import optimization_views
 
@@ -81,6 +80,8 @@ def export_optimization_study(
             "Pareto figures require two or three objectives",
         )
     if include_pdf:
+        from cryoopt.reporting.pdf_backend import render_report_pdf
+
         try:
             pdf = render_report_pdf(report, figures)
         except ValueError as exc:

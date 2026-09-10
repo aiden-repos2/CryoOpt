@@ -5,7 +5,7 @@ import json
 import os
 import time
 import traceback
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import lldb
@@ -30,33 +30,50 @@ def stopped_threads(process):
         frames = []
         for index in range(min(thread.GetNumFrames(), 40)):
             frame = thread.GetFrameAtIndex(index)
-            frames.append({"function": frame.GetFunctionName(), "pc": hex(frame.GetPC()),
-                           "module": frame.GetModule().GetFileSpec().GetFilename(),
-                           "file_address": hex(frame.GetPCAddress().GetFileAddress())})
+            frames.append(
+                {
+                    "function": frame.GetFunctionName(),
+                    "pc": hex(frame.GetPC()),
+                    "module": frame.GetModule().GetFileSpec().GetFilename(),
+                    "file_address": hex(frame.GetPCAddress().GetFileAddress()),
+                }
+            )
         records.append({"reason": thread.GetStopReason(), "frames": frames})
     return records
 
 
 def verify_events(result, output, providers, expected_cases):
-    events = [json.loads(line) for line in (output / "stdout.jsonl").read_text().splitlines()]
+    events = [
+        json.loads(line) for line in (output / "stdout.jsonl").read_text().splitlines()
+    ]
     result["events"] = events
     started = next((item for item in events if item.get("event") == "started"), {})
     matches = {}
     for key, provider in providers.items():
         loaded = started.get(key, "")
-        matches[key] = (bool(loaded) and Path(loaded).resolve() == provider.resolve()
-                        and digest(provider) == result["provider_sha256"][key])
+        matches[key] = (
+            bool(loaded)
+            and Path(loaded).resolve() == provider.resolve()
+            and digest(provider) == result["provider_sha256"][key]
+        )
     result["loaded_images_match"] = matches
     passed = [item["case"] for item in events if item.get("event") == "passed"]
     complete = {"event": "completed", "cases": len(expected_cases), "status": "passed"}
-    if (result["exit_status"] == 0 and all(matches.values())
-            and started.get("platform") == "cocoa" and started.get("qt") == "6.11.2"
-            and passed == list(expected_cases) and events[-1:] == [complete]
-            and not any(item.get("event") == "failed" for item in events)):
+    if (
+        result["exit_status"] == 0
+        and all(matches.values())
+        and started.get("platform") == "cocoa"
+        and started.get("qt") == "6.11.2"
+        and passed == list(expected_cases)
+        and events[-1:] == [complete]
+        and not any(item.get("event") == "failed" for item in events)
+    ):
         result["status"] = "passed"
 
 
-def run(debugger, repair_root, output_name, executable_name, expected_cases, arguments=()):
+def run(
+    debugger, repair_root, output_name, executable_name, expected_cases, arguments=()
+):
     root = Path(repair_root).resolve(strict=True)
     for name in (output_name, executable_name):
         if not name or not all(char.isalnum() or char in "_-" for char in name):
@@ -68,11 +85,16 @@ def run(debugger, repair_root, output_name, executable_name, expected_cases, arg
     providers = {"cocoa_image": build / "plugins/platforms/libqcocoa.dylib"}
     for short in ("Core", "Gui", "Widgets"):
         providers[f"qt{short.lower()}_image"] = (
-            root / f"qtbase-read-build/lib/Qt{short}.framework/Versions/A/Qt{short}")
-    result = {"status": "failed", "started_utc": datetime.now(timezone.utc).isoformat(),
-              "launch_count": 0, "executable_sha256": digest(executable),
-              "expected_images": {key: str(path) for key, path in providers.items()},
-              "provider_sha256": {key: digest(path) for key, path in providers.items()}}
+            root / f"qtbase-read-build/lib/Qt{short}.framework/Versions/A/Qt{short}"
+        )
+    result = {
+        "status": "failed",
+        "started_utc": datetime.now(UTC).isoformat(),
+        "launch_count": 0,
+        "executable_sha256": digest(executable),
+        "expected_images": {key: str(path) for key, path in providers.items()},
+        "provider_sha256": {key: digest(path) for key, path in providers.items()},
+    }
     output = root / output_name
     output.mkdir(exist_ok=False)
     process = None
@@ -94,16 +116,35 @@ def run(debugger, repair_root, output_name, executable_name, expected_cases, arg
         launch.SetWorkingDirectory(str(output))
         launch.SetListener(listener)
         launch.SetLaunchFlags(lldb.eLaunchFlagDebug)
-        environment = {name: os.environ[name] for name in
-                       ("HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "__CF_USER_TEXT_ENCODING")
-                       if name in os.environ}
-        environment.update({"PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "QT_QPA_PLATFORM": "cocoa",
-                            "QT_PLUGIN_PATH": str(build / "plugins"), "QT_DEBUG_PLUGINS": "1",
-                            "QT_LOGGING_RULES": "qt.accessibility.cache.debug=true"})
-        launch.SetEnvironmentEntries([f"{key}={value}" for key, value in environment.items()], False)
-        for fd, path, reading in ((0, Path("/dev/null"), True),
-                                  (1, output / "stdout.jsonl", False),
-                                  (2, output / "stderr.log", False)):
+        environment = {
+            name: os.environ[name]
+            for name in (
+                "HOME",
+                "USER",
+                "LOGNAME",
+                "TMPDIR",
+                "LANG",
+                "__CF_USER_TEXT_ENCODING",
+            )
+            if name in os.environ
+        }
+        environment.update(
+            {
+                "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+                "QT_QPA_PLATFORM": "cocoa",
+                "QT_PLUGIN_PATH": str(build / "plugins"),
+                "QT_DEBUG_PLUGINS": "1",
+                "QT_LOGGING_RULES": "qt.accessibility.cache.debug=true",
+            }
+        )
+        launch.SetEnvironmentEntries(
+            [f"{key}={value}" for key, value in environment.items()], False
+        )
+        for fd, path, reading in (
+            (0, Path("/dev/null"), True),
+            (1, output / "stdout.jsonl", False),
+            (2, output / "stderr.log", False),
+        ):
             if not launch.AddOpenFileAction(fd, str(path), reading, not reading):
                 raise RuntimeError("Could not configure diagnostic output")
         error = lldb.SBError()
@@ -116,12 +157,16 @@ def run(debugger, repair_root, output_name, executable_name, expected_cases, arg
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             event = lldb.SBEvent()
-            if not listener.WaitForEvent(1, event) or not lldb.SBProcess.EventIsProcessEvent(event):
+            if not listener.WaitForEvent(
+                1, event
+            ) or not lldb.SBProcess.EventIsProcessEvent(event):
                 continue
             state = lldb.SBProcess.GetStateFromEvent(event)
             if state == lldb.eStateExited:
                 result["exit_status"] = process.GetExitStatus()
-                result["exception_breakpoint_locations"] = breakpoint.GetNumResolvedLocations()
+                result["exception_breakpoint_locations"] = (
+                    breakpoint.GetNumResolvedLocations()
+                )
                 verify_events(result, output, providers, expected_cases)
                 if not result["exception_breakpoint_locations"]:
                     result["status"] = "failed"
@@ -129,7 +174,9 @@ def run(debugger, repair_root, output_name, executable_name, expected_cases, arg
             if state in (lldb.eStateStopped, lldb.eStateCrashed):
                 if lldb.SBProcess.GetRestartedFromEvent(event):
                     continue
-                result["exception_breakpoint_locations"] = breakpoint.GetNumResolvedLocations()
+                result["exception_breakpoint_locations"] = (
+                    breakpoint.GetNumResolvedLocations()
+                )
                 result["stopped_threads"] = stopped_threads(process)
                 break
         else:
@@ -148,15 +195,22 @@ def run(debugger, repair_root, output_name, executable_name, expected_cases, arg
     finally:
         if process is not None and process.IsValid():
             result["state_before_cleanup"] = process.GetState()
-            if process.GetState() not in (lldb.eStateExited, lldb.eStateDetached, lldb.eStateInvalid):
+            if process.GetState() not in (
+                lldb.eStateExited,
+                lldb.eStateDetached,
+                lldb.eStateInvalid,
+            ):
                 result["termination_error"] = str(process.Kill())
                 deadline = time.monotonic() + 5
-                while process.GetState() != lldb.eStateExited and time.monotonic() < deadline:
+                while (
+                    process.GetState() != lldb.eStateExited
+                    and time.monotonic() < deadline
+                ):
                     listener.WaitForEvent(1, lldb.SBEvent())
             result["terminal_state"] = process.GetState()
             if process.GetState() != lldb.eStateExited:
                 result["status"] = "failed"
-        result["finished_utc"] = datetime.now(timezone.utc).isoformat()
+        result["finished_utc"] = datetime.now(UTC).isoformat()
         with (output / "result.json").open("x") as stream:
             json.dump(result, stream, indent=2)
         print(json.dumps(result, indent=2), flush=True)

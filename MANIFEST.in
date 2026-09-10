@@ -1,10 +1,12 @@
-include CONTRIBUTING.md LICENSE README.md pyproject.toml
+include CONTRIBUTING.md LICENSE README.md SECURITY.md pyproject.toml
 recursive-include docs *.json *.md
-recursive-include examples *.json *.md
+recursive-include examples *.json *.md *.py
 recursive-include model_cards *.md
 recursive-include schemas *.json
+recursive-include src/cryoopt/resources *.md
 recursive-include tests *.py
 recursive-include tools *.py
 recursive-include tools/desktop *.spec
+recursive-include tools/desktop/notices *.json *.txt *.md *.h
 recursive-include tools/linux Dockerfile *.sh *.md
 recursive-include tools/desktop/qt_patches CMakeLists.txt *.md *.mm *.cpp *.h *.patch

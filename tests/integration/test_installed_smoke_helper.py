@@ -55,6 +55,12 @@ def test_installed_smoke_helper_runs_from_an_unrelated_directory(
     assert payload["results"]["api_validate"] == "valid"
     assert payload["results"]["api_analyze"] == "complete"
     assert payload["results"]["compare"] == "complete"
+    assert payload["results"]["optimization_api"] == "complete"
+    assert payload["results"]["optimization_cli"] == "complete"
+    assert payload["results"]["optimization_evaluated_count"] == 1
+    assert payload["results"]["optimization_reopen"] == "verified"
+    assert payload["results"]["optimization_export"] == "verified"
+    assert payload["results"]["optimization_selected_candidate_id"] == "candidate-0001"
     assert payload["results"]["export_files"] > 1
     assert payload["results"]["png_files"] > 0
     assert payload["results"]["svg_files"] > 0

@@ -32,7 +32,7 @@ from cryoopt.io.run_json import load_analysis_run, read_run_bytes
 
 DEFAULT_CELLS = tuple(
     f"{runner}-py{python_version}"
-    for runner in ("ubuntu-24.04", "macos-15")
+    for runner in ("ubuntu-24.04-arm64", "macos-15")
     for python_version in ("3.12", "3.13")
 )
 RUNNER_CONTRACTS = {
@@ -232,6 +232,12 @@ def _verify_smoke_results(cell: CellEvidence) -> None:
         "api_analyze": "complete",
         "api_validate": "valid",
         "compare": "complete",
+        "optimization_api": "complete",
+        "optimization_cli": "complete",
+        "optimization_evaluated_count": 1,
+        "optimization_export": "verified",
+        "optimization_reopen": "verified",
+        "optimization_selected_candidate_id": "candidate-0001",
         "validate": "valid",
     }
     if any(results.get(key) != value for key, value in required.items()):
