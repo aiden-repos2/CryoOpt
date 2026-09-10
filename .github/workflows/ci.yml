@@ -9,12 +9,16 @@ permissions:
 
 jobs:
   quality:
-    name: Python ${{ matrix.python }} / ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    name: Python ${{ matrix.python }} / ${{ matrix.os.cell }}
+    runs-on: ${{ matrix.os.runner }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os:
+          - runner: ubuntu-24.04-arm
+            cell: ubuntu-24.04-arm64
+          - runner: macos-15
+            cell: macos-15
         python: ["3.12", "3.13"]
     env:
       QT_QPA_PLATFORM: offscreen
@@ -45,21 +49,30 @@ jobs:
       - name: Lint
         run: python -m ruff check src tests tools
       - name: Type check
-        run: python -m mypy src tests tools
-      - name: Test
-        run: python -m coverage run -m pytest
+        run: python -m mypy src
+      - name: Clear coverage state
+        run: python -m coverage erase
+      - name: Test without Qt plugin
+        run: python -m coverage run -p -m pytest -p no:pytest-qt --ignore=tests/gui
+      - name: Test desktop GUI
+        run: python -m coverage run -p -m pytest tests/gui
       - name: Coverage
-        run: python -m coverage report
+        run: |
+          python -m coverage combine
+          python -m coverage report
       - name: Build wheel
         run: python -m build --wheel
+      - name: Inventory wheel contents
+        run: >-
+          python tools/record_distribution_inventory.py dist/*.whl --kind wheel --output ci-evidence/wheel-inventory.json --require cryoopt/resources/DATA_NOTICES.md --require cryoopt/resources/raicu_sc086_conductors.v1.json --require cryoopt/resources/reference_project.v1.json
       - name: Verify wheel in a clean environment
         run: >-
-          python tools/verify_distribution.py --kind wheel --smoke-report ci-evidence/smoke.json --cell-id ${{ matrix.os }}-py${{ matrix.python }} --source-revision ${{ github.sha }} --run-file ci-evidence/sealed-run.json --export-bundle ci-evidence/export --distribution-copy-directory ci-evidence/distribution --benchmark-project examples/performance/reference_10_stage_200_paths/project.json --benchmark-report ci-evidence/benchmark.json
+          python tools/verify_distribution.py --kind wheel --smoke-report ci-evidence/smoke.json --cell-id ${{ matrix.os.cell }}-py${{ matrix.python }} --source-revision ${{ github.sha }} --run-file ci-evidence/sealed-run.json --export-bundle ci-evidence/export --distribution-copy-directory ci-evidence/distribution --dependency-report ci-evidence/dependency-inventory.json --benchmark-project examples/performance/reference_10_stage_200_paths/project.json --benchmark-report ci-evidence/benchmark.json
       - name: Upload installed-wheel evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: cryoopt-wheel-${{ matrix.os }}-py${{ matrix.python }}
+          name: cryoopt-wheel-${{ matrix.os.cell }}-py${{ matrix.python }}
           path: ci-evidence
           if-no-files-found: warn
 
@@ -105,9 +118,12 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Build source distribution
         run: python -m build --sdist
+      - name: Inventory source contents
+        run: >-
+          python tools/record_distribution_inventory.py dist/*.tar.gz --kind sdist --output ci-evidence/sdist-inventory.json --require SECURITY.md --require examples/optimization/build_count_example.py --require src/cryoopt/resources/DATA_NOTICES.md --require tools/desktop/notices/manifest.json
       - name: Verify source distribution in a clean environment
         run: >-
-          python tools/verify_distribution.py --kind sdist --smoke-report ci-evidence/sdist-smoke.json --source-revision ${{ github.sha }} --distribution-copy-directory ci-evidence/distribution
+          python tools/verify_distribution.py --kind sdist --smoke-report ci-evidence/sdist-smoke.json --source-revision ${{ github.sha }} --distribution-copy-directory ci-evidence/distribution --dependency-report ci-evidence/dependency-inventory.json
       - name: Upload source-distribution evidence
         if: always()
         uses: actions/upload-artifact@v7

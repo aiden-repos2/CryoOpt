@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -37,6 +38,29 @@ def _run(command: list[str], workspace: Path, environment: dict[str, str]) -> in
     return completed.returncode
 
 
+def _inspect_dependencies(
+    python: Path, workspace: Path, environment: dict[str, str], output: Path
+) -> int:
+    if output.exists():
+        raise ValueError("dependency report already exists")
+    completed = subprocess.run(
+        [str(python), "-m", "pip", "inspect", "--local"],
+        cwd=workspace,
+        env=environment,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode:
+        return completed.returncode
+    report = json.loads(completed.stdout)
+    if not isinstance(report.get("installed"), list):
+        raise ValueError("pip dependency inspection is incomplete")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", "utf-8")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=tuple(PATTERNS), required=True)
@@ -45,6 +69,7 @@ def main() -> int:
     parser.add_argument("--cell-id")
     parser.add_argument("--source-revision")
     parser.add_argument("--distribution-copy-directory", type=Path)
+    parser.add_argument("--dependency-report", type=Path)
     parser.add_argument("--run-file", type=Path)
     parser.add_argument("--export-bundle", type=Path)
     parser.add_argument("--benchmark-project", type=Path)
@@ -79,6 +104,11 @@ def main() -> int:
         if arguments.benchmark_report is not None
         else None
     )
+    dependency_report = (
+        arguments.dependency_report.resolve()
+        if arguments.dependency_report is not None
+        else None
+    )
     if benchmark_project is not None and benchmark_report is not None:
         archived_project = benchmark_report.parent / "benchmark-project.json"
         archived_project.parent.mkdir(parents=True, exist_ok=True)
@@ -110,6 +140,12 @@ def main() -> int:
         )
         if dependency_status != 0:
             return dependency_status
+        if dependency_report is not None:
+            inspection_status = _inspect_dependencies(
+                python, workspace, child_environment, dependency_report
+            )
+            if inspection_status != 0:
+                return inspection_status
 
         smoke_command = [
             str(python),

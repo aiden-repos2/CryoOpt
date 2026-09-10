@@ -80,6 +80,12 @@ def write_cell(
             "api_analyze": "complete",
             "api_validate": "valid",
             "compare": "complete",
+            "optimization_api": "complete",
+            "optimization_cli": "complete",
+            "optimization_evaluated_count": 1,
+            "optimization_export": "verified",
+            "optimization_reopen": "verified",
+            "optimization_selected_candidate_id": "candidate-0001",
             "export_checksum": manifest.checksum,
             "project_fingerprint": run.input.project_fingerprint,
             "requested_figure_formats": ["png", "svg"],
@@ -137,7 +143,7 @@ def run_tool(
     root: Path,
     output: Path,
     reports: Path,
-    expected_cells: tuple[str, ...],
+    expected_cells: tuple[str, ...] | None,
 ) -> subprocess.CompletedProcess[str]:
     command = [
         sys.executable,
@@ -153,7 +159,7 @@ def run_tool(
         "--expected-benchmark-project",
         str(ROOT / "examples/performance/reference_10_stage_200_paths/project.json"),
     ]
-    for cell_id in expected_cells:
+    for cell_id in expected_cells or ():
         command.extend(("--expected-cell", cell_id))
     return subprocess.run(
         command,

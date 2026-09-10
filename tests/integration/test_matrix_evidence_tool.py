@@ -9,6 +9,36 @@ from tests.matrix_evidence_support import run_tool, write_cell
 from cryoopt.io.reproducibility_json import load_reproducibility_report
 
 
+def test_default_matrix_covers_supported_platforms(tmp_path: Path) -> None:
+    expected = (
+        "ubuntu-24.04-arm64-py3.12",
+        "ubuntu-24.04-arm64-py3.13",
+        "macos-15-py3.12",
+        "macos-15-py3.13",
+    )
+    evidence = tmp_path / "evidence"
+    for cell_id in expected:
+        runner, _, python_version = cell_id.rpartition("-py")
+        linux = runner.startswith("ubuntu-")
+        write_cell(
+            evidence,
+            cell_id,
+            python_version=f"{python_version}.9",
+            platform_name="Linux-test" if linux else "macOS-15.0-arm64",
+            machine="aarch64" if linux else "arm64",
+            os_release={
+                "id": "ubuntu" if linux else "macos",
+                "version_id": "24.04" if linux else "15.0",
+            },
+        )
+    output = tmp_path / "summary.json"
+    result = run_tool(evidence, output, tmp_path / "reports", None)
+    summary = json.loads(output.read_text(encoding="utf-8"))
+    assert result.returncode == 0, result.stderr
+    assert summary["status"] == "passed"
+    assert summary["expected_cells"] == list(expected)
+
+
 def test_matrix_evidence_reconciles_runs_and_blocks_server_substitution(
     tmp_path: Path,
 ) -> None:

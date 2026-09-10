@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cryoopt"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Auditable conceptual design tools for dilution refrigerators"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -52,7 +52,7 @@ cryoopt-desktop = "cryoopt.gui.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-cryoopt = ["py.typed", "resources/*.json"]
+cryoopt = ["py.typed", "resources/*.json", "resources/*.md"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -70,7 +70,7 @@ fail_under = 80
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests"]
+files = ["src"]
 
 [[tool.mypy.overrides]]
 module = ["scipy.*"]

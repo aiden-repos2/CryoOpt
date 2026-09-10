@@ -16,6 +16,7 @@ from tools.desktop.qt_runtime_staging import (
     snapshot_runtime_inputs,
 )
 
+
 def stage_runtime(
     site_packages: Path,
     libraries: Path,
