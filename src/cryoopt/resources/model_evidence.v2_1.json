@@ -1,0 +1,44 @@
+{
+  "resource_schema_version": 1,
+  "source_manifest_id": "EV-P3-DRAFT-002",
+  "source_manifest_version": "0.2.0-draft.2",
+  "evidence_status": "not_assessed",
+  "review_decision": "pending",
+  "models": [
+    {
+      "model_id": "SM-CIR-001",
+      "model_version": "1.0.0",
+      "card_version": "0.2.0-draft.2",
+      "applicability_note": "Draft low-temperature circulation card; supplied conditions and domain govern use.",
+      "card_hash": "sha256:79fa4b3633f02645242c9f89170bab544df16ef7fb03ee216bb70bb550e44f62"
+    },
+    {
+      "model_id": "SM-CST-001",
+      "model_version": "1.0.0",
+      "card_version": "0.2.0-draft.2",
+      "applicability_note": "Draft supplied-cost accounting card; no equipment power or helium loss is inferred.",
+      "card_hash": "sha256:0570c01c23969f412292bc49d940601604a47d62665c0765de904537a2c0825a"
+    },
+    {
+      "model_id": "SM-ENV-001",
+      "model_version": "1.0.0",
+      "card_version": "0.2.0-draft.2",
+      "applicability_note": "Draft conditional hard-limit intersection card; no hardware qualification implied.",
+      "card_hash": "sha256:90783965d070d2a527f32d243202056379f38c4c4deaba87e30ff39590c6a629"
+    },
+    {
+      "model_id": "SM-FIT-001",
+      "model_version": "1.0.0",
+      "card_version": "0.2.0-draft.2",
+      "applicability_note": "Draft source-scoped response-fit card; calibration and holdout identity required.",
+      "card_hash": "sha256:f61da01957bcfedde8fad1ea5fb7287692d0cf3de23a003a8c8b8b5425b7325b"
+    },
+    {
+      "model_id": "SM-QUB-001",
+      "model_version": "1.0.0",
+      "card_version": "0.2.0-draft.2",
+      "applicability_note": "Draft equilibrium population and occupation card; no total coherence estimate.",
+      "card_hash": "sha256:8c5288c7798e9f9d585d3bde3bd76d13d0b4cd91ae59282707728b8518dd7614"
+    }
+  ]
+}

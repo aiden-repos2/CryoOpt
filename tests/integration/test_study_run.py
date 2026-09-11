@@ -1,14 +1,22 @@
 """The optional studies share one immutable analysis-run path."""
 
 import json
+from importlib.resources import files
 
+import pytest
 from tests.unit._typed_fixture import variant_document
 
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
 from cryoopt.contracts.run_v2 import AnalysisRunV2
-from cryoopt.io.run_integrity import identities_match
-from cryoopt.io.run_json import analysis_run_json, load_analysis_run
+from cryoopt.io.model_evidence import ModelEvidenceMismatchError
+from cryoopt.io.run_integrity import (
+    identities_match,
+    result_fingerprint,
+    run_checksum,
+    seal_analysis_run,
+)
+from cryoopt.io.run_json import RunJsonError, analysis_run_json, load_analysis_run
 
 
 def _project(reference_bytes: bytes, *, capital: float = 100_000) -> bytes:
@@ -87,6 +95,72 @@ def test_study_run_seals_and_reopens_with_study_results(
     assert isinstance(reopened, AnalysisRunV2)
     assert reopened.study_results == run.study_results
     assert identities_match(reopened)
+
+
+def test_legacy_study_evidence_reopens_without_rewriting_hashes(
+    reference_bytes: bytes,
+) -> None:
+    current = analyze_project_bytes(_project(reference_bytes))
+    assert isinstance(current, AnalysisRunV2)
+    legacy = seal_analysis_run(_with_legacy_evidence(current))
+    encoded = analysis_run_json(legacy)
+
+    reopened = load_analysis_run(encoded)
+
+    assert reopened == legacy
+    assert reopened.result_fingerprint == legacy.result_fingerprint
+    assert reopened.checksum == legacy.checksum
+    assert reopened.evidence_snapshot != current.evidence_snapshot
+
+
+def test_mixed_study_evidence_is_rejected_even_when_rehashed(
+    reference_bytes: bytes,
+) -> None:
+    current = analyze_project_bytes(_project(reference_bytes))
+    assert isinstance(current, AnalysisRunV2)
+    legacy = _with_legacy_evidence(current)
+    mixed_evidence = tuple(
+        old if old.model_id == "SM-CST-001" else new
+        for new, old in zip(
+            current.evidence_snapshot, legacy.evidence_snapshot, strict=True
+        )
+    )
+    mixed = current.model_copy(update={"evidence_snapshot": mixed_evidence})
+    with pytest.raises(ModelEvidenceMismatchError):
+        seal_analysis_run(mixed)
+
+    with_result = mixed.model_copy(
+        update={"result_fingerprint": result_fingerprint(mixed)}
+    )
+    rehashed = with_result.model_copy(
+        update={"artifact_hash": run_checksum(with_result)}
+    )
+    encoded = json.dumps(rehashed.model_dump(mode="json", exclude_none=True)).encode()
+    with pytest.raises(RunJsonError) as error:
+        load_analysis_run(encoded)
+    assert error.value.code == "RUN_MODEL_EVIDENCE_MISMATCH"
+
+
+def _with_legacy_evidence(run: AnalysisRunV2) -> AnalysisRunV2:
+    historical = json.loads(
+        files("cryoopt").joinpath("resources", "model_evidence.v2.json").read_bytes()
+    )
+    cards = {item["model_id"]: item for item in historical["models"]}
+    snapshots = []
+    for item in run.evidence_snapshot:
+        card = cards.get(item.model_id)
+        if card is None:
+            snapshots.append(item)
+            continue
+        reference = item.model_card.model_copy(
+            update={
+                "version": card["card_version"],
+                "artifact_hash": card["card_hash"],
+                "applicability_note": card["applicability_note"],
+            }
+        )
+        snapshots.append(item.model_copy(update={"model_card": reference}))
+    return run.model_copy(update={"evidence_snapshot": tuple(snapshots)})
 
 
 def test_supplied_cost_changes_study_result_identity(reference_bytes: bytes) -> None:
