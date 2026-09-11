@@ -63,12 +63,34 @@ run_or_validation = analyze_project_file(
 ```
 
 The seed is opt-in: loading it does not add a cable, change a project, or fill
-missing properties. A file-backed project with the exact bundled manifest pin
-also resolves the installed seed when opened by `cryoopt validate`, `cryoopt
-analyze`, `cryoopt compare`, or the desktop application. No unpinned project
-uses it. In-memory Python inputs without a source path still require the
-explicit registry shown above. The project must declare the exact manifest
-hash and catalog record references; a wrong version or hash fails. For
-`cryoopt optimize`, supply the exact catalog JSON using its existing
-`--catalog` option so the saved study can archive its input snapshot. A
-researcher may instead use inline custom records throughout, as GLD-002 does.
+missing properties. To use it with a file-backed project, add to `catalog_manifests` the complete `manifest` from the [bundled catalog](../../src/cryoopt/resources/raicu_sc086_conductors.v1.json).
+
+Then replace the `material` of the appropriate cable constituent with a
+catalog reference. The two available `record_id` values are
+`sc086-silver-coated-inner-conductor` and `sc086-c7150-outer-conductor`; both
+use version `1.0.0`. For example:
+
+```json
+{
+  "source_kind": "catalog",
+  "catalog_id": "raicu-2025-sc086-conductor-materials",
+  "record_id": "sc086-silver-coated-inner-conductor",
+  "record_version": "1.0.0"
+}
+```
+
+Keep the cable's geometry, cross-sections, anchors, and any dielectric or other
+materials as separately sourced inputs. If both seed materials are used, every
+thermal segment must stay within their shared measured range,
+**2.217600659–292.6994447 K**. Otherwise CryoOpt rejects the calculation; it
+does not extrapolate. The sample-specific values must not be assigned to an
+unverified cable construction.
+
+With the exact pin and at least one matching material reference, ordinary
+`cryoopt analyze PROJECT --scenario ID` and desktop **Open → Analyze** resolve
+the installed seed automatically. No unpinned project uses it, and a wrong
+version or hash fails. In-memory Python inputs without a source path still
+require the explicit registry shown above. For `cryoopt optimize`, supply the
+exact catalog JSON using `--catalog` so the saved study can archive its input
+snapshot. A researcher may instead use inline custom records throughout, as
+GLD-002 does.
