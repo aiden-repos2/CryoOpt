@@ -16,10 +16,13 @@ from tests.integration._optimization_support import (
     ref as cable_ref,
 )
 
+from cryoopt.application import optimization_evaluation
 from cryoopt.application.optimization_bundle import (
     load_optimization_study,
     save_optimization_study,
 )
+from cryoopt.application.optimization_candidate_results import candidate_result
+from cryoopt.application.optimization_candidates import materialize_candidates
 from cryoopt.application.optimization_catalogs import load_optimization_catalogs
 from cryoopt.application.optimization_study_validation import (
     OptimizationStudyError,
@@ -189,10 +192,90 @@ def test_zero_run_failure_cannot_keep_an_objective_value(
     surviving = tuple(
         run for run in study.runs if run.run_id != first.case_runs[0].run_id
     )
-    with pytest.raises(OptimizationStudyError, match="unsupported saved metric"):
+    with pytest.raises(
+        OptimizationStudyError,
+        match="materializable candidate lacks verifiable forward runs",
+    ):
         verify_optimization_study(
             OptimizationStudy(study.problem, study.input_projects, changed, surviving)
         )
+
+
+def test_runless_failure_cannot_remove_true_winner(
+    reference_bytes: bytes,
+) -> None:
+    study = _study(reference_bytes)
+    winner_id = study.result.selected_candidate_id
+    assert winner_id is not None
+    winner_index = next(
+        index
+        for index, item in enumerate(study.result.candidates)
+        if item.candidate_id == winner_id
+    )
+    draft = materialize_candidates(study.problem, study.input_projects)[winner_index]
+    failure = candidate_result(
+        study.problem,
+        draft,
+        (),
+        (),
+        "evaluation_failed",
+        "simulated failure",
+        (
+            Diagnostic(
+                code="OPT_EVALUATION_FAILED",
+                severity=Severity.ERROR,
+                message="simulated failure",
+            ),
+        ),
+    )
+    changed_rows = list(study.result.candidates)
+    changed_rows[winner_index] = failure
+    loser_id = next(
+        item.candidate_id for item in changed_rows if item.outcome == "feasible"
+    )
+    changed = seal_optimization_result(
+        study.problem,
+        study.result.model_copy(
+            update={
+                "candidates": tuple(changed_rows),
+                "selected_candidate_id": loser_id,
+            }
+        ),
+    )
+    winner_runs = {
+        item.run_id for item in study.result.candidates[winner_index].case_runs
+    }
+    surviving = tuple(run for run in study.runs if run.run_id not in winner_runs)
+    with pytest.raises(
+        OptimizationStudyError,
+        match="materializable candidate lacks verifiable forward runs",
+    ):
+        verify_optimization_study(
+            OptimizationStudy(study.problem, study.input_projects, changed, surviving)
+        )
+
+
+def test_legitimate_runless_failure_stays_visible_but_cannot_be_saved(
+    reference_bytes: bytes,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_analysis(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("unavailable analysis resource")
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
+    study = _study(reference_bytes)
+    assert all(
+        item.outcome == "evaluation_failed" and item.diagnostics
+        for item in study.result.candidates
+    )
+    destination = tmp_path / "unverifiable-study"
+    with pytest.raises(
+        OptimizationStudyError,
+        match="materializable candidate lacks verifiable forward runs",
+    ):
+        save_optimization_study(destination, study)
+    assert not destination.exists()
 
 
 def test_cancelled_study_contains_no_partial_rows(
@@ -325,8 +408,7 @@ def test_local_catalog_is_bundled_and_can_be_resolved_again(tmp_path: Path) -> N
         catalog_registry=replay_registry,
     )
     assert (
-        replay.result.candidates[0].objectives
-        == study.result.candidates[0].objectives
+        replay.result.candidates[0].objectives == study.result.candidates[0].objectives
     )
     copied_catalog = (
         destination / "inputs" / pin.project_fingerprint[7:] / "catalog.json"
