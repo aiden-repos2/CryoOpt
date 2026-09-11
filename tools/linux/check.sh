@@ -26,7 +26,8 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 "$cryoopt_python" -m pip install -e '.[dev]'
 "$cryoopt_python" -m pip freeze > "$cryoopt_evidence/dependencies.txt"
 "$cryoopt_python" -m ruff check src tests tools
-"$cryoopt_python" -m mypy src
+# This package/CLI cell excludes the optional desktop adapter; hosted CI checks it.
+"$cryoopt_python" -m mypy src --exclude '^src/cryoopt/gui/'
 "$cryoopt_python" -m coverage erase
 "$cryoopt_python" -m coverage run -m pytest -p no:pytest-qt \
   --ignore=tests/gui --junitxml="$cryoopt_evidence/tests.xml"
