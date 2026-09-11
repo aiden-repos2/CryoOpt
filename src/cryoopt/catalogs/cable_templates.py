@@ -1,7 +1,7 @@
 """Parameter-free cable construction templates.
 
-Templates describe a construction shape only. Numerical properties remain in an
-``InlineCableRecord`` or a future resolved catalog record.
+Templates describe a construction shape only. Numerical properties belong to
+an inline record or an explicitly pinned catalog record.
 """
 
 from dataclasses import dataclass
