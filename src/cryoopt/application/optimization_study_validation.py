@@ -65,28 +65,11 @@ def verify_optimization_study(study: OptimizationStudy) -> None:
             )
             complete_rows.add(candidate.candidate_id)
         else:
-            if candidate.outcome not in {"invalid", "evaluation_failed"}:
-                raise OptimizationStudyError("unevaluated candidate claims an outcome")
-            if candidate.materialized_project_fingerprint is not None:
-                raise OptimizationStudyError(
-                    "failed candidate claims a materialized run"
-                )
-            if not candidate.diagnostics:
-                raise OptimizationStudyError("failed candidate lacks diagnostics")
-            expected_failure = candidate_result(
-                problem,
-                draft,
-                (),
-                (),
-                candidate.outcome,
-                candidate.reason,
-                candidate.diagnostics,
+            raise OptimizationStudyError(
+                "complete study cannot be verified for save or export: a "
+                "materializable candidate lacks verifiable forward runs; inspect "
+                "its live diagnostics and rerun"
             )
-            if candidate != expected_failure:
-                raise OptimizationStudyError(
-                    "failed candidate has unsupported saved metric values"
-                )
-            reconstructed.append(expected_failure)
     if used_runs != set(run_by_id):
         raise OptimizationStudyError("study contains unreferenced forward runs")
     expected = enforce_shared_metric_basis(problem, tuple(reconstructed), study.runs)
