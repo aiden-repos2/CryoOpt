@@ -1,7 +1,7 @@
 {
   "resource_schema_version": 1,
   "source_manifest_id": "EV-G0-DRAFT-001",
-  "source_manifest_version": "0.1.0-draft.1",
+  "source_manifest_version": "0.1.0-draft.2",
   "evidence_status": "not_assessed",
   "review_decision": "pending",
   "models": [

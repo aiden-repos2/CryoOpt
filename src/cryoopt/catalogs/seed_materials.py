@@ -1,20 +1,25 @@
 """Explicitly load the measured, domain-bounded preview material seed."""
 
+import hashlib
 from importlib.resources import files
 
 from cryoopt.catalogs.errors import CatalogResolutionError
 from cryoopt.catalogs.registry import CatalogRegistry
 from cryoopt.catalogs.snapshots import CatalogRecordEntry, CatalogSnapshot
 from cryoopt.contracts.catalog import CatalogManifestReference, SourceKind
-from cryoopt.io.catalog_json import CatalogJsonError, load_catalog_file
+from cryoopt.contracts.catalog_file import CatalogFile
 
 _RESOURCE = "resources/raicu_sc086_conductors.v1.json"
+_RESOURCE_SHA256 = "d3421a2e72a7fafd03e70b8514446d1599dc369fad046d861e05709d058c7cf9"
 _CATALOG_ID = "raicu-2025-sc086-conductor-materials"
 
 
 def load_raicu_sc086_materials() -> CatalogRegistry:
     """Return an opt-in registry with the pinned Raicu conductor measurements."""
-    catalog = load_catalog_file(files("cryoopt").joinpath(_RESOURCE).read_bytes())
+    payload = files("cryoopt").joinpath(_RESOURCE).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != _RESOURCE_SHA256:
+        raise ValueError("Packaged material seed differs from its pinned revision")
+    catalog = CatalogFile.model_validate_json(payload, strict=True)
     snapshot = CatalogSnapshot(
         catalog.manifest,
         tuple(
@@ -43,7 +48,7 @@ def include_pinned_raicu_materials(
         return registry
     try:
         seed = load_raicu_sc086_materials()
-    except (OSError, CatalogJsonError) as exc:
+    except (OSError, ValueError) as exc:
         raise CatalogResolutionError(
             "CAT_BUNDLED_RESOURCE_INVALID", "packaged material seed is unavailable"
         ) from exc
