@@ -1,12 +1,12 @@
 """Installed-package API, CLI, persistence, and export smoke workflow."""
 
 import json
-import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
+from contextlib import chdir
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -98,11 +98,7 @@ def _materialize_project(path: Path) -> tuple[str, str]:
 
 
 def _run_python_api(project: Path, scenario_id: str) -> JsonObject:
-    from cryoopt import (
-        AnalysisRun,
-        analyze_project_bytes,
-        validate_project_bytes,
-    )
+    from cryoopt import AnalysisRun, analyze_project_bytes, validate_project_bytes
 
     project_bytes = project.read_bytes()
     api_validation = validate_project_bytes(project_bytes)
@@ -290,17 +286,10 @@ def _preserve_evidence(
 def run_installed_smoke(
     *, run_file: Path | None, export_bundle: Path | None
 ) -> JsonObject:
-    original = Path.cwd()
-    with tempfile.TemporaryDirectory(prefix="cryoopt-installed-smoke-") as temporary:
-        try:
-            os.chdir(temporary)
-            return _exercise(
-                Path(temporary),
-                run_file=run_file,
-                export_bundle=export_bundle,
-            )
-        finally:
-            os.chdir(original)
-
-
-__all__ = ["JsonObject", "SmokeFailure", "run_installed_smoke"]
+    with (
+        tempfile.TemporaryDirectory(prefix="cryoopt-installed-smoke-") as temporary,
+        chdir(temporary),
+    ):
+        return _exercise(
+            Path(temporary), run_file=run_file, export_bundle=export_bundle
+        )
