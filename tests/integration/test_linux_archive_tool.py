@@ -6,6 +6,12 @@ import pytest
 from tools.linux.run_archive import unpack_source
 
 ROOT = Path(__file__).parents[2]
+MATCHED_RUNTIME_TESTS = (
+    "test_frozen_runtime_aliases.py",
+    "test_frozen_runtime_audit.py",
+    "test_frozen_runtime_inventory.py",
+    "test_frozen_runtime_manifest.py",
+)
 
 
 def test_linux_archive_checks_embedded_revision_before_extraction(
@@ -67,3 +73,10 @@ def test_linux_check_preserves_existing_evidence_before_any_checks(
     assert "must not exist" in result.stderr
     assert list(evidence.iterdir()) == [log]
     assert log.read_text() == "original log"
+
+
+def test_linux_check_leaves_native_runtime_audits_to_macos() -> None:
+    script = (ROOT / "tools/linux/check.sh").read_text(encoding="utf-8")
+
+    for test_name in MATCHED_RUNTIME_TESTS:
+        assert f"--ignore=tests/unit/{test_name}" in script
