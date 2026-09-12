@@ -113,6 +113,7 @@ class RecoveryWorkflow(QObject):
             line = window.builder.form.findChild(QLineEdit, "field:" + path)
             if line is None:
                 raise ValueError("The builder field has no actual text editor")
+            line.setFocus(Qt.FocusReason.OtherFocusReason)
             line.selectAll()
             for character in text:
                 QApplication.sendEvent(
