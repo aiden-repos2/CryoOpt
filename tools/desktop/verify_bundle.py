@@ -8,6 +8,7 @@ from pathlib import Path
 
 from cryoopt.contracts.run import AnalysisRun
 from tools.desktop.build_inventory import bundle_inventory, file_hash, write_json
+from tools.desktop.bundle_version import verified_bundle_version
 from tools.desktop.process_groups import run_owned_process
 from tools.desktop.replacement_verification import read_smoke as _read_smoke
 from tools.desktop.replacement_verification import reopened_report
@@ -114,6 +115,7 @@ def main() -> int:
     saved_files: list[tuple[str, Path, str]] = []
     same_bundle = False
     try:
+        package_version = verified_bundle_version(bundle)
         if arguments.upgrade_from is not None:
             previous = arguments.upgrade_from.resolve()
             bundle_executable(previous)
@@ -161,6 +163,14 @@ def main() -> int:
         report["exit_code"] = status
         if status == 0:
             details, current_run = _read_smoke(output / "smoke")
+            if package_version is not None:
+                packages = details.get("packages")
+                if (
+                    not isinstance(packages, dict)
+                    or packages.get("cryoopt") != package_version
+                ):
+                    raise ValueError("macOS bundle version differs from its runtime")
+                report["bundle_package_version"] = package_version
             if project is not None and previous_run is not None:
                 _verify_reopened(
                     project, previous_hash, previous_run, details, current_run

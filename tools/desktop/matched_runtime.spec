@@ -3,6 +3,7 @@
 import sys
 
 from tools.desktop.build_inventory import write_json
+from tools.desktop.bundle_version import source_bundle_versions
 from tools.desktop.matched_build import select_build_runtime
 from tools.desktop.matched_dependency_paths import preserve_runtime_layout
 from tools.desktop.matched_spec_inputs import (
@@ -12,6 +13,7 @@ from tools.desktop.matched_spec_inputs import (
 )
 
 context, snapshot, output, packages = spec_inputs(sys.argv)
+package_version, finder_version = source_bundle_versions(snapshot)
 write_json(output / "qt-spec-origins.json", select_build_runtime(context))
 
 from PyInstaller.utils.hooks import (
@@ -92,5 +94,10 @@ class MatchedBundle(BUNDLE):
 
 
 app = MatchedBundle(
-    coll, name="CryoOpt.app", icon=None, bundle_identifier="org.cryoopt.desktop"
+    coll,
+    name="CryoOpt.app",
+    icon=None,
+    bundle_identifier="org.cryoopt.desktop",
+    version=finder_version,
+    info_plist={"CryoOptPackageVersion": package_version},
 )

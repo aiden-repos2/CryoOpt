@@ -27,6 +27,9 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
     fault: str | None,
 ) -> None:
     snapshot = tmp_path / "source"
+    (snapshot / "src/cryoopt").mkdir(parents=True)
+    (snapshot / "pyproject.toml").write_text('[project]\nversion = "0.1.0a1"\n')
+    (snapshot / "src/cryoopt/version.py").write_text('__version__ = "0.1.0a1"\n')
     python_root = tmp_path / "runtime/python"
     context = SimpleNamespace(manifest=SimpleNamespace(python_root=python_root))
     events: list[str] = []
@@ -138,6 +141,8 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
     class Bundle:
         def __init__(self, *_: Any, **options: Any) -> None:
             assert options["bundle_identifier"] == "org.cryoopt.desktop"
+            assert options["version"] == "0.1.0"
+            assert options["info_plist"] == {"CryoOptPackageVersion": "0.1.0a1"}
             result = self._process_bundle_toc([("original", "native-input", "BINARY")])
             assert result == final_toc
             assert (tmp_path / "qt-bundle-collection.json").is_file()
