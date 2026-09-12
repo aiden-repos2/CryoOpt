@@ -80,3 +80,9 @@ def test_linux_check_leaves_native_runtime_audits_to_macos() -> None:
 
     for test_name in MATCHED_RUNTIME_TESTS:
         assert f"--ignore=tests/unit/{test_name}" in script
+
+
+def test_linux_check_measures_only_the_qt_free_source_scope() -> None:
+    script = (ROOT / "tools/linux/check.sh").read_text(encoding="utf-8")
+
+    assert script.count("--omit='src/cryoopt/gui/*'") == 2

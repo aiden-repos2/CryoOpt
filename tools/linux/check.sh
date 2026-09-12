@@ -37,8 +37,9 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
   --ignore=tests/unit/test_frozen_runtime_inventory.py \
   --ignore=tests/unit/test_frozen_runtime_manifest.py \
   --junitxml="$cryoopt_evidence/tests.xml"
-"$cryoopt_python" -m coverage report
-"$cryoopt_python" -m coverage json -o "$cryoopt_evidence/coverage.json"
+"$cryoopt_python" -m coverage report --omit='src/cryoopt/gui/*'
+"$cryoopt_python" -m coverage json --omit='src/cryoopt/gui/*' \
+  -o "$cryoopt_evidence/coverage.json"
 "$cryoopt_python" -m build --outdir dist
 "$cryoopt_python" tools/record_distribution_inventory.py dist/*.whl \
   --kind wheel --output "$cryoopt_evidence/wheel-inventory.json" \
