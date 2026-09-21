@@ -2,12 +2,14 @@
 
 from cryoopt.analysis.cable_results import build_cable_results
 from cryoopt.analysis.diff_models import (
+    CapacitySourceConditions,
     CatalogManifestBasis,
     ComparableScenario,
     DiffBasis,
     EngineBasis,
 )
 from cryoopt.analysis.results import ThermalBudgetEvaluation
+from cryoopt.contracts.capacity import InlineCapacityRecord
 from cryoopt.contracts.run import AnalysisRun
 
 
@@ -35,6 +37,7 @@ def comparable_from_thermal_budget(
 def comparable_from_analysis_run(run: AnalysisRun) -> ComparableScenario:
     """Read the model, catalog and numerical settings from a saved run."""
     project = run.input.source_project_snapshot
+    stage_ids = {stage.stage_id for stage in run.stage_balances}
     basis = DiffBasis(
         project_id=run.input.project_id,
         source_checksum=run.input.source_checksum,
@@ -65,4 +68,17 @@ def comparable_from_analysis_run(run: AnalysisRun) -> ComparableScenario:
         diagnostics=run.diagnostics,
         source_result_fingerprint=run.result_fingerprint,
         cable_results=run.cable_results,
+        capacity_conditions=tuple(
+            CapacitySourceConditions(
+                stage_id=node.node_id,
+                source_conditions=tuple(sorted(node.capacity.record.source_conditions)),
+                held_constant_conditions=tuple(
+                    sorted(node.capacity.record.held_constant_conditions)
+                ),
+            )
+            for node in run.input.calculation_scenario_snapshot.system.nodes
+            if node.node_id in stage_ids
+            and node.capacity is not None
+            and isinstance(node.capacity.record, InlineCapacityRecord)
+        ),
     )

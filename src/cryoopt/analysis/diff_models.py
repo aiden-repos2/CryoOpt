@@ -96,6 +96,23 @@ class DiffBasis:
 
 
 @dataclass(frozen=True, slots=True)
+class CapacitySourceConditions:
+    stage_id: str
+    source_conditions: tuple[str, ...]
+    held_constant_conditions: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(
+            self, "source_conditions", tuple(sorted(self.source_conditions))
+        )
+        object.__setattr__(
+            self,
+            "held_constant_conditions",
+            tuple(sorted(self.held_constant_conditions)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class ComparableScenario:
     scenario_id: str
     basis: DiffBasis
@@ -104,16 +121,27 @@ class ComparableScenario:
     diagnostics: tuple[Diagnostic, ...] = ()
     source_result_fingerprint: str | None = None
     cable_results: tuple[CableAssemblyResult, ...] = ()
+    capacity_conditions: tuple[CapacitySourceConditions, ...] = ()
 
     def __post_init__(self) -> None:
         stages = tuple(sorted(self.stage_balances, key=lambda item: item.stage_id))
         cables = tuple(sorted(self.cable_results, key=lambda item: item.cable_id))
+        conditions = tuple(
+            sorted(self.capacity_conditions, key=lambda item: item.stage_id)
+        )
         if tuple(stage.stage_id for stage in stages) != self.system_balance.stage_ids:
             raise ValueError("scenario stages must match its system balance")
         if len({item.cable_id for item in cables}) != len(cables):
             raise ValueError("scenario cable result IDs must be unique")
+        if len({item.stage_id for item in conditions}) != len(conditions):
+            raise ValueError("capacity condition stage IDs must be unique")
+        if not {item.stage_id for item in conditions}.issubset(
+            {stage.stage_id for stage in stages}
+        ):
+            raise ValueError("capacity conditions require a scenario stage")
         object.__setattr__(self, "stage_balances", stages)
         object.__setattr__(self, "cable_results", cables)
+        object.__setattr__(self, "capacity_conditions", conditions)
         object.__setattr__(self, "diagnostics", _ordered(self.diagnostics))
 
 

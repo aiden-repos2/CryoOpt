@@ -10,6 +10,11 @@ from cryoopt.contracts.diff import (
     RunOutcomeReference,
     ScenarioDiff,
 )
+from cryoopt.contracts.diff_disclosure import (
+    CAPACITY_CONDITION_CODE,
+    CAPACITY_DERIVED_METRICS,
+    capacity_condition_warning_targets,
+)
 from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.io.csv_encoding import (
     CsvFile,
@@ -172,9 +177,11 @@ def _metrics(diff: ScenarioDiff) -> CsvFile:
         "relative_status",
         "relative_delta",
         "diagnostic_codes",
+        "capacity_condition_warning_code",
     )
+    condition_warnings = capacity_condition_warning_targets(diff)
     rows = tuple(
-        _metric_cell(diff, metric_index, cell_index, metric)
+        _metric_cell(diff, metric_index, cell_index, metric, condition_warnings)
         for metric_index, metric in enumerate(diff.metrics, start=1)
         for cell_index, _ in enumerate(metric.cells, start=1)
     )
@@ -186,6 +193,7 @@ def _metric_cell(
     metric_index: int,
     cell_index: int,
     metric: DiffMetricRow,
+    condition_warnings: frozenset[tuple[str, str]],
 ) -> tuple[str, ...]:
     cell = metric.cells[cell_index - 1]
     target_id = metric.stage_id or metric.cable_id
@@ -209,6 +217,13 @@ def _metric_cell(
         cell.relative_status.value,
         numeric_cell(cell.relative_delta),
         joined_cell(cell.diagnostic_codes),
+        (
+            CAPACITY_CONDITION_CODE
+            if metric.stage_id is not None
+            and metric.metric_id in CAPACITY_DERIVED_METRICS
+            and (cell.scenario_id, metric.stage_id) in condition_warnings
+            else ""
+        ),
     )
 
 
