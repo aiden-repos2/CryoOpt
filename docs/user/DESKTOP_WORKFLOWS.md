@@ -126,6 +126,9 @@ Optimization tables and report** writes the current study's CSV, compact
 report/PDF and Pareto figure where applicable.
 Failed choices have no forward-run proof; any selection is best only among
 successfully evaluated, eligible choices, not a certified recommendation.
+They remain visible in the live result. If a choice that should have a forward
+run lacks one, the app refuses to save or export a completed ranking; resolve
+the failure and rerun the study.
 
 ## Save, recover, upgrade and remove
 

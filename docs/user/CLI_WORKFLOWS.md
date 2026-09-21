@@ -63,6 +63,9 @@ loaded from their declared paths beside the source projects.
 An `evaluation_failed` choice has no verifiable forward run; any selection is
 best only among successfully evaluated, eligible choices. Saved SHA-256 hashes
 check internal consistency, not the identity of the study author.
+The live result still lists such failures. A completed ranking cannot be saved
+or exported if a choice that should have a forward run lacks it; fix the
+underlying failure and rerun instead of treating that choice as a proved loss.
 
 The original v0.1 analysis services are synchronous. The optimization Python
 service additionally accepts a cancellation callback; the CLI runs to completion.
