@@ -3,6 +3,7 @@
 from cryoopt.analysis.diff_cells import (
     build_cell,
 )
+from cryoopt.analysis.diff_conditions import capacity_condition_diagnostics
 from cryoopt.analysis.diff_diagnostics import (
     diff_diagnostic,
     ordered_diagnostics,
@@ -46,6 +47,7 @@ def compare_named_scenarios(
     assert baseline is not None
 
     diagnostics = list(_outcome_diagnostics(ordered_outcomes))
+    diagnostics.extend(capacity_condition_diagnostics(baseline, ordered_outcomes))
     rows: list[MetricDiff] = []
     stage_ids = sorted(
         {

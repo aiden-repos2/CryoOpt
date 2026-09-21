@@ -176,6 +176,12 @@ for row in diff.metrics:
 An `incomplete` result can still retain valid thermal deltas when an
 optional metric is unavailable. Inspect cell statuses and diagnostics instead of
 treating incompleteness as a software crash.
+For otherwise comparable project-backed scenarios, different written
+capacity-source or held-constant conditions at a shared stage produce
+`COMPARISON_CAPACITY_CONDITIONS_DIFFER`. The result may still be `complete`:
+its deltas are differences between supplied scenarios, not values normalized to
+the same source conditions. The low-level in-memory thermal-budget adapter has
+no sealed input snapshot and does not establish those conditions.
 
 ## Persist and export a sealed run
 

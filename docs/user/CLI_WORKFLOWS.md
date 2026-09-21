@@ -39,6 +39,14 @@ an existing scenario ID.
 `--scenario` flags it selects every scenario. Otherwise repeat `--scenario` for
 each selected ID; the `--baseline` ID must be in that set. A structurally valid
 but incomplete or incompatible scenario diff is still emitted and returns exit 6.
+When otherwise comparable capacity records at a shared stage state different
+source or held-constant conditions, the saved diff warns with
+`COMPARISON_CAPACITY_CONDITIONS_DIFFER`. A `complete` status and exit 0 can
+coexist with this warning: the numeric delta compares the authored scenarios
+without adjusting their capacity curves to common source conditions. Inspect
+the records before interpreting it as a physical improvement. Bare in-memory
+thermal-budget scenario diffs do not contain the sealed input snapshot needed to
+make this text scenario diff.
 
 `export` accepts a saved run or scenario diff in JSON. Its destination must
 be absent or an empty directory; a nonempty directory is preserved and rejected.

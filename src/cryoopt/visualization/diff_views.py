@@ -1,6 +1,10 @@
 """Show saved scenario values and differences from the baseline."""
 
 from cryoopt.contracts.diff import RunOutcomeReference, ScenarioDiff
+from cryoopt.contracts.diff_disclosure import (
+    CAPACITY_DERIVED_METRICS,
+    capacity_condition_warning_targets,
+)
 from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.visualization.diff_v2_views import study_diff_views
 from cryoopt.visualization.view_cells import source_cell, source_statuses, view_source
@@ -9,6 +13,7 @@ from cryoopt.visualization.view_types import TableColumn, ViewRow, ViewSpec
 
 def diff_views(diff: ScenarioDiff) -> tuple[ViewSpec, ...]:
     source = view_source(diff)
+    condition_warnings = capacity_condition_warning_targets(diff)
     outcome_rows = []
     for index, outcome in enumerate(diff.scenario_outcomes):
         base = f"/scenario_outcomes/{index}"
@@ -112,6 +117,23 @@ def diff_views(diff: ScenarioDiff) -> tuple[ViewSpec, ...]:
                     ),
                 )
             )
+        affected_scenarios = tuple(
+            sorted(
+                scenario_id
+                for scenario_id, stage_id in condition_warnings
+                if stage_id == metric.stage_id
+                and metric.metric_id in CAPACITY_DERIVED_METRICS
+            )
+        )
+        condition_notice = (
+            (
+                "Capacity-source conditions differ from the baseline for "
+                f"{', '.join(affected_scenarios)}. Deltas compare authored "
+                "scenarios; source conditions are not normalized.",
+            )
+            if affected_scenarios
+            else ()
+        )
         views.append(
             ViewSpec(
                 identity,
@@ -137,6 +159,7 @@ def diff_views(diff: ScenarioDiff) -> tuple[ViewSpec, ...]:
                     f"Baseline: {diff.baseline_scenario_id}",
                     "Values and deltas are copied from the saved scenario diff; "
                     "unavailable deltas are not zero.",
+                    *condition_notice,
                 ),
             )
         )
