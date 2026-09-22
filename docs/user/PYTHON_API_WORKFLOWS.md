@@ -228,7 +228,30 @@ catalogs confined beneath the project directory. In-memory calls that reference
 external catalogs require an explicit `CatalogRegistry`; they never search the
 filesystem implicitly.
 
-Root-package imports documented here are the supported v0.1 public surface.
-Internal `cryoopt.application`, `cryoopt.analysis`, and `cryoopt.io`
-modules remain implementation details unless an object is re-exported from
-`cryoopt`.
+```python
+from pathlib import Path
+
+from cryoopt import load_catalog_file, validate_project_bytes
+from cryoopt.catalogs import CatalogRecordEntry, CatalogRegistry, CatalogSnapshot
+
+catalog = load_catalog_file(Path("examples/golden/gld_009/catalog.json").read_bytes())
+snapshot = CatalogSnapshot(
+    catalog.manifest,
+    tuple(
+        CatalogRecordEntry(item.record, item.review_decision)
+        for item in catalog.records
+    ),
+)
+registry = CatalogRegistry((snapshot,))
+report = validate_project_bytes(
+    Path("examples/golden/gld_009/project.json").read_bytes(), catalog_registry=registry
+)
+```
+
+The project must pin that exact catalog manifest and record identities; a
+registry does not bypass data, domain or registry checks.
+
+Root-package imports documented here and the named `cryoopt.catalogs` surface
+are supported for the alpha. Other `cryoopt.application`, `cryoopt.analysis`,
+and `cryoopt.io` internals are not a compatibility promise unless re-exported
+from `cryoopt`.

@@ -7,15 +7,17 @@ Use Python 3.12 or 3.13. Results are conceptual estimates.
 | File | Versions read | Version written or produced | Change rule |
 |---|---|---|---|
 | Project | 1, 2 | Same version as the typed project being saved | Explicit, non-destructive 1-to-2 conversion; no automatic downgrade. |
-| Validation report | 1, 2 | Matches the validated project | Strict versioned reader. |
+| Validation report | 1, 2 | Valid project 1 → report 1; valid project 2 → report 2. Invalid or resource-error input can produce report 1 even when it declares project 2. | A failed parse has no valid v2 project snapshot from which to construct a v2 report; inspect `project_schema_version` separately. |
 | Analysis run | 1, 2 | Matches the analyzed project | Immutable result with checked source and result identities. |
 | Scenario diff | 1, 2 | Matches its project | Each saved diff is checked for internal consistency. |
-| Catalog | 1 | 1 | Exact manifest and content pin required for external records. |
+| Catalog JSON / CSV exchange | Published catalog-v1 JSON shape; CSV exchange 1 | Same JSON shape / CSV exchange 1 | JSON has no document-version field: `manifest.catalog_version` is the data revision. CSV metadata has `exchange_schema_version=1`. Exact manifest and content pins are required. |
 | Optimization problem/result/study | 1 | 1 | A saved study pins its problem, inputs and linked runs. |
 | Analysis export, reproducibility report, optimization export | 1 | 1 | Derived outputs do not change their source run or study. |
 
 Version numbers identify document contracts, not measured accuracy. Unknown
-future versions are rejected instead of guessed. Some older version 1 scenario
+future versions on explicitly versioned documents are rejected instead of
+guessed; catalog JSON uses its strict shape and manifest pin rather than a
+document-version discriminator. Some older version 1 scenario
 files omit an explicit `comparison_schema_version`; the reader treats that
 legacy omission as v1. This is not a general fallback for malformed version
 fields. Schema files are in [`schemas/`](../../schemas/) and are generated from
@@ -27,22 +29,41 @@ adds a migration record containing source/target versions, migration ID and UTC
 time. Saving either project writes the version of that object. Keep the original
 file when converting; no automatic reverse conversion is offered.
 
-## Python and CLI promises
+## Schemas and Python functions
 
-The names exported from [`cryoopt/__init__.py`](../../src/cryoopt/__init__.py)
-are the supported Python entry points for this alpha. The user guides cover
-the common subset: [analysis and persistence](PYTHON_API_WORKFLOWS.md),
-[CLI commands](CLI_WORKFLOWS.md), [advanced studies](STUDIES.md), and
-[custom cables](CUSTOM_CABLES.md). Internal modules are not a compatibility
-promise. Later versions may change the API, but
-they must describe them in release notes and cannot silently reinterpret saved
-files. There is no announced deprecation or automatic migration beyond the
-explicit project 1-to-2 conversion.
+The [schema registry](../../src/cryoopt/contracts/schema_registry.py) is the
+exact list of 14 published JSON Schemas. The following table groups those
+schemas by user workflow; it does not imply that every schema has a standalone
+public file writer.
+
+| Payload and schema files | Python entry points |
+|---|---|
+| [Project 1](../../schemas/project/v1.schema.json), [2](../../schemas/project/v2.schema.json) | `load_system_project`, `read_system_project`, `canonical_project_json`, `write_system_project`; explicit `convert_project_v1_to_v2`. |
+| [Validation 1](../../schemas/validation/v1.schema.json), [2](../../schemas/validation/v2.schema.json) | `load_validation_report`, `validation_report_json`, `write_validation_report`; `read_validation_bytes` returns raw bytes. |
+| [Run 1](../../schemas/run/v1.schema.json), [2](../../schemas/run/v2.schema.json) | `load_analysis_run`, `analysis_run_json`, `write_analysis_run`; `read_run_bytes` returns raw bytes. |
+| [Scenario diff 1](../../schemas/diff/v1.schema.json), [2](../../schemas/diff/v2.schema.json) | `load_scenario_diff`, `scenario_diff_json`, `write_scenario_diff`; `read_diff_bytes` returns raw bytes. |
+| [Catalog shape](../../schemas/catalog/v1.schema.json) | `load_catalog_file`, `read_catalog_file`, `canonical_catalog_json`, `catalog_content_hash`; `catalog_csv_files`, `load_catalog_csv`, `read_catalog_csv` handle the two-file CSV exchange. There is no root catalog-file writer. |
+| [Optimization problem](../../schemas/optimization/problem/v1.schema.json), [result](../../schemas/optimization/result/v1.schema.json) | `read_optimization_problem`, `optimization_problem_json`, `run_optimization`, `save_optimization_study`, `load_optimization_study`. Results are verified as part of the study; no standalone result JSON reader/writer is promised at the root. |
+| [Analysis export](../../schemas/export/v1.schema.json), [optimization export](../../schemas/optimization/export/v1.schema.json) | `export_result_file`/`export_result_bytes`, `verify_export_bundle`, `export_optimization_study`, `verify_optimization_export`. |
+| [Reproducibility](../../schemas/reproducibility/v1.schema.json) | `compare_run_objects`/`compare_run_bytes`/`compare_run_files`, `load_reproducibility_report`, `reproducibility_report_json`, `write_reproducibility_report`. |
+
+## Supported Python and command-line interfaces
+
+The alpha supports the functions, types and exceptions in
+[`cryoopt.__all__`](../../src/cryoopt/__init__.py) and the cable templates
+and catalog tools in [`cryoopt.catalogs`](../../src/cryoopt/catalogs/__init__.py).
+Import from these two packages. Internal modules may move.
+
+See the guides for [analysis and saved results](PYTHON_API_WORKFLOWS.md),
+[CLI commands](CLI_WORKFLOWS.md), [studies](STUDIES.md) and
+[custom cables](CUSTOM_CABLES.md). Release notes will describe any API
+changes. CryoOpt preserves the meaning of saved files. Converting a version 1
+project to version 2 requires an explicit call to `convert_project_v1_to_v2`.
 
 The CLI commands are `validate`, `analyze`, `compare`, `export`, `optimize`, and
 `export-optimization`. Inspect each saved result's calculation, applicability,
 evidence and feasibility statuses. Use source data that cover the exact
-temperatures, configuration and operating conditions; CryoOpt does not fill
+temperatures, configuration and operating conditions. CryoOpt does not fill
 missing manufacturer properties or extrapolate beyond a supplied domain.
 
 Report suspected software security issues through the reporting channel
