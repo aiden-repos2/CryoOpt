@@ -68,6 +68,10 @@ def _fixture(case: str) -> tuple[bytes, str, tuple[str, ...]]:
             "record_version": "1.0.0",
         }
         return draft_bytes(document), TOTAL[0], TOTAL
+    if case == "condition-warning":
+        record = document["scenarios"][1]["system"]["nodes"][1]["capacity"]["record"]
+        record["source_conditions"] = ["different documented source condition"]
+        return draft_bytes(document), TOTAL[0], TOTAL
     return draft_bytes(document), TOTAL[1], tuple(reversed(TOTAL))
 
 
@@ -153,7 +157,8 @@ def _assert_exact_references(execution: DiffExecution) -> None:
 
 
 @pytest.mark.parametrize(
-    "case", ("cables", "same-basis", "incompatible", "resource-error")
+    "case",
+    ("cables", "same-basis", "incompatible", "resource-error", "condition-warning"),
 )
 def test_gui_dialog_api_and_cli_diffs_match(
     window: MainWindow, qtbot: QtBot, tmp_path: Path, case: str
@@ -195,6 +200,7 @@ def test_gui_dialog_api_and_cli_diffs_match(
         "same-basis": "complete",
         "incompatible": "failed",
         "resource-error": "incomplete",
+        "condition-warning": "complete",
     }[case]
     assert command.returncode == (0 if expected_status == "complete" else 6), (
         command.stderr
@@ -271,3 +277,15 @@ def test_gui_dialog_api_and_cli_diffs_match(
                 unavailable.absolute_delta is None
                 and unavailable.relative_delta is None
             )
+    elif case == "condition-warning":
+        assert any(
+            item.code == "COMPARISON_CAPACITY_CONDITIONS_DIFFER"
+            for item in cli.diagnostics
+        )
+        capacity_index = next(
+            index
+            for index, view in enumerate(window.results.views)
+            if view.view_id.endswith(":capacity")
+        )
+        window.results.selector.setCurrentIndex(capacity_index)
+        assert "source conditions are not normalized" in window.results.notices.text()
