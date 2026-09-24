@@ -1,6 +1,7 @@
 """Exclude designs with unresolved requirements from the ranking."""
 
 import pytest
+from pydantic import ValidationError
 from tests.integration._optimization_support import (
     authored_document,
     authored_problem,
@@ -12,8 +13,10 @@ from tests.integration._optimization_support import (
 
 from cryoopt.application.optimization_candidates import OptimizationInputError
 from cryoopt.application.optimization_evaluation import evaluate_optimization
+from cryoopt.application.optimization_workflow import run_optimization
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
 from cryoopt.contracts.optimization_problem import (
+    CountOption,
     MetricTarget,
     OptimizationObjective,
 )
@@ -83,6 +86,127 @@ def test_differing_cost_bases_make_all_feasible_values_incomparable() -> None:
     ]
     assert all(item.objectives[0].value is not None for item in evaluation.candidates)
     assert all(item.case_runs for item in evaluation.candidates)
+
+
+def test_missing_candidate_cost_cannot_win_against_complete_cost() -> None:
+    priced = authored_document()
+    priced["project_id"] = "priced-design"
+    priced["model_policy"]["physical_constants_version"] = PHYSICAL_CONSTANTS_VERSION_V2
+    priced["model_policy"]["model_versions"]["SM-CST-001"] = "1.0.0"
+    priced["scenarios"][0]["study"] = {"cost": _cost("USD")}
+    unpriced = authored_document()
+    unpriced["project_id"] = "unpriced-design"
+    unpriced["model_policy"]["physical_constants_version"] = (
+        PHYSICAL_CONSTANTS_VERSION_V2
+    )
+    first, second = project(priced), project(unpriced)
+    problem = authored_problem((first, second)).model_copy(
+        update={
+            "objectives": (
+                OptimizationObjective(
+                    metric=MetricTarget(metric_id="ownership_total", case_id="nominal"),
+                    direction="min",
+                ),
+            )
+        }
+    )
+
+    study = run_optimization(
+        problem,
+        {
+            ref(first).project_fingerprint: first,
+            ref(second).project_fingerprint: second,
+        },
+    )
+
+    assert study.result.selected_candidate_id == "candidate-0001"
+    assert [item.outcome for item in study.result.candidates] == ["feasible", "unknown"]
+    assert study.result.candidates[0].objectives[0].value == 185.0
+    missing = study.result.candidates[1]
+    assert missing.objectives[0].value is None
+    assert missing.objectives[0].missing_reason == (
+        "complete supplied cost result is unavailable"
+    )
+    assert len(missing.case_runs) == 1
+
+
+def test_cheaper_design_with_reduced_workload_is_incomparable() -> None:
+    baseline = authored_document()
+    cheaper = authored_document()
+    baseline["project_id"] = "baseline-price"
+    cheaper["project_id"] = "cheaper-reduced-workload"
+    for document in (baseline, cheaper):
+        document["model_policy"]["physical_constants_version"] = (
+            PHYSICAL_CONSTANTS_VERSION_V2
+        )
+        document["model_policy"]["model_versions"]["SM-CST-001"] = "1.0.0"
+        document["scenarios"][0]["study"] = {"cost": _cost("USD")}
+    cheaper["scenarios"][0]["study"]["cost"]["line_items"][0]["amount"] = 50
+    cheaper["scenarios"][0]["system"]["heat_sources"][0]["power"]["value"] = 0.0001
+    first, second = project(baseline), project(cheaper)
+    problem = authored_problem((first, second)).model_copy(
+        update={
+            "objectives": (
+                OptimizationObjective(
+                    metric=MetricTarget(metric_id="ownership_total", case_id="nominal"),
+                    direction="min",
+                ),
+            )
+        }
+    )
+
+    study = run_optimization(
+        problem,
+        {
+            ref(first).project_fingerprint: first,
+            ref(second).project_fingerprint: second,
+        },
+    )
+
+    assert study.result.selected_candidate_id == "candidate-0001"
+    assert study.result.candidates[0].objectives[0].value == 185.0
+    rejected = study.result.candidates[1]
+    assert rejected.outcome == "incomparable"
+    assert rejected.reason == "non-decision heat loads differ"
+    assert rejected.objectives[0].value is None
+    assert rejected.case_runs == ()
+
+
+def test_unproven_required_case_cannot_produce_a_winner() -> None:
+    document = cable_document()
+    document["scenarios"][0]["system"]["nodes"][1]["capacity"] = None
+    source = project(document)
+    problem = generated_problem(
+        source,
+        counts=(
+            CountOption(option_id="two", count=2),
+            CountOption(option_id="three", count=3),
+        ),
+    )
+
+    study = run_optimization(problem, {ref(source).project_fingerprint: source})
+
+    assert study.result.selected_candidate_id is None
+    assert [item.outcome for item in study.result.candidates] == [
+        "unknown",
+        "unknown",
+    ]
+    assert len(study.runs) == 2
+    assert all(
+        item.case_runs[0].overall_requirements_met is None
+        for item in study.result.candidates
+    )
+
+
+def test_duplicate_cable_owner_is_rejected_before_optimization() -> None:
+    document = cable_document()
+    cables = document["scenarios"][0]["system"]["cable_assemblies"]
+    cables.append(cables[0])
+
+    with pytest.raises(
+        ValidationError, match="component owner IDs must be globally unique"
+    ):
+        project(document)
 
 
 def test_out_of_domain_required_circulation_cannot_win() -> None:

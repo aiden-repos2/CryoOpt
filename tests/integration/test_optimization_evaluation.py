@@ -27,6 +27,7 @@ from cryoopt.application.optimization_candidates import (
     materialize_candidates,
 )
 from cryoopt.application.optimization_evaluation import evaluate_optimization
+from cryoopt.application.optimization_workflow import run_optimization
 from cryoopt.application.run_context import default_run_context
 from cryoopt.catalogs.registry import CatalogRegistry
 from cryoopt.catalogs.snapshots import CatalogRecordEntry, CatalogSnapshot
@@ -105,25 +106,35 @@ def test_invalid_generated_material_domain_keeps_diagnostics() -> None:
     project = _project(_cable_document())
     construction = project.scenarios[0].system.cable_assemblies[0].construction
     changed = construction.model_dump(mode="json")
-    changed["constituents"][0]["material"]["conductivity_model"]["temperature_domain"][
-        "minimum"
-    ] = {"value": 0.2, "unit": "K"}
+    changed["record_id"] = "unsupported-low-heat-cable"
+    for constituent in changed["constituents"]:
+        model = constituent["material"]["conductivity_model"]
+        model["conductivity"] = {"value": 0.01, "unit": "W/(m*K)"}
+        model["temperature_domain"]["minimum"] = {"value": 0.2, "unit": "K"}
     option = ConstructionOption.model_validate_json(
-        json.dumps({"option_id": "invalid-domain", "construction": changed}),
+        json.dumps({"option_id": "a-unsupported", "construction": changed}),
         strict=True,
     )
-    problem = _generated_problem(project, constructions=(option,))
-
-    evaluation = evaluate_optimization(
-        problem, {_ref(project).project_fingerprint: project}
+    problem = _generated_problem(
+        project,
+        constructions=(
+            option,
+            ConstructionOption(option_id="z-supported", construction=construction),
+        ),
     )
 
-    assert evaluation.runs == ()
-    candidate = evaluation.candidates[0]
+    study = run_optimization(problem, {_ref(project).project_fingerprint: project})
+
+    assert study.result.selected_candidate_id == "candidate-0002"
+    assert len(study.runs) == 1
+    candidate = study.result.candidates[0]
     assert candidate.outcome == "invalid"
     assert candidate.diagnostics
     assert candidate.objectives[0].value is None
     assert candidate.case_runs == ()
+    assert study.result.candidates[1].objectives[0].value == pytest.approx(
+        0.001224, abs=1e-15
+    )
 
 
 def test_authored_design_cannot_remove_fixed_payload_heat() -> None:
