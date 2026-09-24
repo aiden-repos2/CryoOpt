@@ -60,9 +60,15 @@ limits of the optional calculations.
 
 ## Optimize supplied designs
 
-The optimization service uses the same version-two forward analyzer for every
-candidate. Pass the exact projects pinned by the problem, keyed by their
-scientific fingerprints:
+Each candidate uses the same version 2 analysis. The problem identifies
+its input projects by their scientific fingerprints. Generate a matching
+problem and project with the [cable-count example](../../examples/optimization/README.md).
+
+```sh
+python examples/optimization/build_count_example.py out/count-example
+```
+
+The example below saves the study, reopens it and exports the result.
 
 ```python
 from pathlib import Path
@@ -102,6 +108,9 @@ reopened = load_optimization_study("out/saved-study")
 print(reopened.result.selected_candidate_id)
 export_optimization_study(reopened, "out/study-export", include_pdf=True)
 ```
+
+Install `cryoopt[pdf]` before running the final line with `include_pdf=True`.
+Otherwise, omit `include_pdf` to export the JSON and CSV results without a PDF.
 
 For authored mode, supply every pinned alternative in the mapping. A wrong
 fingerprint, changed workload, missing referenced run, or unsealed result edit is

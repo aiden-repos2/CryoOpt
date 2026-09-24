@@ -80,7 +80,18 @@ def export_optimization_study(
             "Pareto figures require two or three objectives",
         )
     if include_pdf:
-        from cryoopt.reporting.pdf_backend import render_report_pdf
+        try:
+            from cryoopt.reporting.pdf_backend import render_report_pdf
+        except ModuleNotFoundError as exc:
+            if exc.name != "reportlab" and not (exc.name or "").startswith(
+                "reportlab."
+            ):
+                raise
+            raise ResultExportError(
+                ExportErrorKind.RENDER,
+                "EXPORT_OPTIMIZATION_PDF_DEPENDENCY_MISSING",
+                "PDF export requires the optional cryoopt[pdf] extra",
+            ) from exc
 
         try:
             pdf = render_report_pdf(report, figures)

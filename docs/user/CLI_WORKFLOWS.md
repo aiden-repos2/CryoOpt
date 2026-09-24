@@ -2,12 +2,20 @@
 
 CryoOpt's headless interface validates projects, analyzes one explicit scenario,
 compares named scenarios, evaluates bounded design choices, and exports frozen
-results. Install the
-development checkout from the repository root:
+results. Install the package from the repository root:
 
 ```console
-python -m pip install -e ".[dev]"
+python -m pip install .
 ```
+
+If you want PDF optimization reports, install the declared `pdf` extra instead:
+
+```console
+python -m pip install ".[pdf]"
+```
+
+The base install supports analysis, optimization and exports to CSV, PNG
+and SVG. Only PDF output needs the extra package.
 
 For library use, see [Python API workflows](PYTHON_API_WORKFLOWS.md).
 
@@ -83,11 +91,13 @@ then writes a separate derived export directory. It does not rerun the forward
 models. The export contains all-candidate and linked-run CSV files, a compact
 four-section report in JSON, an optional PDF (`--pdf`), and optional PNG/SVG
 Pareto figures for studies with two or three objectives. A single-objective
-study must use `--figures none`. The dedicated `manifest.json` identifies the
-problem/result fingerprints and checksums for every file. Keep the original
-study directory: the derived export links to its run hashes but does not copy
-private project and run JSON into the export. A completed study with no eligible
-candidate exports an empty solution table rather than a fallback recommendation.
+study must use `--figures none`. Install `cryoopt[pdf]` before using `--pdf`;
+without that optional dependency, omit the flag. The dedicated `manifest.json`
+identifies the problem/result fingerprints and checksums for every file. Keep
+the original study directory: the derived export links to its run hashes but
+does not copy private project and run JSON into the export. A completed study
+with no eligible candidate exports an empty solution table rather than a
+fallback recommendation.
 
 Successful and handled runtime outcomes write exactly one JSON result or typed
 error envelope to standard output. For `validate`, `analyze`, and `compare`,
