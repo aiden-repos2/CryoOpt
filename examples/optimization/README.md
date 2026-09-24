@@ -6,7 +6,14 @@ It tests the workflow and exact finite-choice ranking, not a real cable or
 refrigerator. Its made-up conductivity, density, capacity and perfect intercepts
 must not be used as a sourced hardware specification.
 
-From the repository root after installing CryoOpt, choose a new output directory:
+From the repository root, install CryoOpt with its declared PDF extra and choose
+new output directories:
+
+```console
+python -m pip install ".[pdf]"
+```
+
+Then run:
 
 ```console
 python examples/optimization/build_count_example.py out/count-example
@@ -17,6 +24,10 @@ cryoopt optimize out/count-example/problem.json \
 cryoopt export-optimization out/count-study \
   --output out/count-export --pdf
 ```
+
+With the base CryoOpt install, omit `--pdf`; the optimization still saves its
+JSON study and exports CSV and JSON results. This single-objective example has
+no Pareto plot.
 
 The source project requires two readout channels at its 50 K stage. The only
 design choice is one, two, three or four identical synthetic cables. One cable

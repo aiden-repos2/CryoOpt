@@ -1,5 +1,6 @@
 """CLI export projects a saved study through the shared verified service."""
 
+import builtins
 import json
 from argparse import Namespace
 from pathlib import Path
@@ -123,3 +124,29 @@ def test_command_parser_routes_saved_study_export(tmp_path: Path, capsys) -> Non
     manifest = json.loads(capsys.readouterr().out)
     assert manifest["artifact_type"] == "optimization_study"
     assert verify_optimization_export(output).result_id == manifest["result_id"]
+
+
+def test_missing_pdf_extra_is_actionable_without_publishing(
+    tmp_path: Path, capsys, monkeypatch
+) -> None:
+    study = tmp_path / "study"
+    output = tmp_path / "export"
+    _saved_study(study)
+    original_import = builtins.__import__
+
+    def missing_reportlab(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "cryoopt.reporting.pdf_backend":
+            raise ModuleNotFoundError("No module named 'reportlab'", name="reportlab")
+        return original_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", missing_reportlab)
+    assert (
+        main(["export-optimization", str(study), "--output", str(output), "--pdf"]) == 7
+    )
+    envelope = json.loads(capsys.readouterr().out)
+    assert envelope["status"] == "export_error"
+    assert envelope["diagnostics"][0]["code"] == (
+        "EXPORT_OPTIMIZATION_PDF_DEPENDENCY_MISSING"
+    )
+    assert "cryoopt[pdf]" in envelope["diagnostics"][0]["message"]
+    assert not output.exists()
