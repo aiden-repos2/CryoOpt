@@ -14,6 +14,7 @@ if TYPE_CHECKING:
         DEFAULT_CELLS,
         WINDOWS_POLICY_LIMITATION,
         CellEvidence,
+        canonical_cell_id,
         cell_summary,
         expected_cells,
         load_cells,
@@ -25,6 +26,7 @@ else:
         DEFAULT_CELLS,
         WINDOWS_POLICY_LIMITATION,
         CellEvidence,
+        canonical_cell_id,
         cell_summary,
         expected_cells,
         load_cells,
@@ -115,13 +117,21 @@ def aggregate(
 ) -> JsonObject:
     expected = expected_cells(requested_cells)
     cells = load_cells(evidence_root)
-    if set(cells) != set(expected):
-        missing = sorted(set(expected) - set(cells))
-        unexpected = sorted(set(cells) - set(expected))
+    expected_by_identity = {canonical_cell_id(item): item for item in expected}
+    cells_by_identity = {canonical_cell_id(item): cell for item, cell in cells.items()}
+    if set(cells_by_identity) != set(expected_by_identity):
+        missing = sorted(
+            expected_by_identity[item]
+            for item in set(expected_by_identity) - set(cells_by_identity)
+        )
+        unexpected = sorted(
+            cells_by_identity[item].cell_id
+            for item in set(cells_by_identity) - set(expected_by_identity)
+        )
         raise MatrixEvidenceError(
             f"matrix cells differ; missing={missing}, unexpected={unexpected}"
         )
-    ordered = tuple(cells[cell_id] for cell_id in expected)
+    ordered = tuple(cells_by_identity[canonical_cell_id(item)] for item in expected)
     source_revisions = {
         verify_cell(cell, expected_benchmark_project) for cell in ordered
     }
@@ -172,10 +182,16 @@ def aggregate(
 
 def platform_matrix_qualifies(cells: Sequence[str]) -> bool:
     by_runner: dict[str, set[str]] = {}
+    identities: set[str] = set()
     for cell_id in cells:
-        runner, separator, python_version = cell_id.rpartition("-py")
-        if not separator:
+        try:
+            identity = canonical_cell_id(cell_id)
+        except MatrixEvidenceError:
             return False
+        if identity in identities:
+            return False
+        identities.add(identity)
+        runner, _, python_version = identity.rpartition("-py")
         by_runner.setdefault(runner, set()).add(python_version)
     required_versions = {"3.12", "3.13"}
     macos = any(
