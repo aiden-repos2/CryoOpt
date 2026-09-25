@@ -13,12 +13,16 @@ def test_exited_leader_does_not_skip_descendant_escalation(
     process = Mock(pid=321)
     process.poll.return_value = 86
     kill = Mock()
-    wait = Mock(side_effect=[False, True])
+    wait = Mock(side_effect=[False, False, True])
     monkeypatch.setattr(os, "killpg", kill)
     monkeypatch.setattr(process_groups, "wait_group_exit", wait)
     verify_recovery._stop_group(process)
     assert kill.call_args_list == [call(321, signal.SIGTERM), call(321, signal.SIGKILL)]
-    assert wait.call_args_list == [call(process, timeout=5), call(process, timeout=5)]
+    assert wait.call_args_list == [
+        call(process, timeout=0),
+        call(process, timeout=5),
+        call(process, timeout=5),
+    ]
 
 
 def test_remaining_owned_group_is_reported_as_cleanup_failure(
@@ -54,7 +58,7 @@ def test_missing_group_finishes_without_escalation(
     kill = Mock(side_effect=ProcessLookupError)
     monkeypatch.setattr(os, "killpg", kill)
     verify_recovery._stop_group(Mock(pid=321))
-    assert kill.call_args_list == [call(321, signal.SIGTERM), call(321, 0)]
+    assert kill.call_args_list == [call(321, 0)]
 
 
 def test_permission_failure_is_not_reported_as_successful_cleanup(

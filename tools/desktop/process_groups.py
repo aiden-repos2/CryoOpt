@@ -38,6 +38,8 @@ def wait_group_exit(process: subprocess.Popen[bytes], timeout: float) -> bool:
 
 
 def stop_group(process: subprocess.Popen[bytes]) -> None:
+    if wait_group_exit(process, timeout=0):
+        return
     for action in (signal.SIGTERM, signal.SIGKILL):
         with suppress(ProcessLookupError):
             os.killpg(process.pid, action)
