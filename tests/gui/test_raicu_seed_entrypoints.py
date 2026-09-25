@@ -1,6 +1,7 @@
 """A file-backed exact pin exposes the optional seed to both user entry points."""
 
 import json
+from copy import deepcopy
 from importlib.resources import files
 from pathlib import Path
 
@@ -10,10 +11,14 @@ from tests.conftest import ROOT
 from tests.gui.test_main_window import window as window
 
 from cryoopt.cli.app import main
+from cryoopt.contracts.diff import DiffStatus
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.validation import ValidationStatus
 from cryoopt.gui.main_window import MainWindow
+from cryoopt.io.diff_json import load_scenario_diff
 from cryoopt.io.project_json import load_system_project
 from cryoopt.io.run_json import load_analysis_run
+from cryoopt.io.validation_json import load_validation_report
 
 
 def _pinned_project(directory: Path) -> Path:
@@ -42,6 +47,10 @@ def _pinned_project(directory: Path) -> Path:
             "record_id": record["record_id"],
             "record_version": record["record_version"],
         }
+    alternate = deepcopy(document["scenarios"][0])
+    alternate["scenario_id"] = "alternate"
+    alternate["name"] = "Alternate"
+    document["scenarios"].append(alternate)
     data = json.dumps(document).encode()
     load_system_project(data)
     path = directory / "pinned-seed-project.json"
@@ -49,10 +58,15 @@ def _pinned_project(directory: Path) -> Path:
     return path
 
 
-def test_cli_analyze_uses_only_exact_file_backed_seed_pin(
+def test_cli_validate_analyze_and_compare_use_exact_file_backed_seed_pin(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = _pinned_project(tmp_path)
+
+    assert main(["validate", str(path), "--compact"]) == 0
+    report = load_validation_report(capsys.readouterr().out.encode())
+    assert report.status is ValidationStatus.VALID
+
     status = main(["analyze", str(path), "--scenario", "ideal-intercepts", "--compact"])
     output = capsys.readouterr().out
     assert status == 0
@@ -60,6 +74,17 @@ def test_cli_analyze_uses_only_exact_file_backed_seed_pin(
     assert isinstance(run, AnalysisRun)
     assert run.input.project_id == load_system_project(path.read_bytes()).project_id
     assert run.status.calculation_status.value == "complete"
+
+    assert (
+        main(["compare", str(path), "--baseline", "ideal-intercepts", "--compact"]) == 6
+    )
+    diff = load_scenario_diff(capsys.readouterr().out.encode())
+    assert diff.status is DiffStatus.INCOMPLETE
+    assert {item.scenario_id for item in diff.scenario_outcomes} == {
+        "alternate",
+        "ideal-intercepts",
+    }
+    assert all(item.outcome_type == "analysis_run" for item in diff.scenario_outcomes)
 
 
 def test_desktop_analyze_matches_cli_for_pinned_seed(
@@ -76,6 +101,10 @@ def test_desktop_analyze_matches_cli_for_pinned_seed(
     assert isinstance(cli_run, AnalysisRun)
     window.project_actions.open_path(str(path))
     qtbot.waitUntil(lambda: window.session.source_path == str(path), timeout=10000)
+    window.analysis.validate()
+    qtbot.waitUntil(lambda: window.session.validation_current, timeout=10000)
+    assert window.session.validation is not None
+    assert window.session.validation.status is ValidationStatus.VALID
     window.scenario.setCurrentText("ideal-intercepts")
     window.analysis.analyze()
     qtbot.waitUntil(lambda: window.session.result_current, timeout=30000)

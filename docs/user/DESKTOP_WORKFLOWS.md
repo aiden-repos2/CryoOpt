@@ -51,6 +51,9 @@ References and manifests are editable; there is no online vendor browser.
 Local resources resolve beneath the project folder. An unsaved draft can use
 the opened project's folder without writing a temporary project. **Save As**
 checks catalogs relative to the destination; it does not copy them automatically.
+An exact bundled manifest pin selects the optional installed conductor seed for
+validation, analysis and scenario checks; it is never enabled as a global default.
+See the [cable-data guide](CABLE_DATA.md) for its record IDs and measured limits.
 
 ## Analyze and compare
 

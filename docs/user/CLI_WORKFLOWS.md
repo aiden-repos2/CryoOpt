@@ -129,6 +129,10 @@ cryoopt analyze examples/golden/gld_009/project.json \
   --scenario applicable-control --compact
 ```
 
+To use the bundled conductor measurements, reference the catalog in your
+project. The [cable data guide](CABLE_DATA.md) lists the material IDs,
+measured temperature ranges and limitations.
+
 Compare the like-for-like total-heat-lift pair in
 [GLD-010](../../examples/golden/gld_010/project.json). Repeating `--scenario`
 selects only that pair instead of all four fixture scenarios:
