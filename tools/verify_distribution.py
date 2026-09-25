@@ -124,7 +124,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="cryoopt-distribution-") as temporary:
         workspace = Path(temporary)
         virtual_environment = workspace / "venv"
-        venv.EnvBuilder(with_pip=True).create(virtual_environment)
+        venv.EnvBuilder(with_pip=True, symlinks=os.name != "nt").create(
+            virtual_environment
+        )
         python = _python(virtual_environment)
         install_status = _run(
             [str(python), "-m", "pip", "install", str(package)],
