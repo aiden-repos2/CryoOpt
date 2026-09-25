@@ -22,7 +22,7 @@ def _cell_run(cell_id: str, environment: RunEnvironment) -> AnalysisRun:
     source = sealed_run(0)
     return seal_analysis_run(
         source.model_copy(
-            update={"run_id": f"run-{cell_id}", "environment": environment}
+            update={"run_id": f"run-{cell_id.lower()}", "environment": environment}
         )
     )
 
@@ -110,7 +110,7 @@ def write_cell(
     benchmark_run = seal_analysis_run(
         outcome.model_copy(
             update={
-                "run_id": f"benchmark-{cell_id}",
+                "run_id": f"benchmark-{cell_id.lower()}",
                 "environment": environment,
             }
         )

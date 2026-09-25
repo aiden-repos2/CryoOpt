@@ -140,14 +140,16 @@ def test_complete_windows_11_matrix_is_platform_qualifying(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("ubuntu", ("ubuntu-24.04", "ubuntu-24.04-arm64"))
+@pytest.mark.parametrize("macos_runner", ("macos-26", "macOS-26"))
 def test_macos_linux_matrix_qualifies_without_windows(
     tmp_path: Path,
     ubuntu: str,
+    macos_runner: str,
 ) -> None:
     evidence = tmp_path / "evidence"
     cells = tuple(
         f"{runner}-py{python}"
-        for runner in (ubuntu, "macos-26")
+        for runner in (ubuntu, macos_runner)
         for python in ("3.12", "3.13")
     )
     for cell in cells:
@@ -175,6 +177,111 @@ def test_macos_linux_matrix_qualifies_without_windows(
     assert summary["platform_matrix_qualifies"] is True
     assert summary["deferred_platforms"] == ["Windows 11 x86_64"]
     assert len(summary["reproducibility"]) == 6
+
+    if macos_runner == "macOS-26":
+        canonical = tuple(cell.replace("macOS-", "macos-", 1) for cell in cells)
+        alias_output = tmp_path / "alias-summary.json"
+        alias_result = run_tool(
+            evidence, alias_output, tmp_path / "alias-reports", canonical
+        )
+        alias_summary = json.loads(alias_output.read_text(encoding="utf-8"))
+        assert alias_result.returncode == 0, alias_result.stderr
+        assert alias_summary["expected_cells"] == list(canonical)
+        assert [item["cell_id"] for item in alias_summary["cells"]] == list(cells)
+
+
+def test_macos_display_case_keeps_release_and_platform_checks(tmp_path: Path) -> None:
+    pristine = tmp_path / "pristine"
+    cells = ("ubuntu-24.04-arm64-py3.12", "macOS-26-py3.12")
+    write_cell(
+        pristine,
+        cells[0],
+        python_version="3.12.9",
+        platform_name="Linux-test-aarch64",
+        machine="aarch64",
+        os_release={"id": "ubuntu", "version_id": "24.04"},
+    )
+    write_cell(
+        pristine,
+        cells[1],
+        python_version="3.12.9",
+        platform_name="macOS-26.0-arm64",
+        machine="arm64",
+        os_release={"id": "macos", "version_id": "26.0"},
+    )
+    for case in ("os-version", "platform", "machine"):
+        evidence = tmp_path / case
+        shutil.copytree(pristine, evidence)
+        smoke_path = evidence / cells[1] / "smoke.json"
+        smoke = json.loads(smoke_path.read_text(encoding="utf-8"))
+        if case == "os-version":
+            smoke["environment"]["os_release"]["version_id"] = "25.0"
+        elif case == "platform":
+            smoke["environment"]["platform"] = "Linux-26.0-arm64"
+        else:
+            smoke["environment"]["machine"] = "x86_64"
+        smoke_path.write_text(json.dumps(smoke), encoding="utf-8")
+        output = tmp_path / f"{case}-summary.json"
+        result = run_tool(evidence, output, tmp_path / f"{case}-reports", cells)
+        summary = json.loads(output.read_text(encoding="utf-8"))
+        assert result.returncode == 1, case
+        assert summary["status"] == "failed", case
+        assert summary["error"] == "MatrixEvidenceError", case
+
+
+def test_macos_case_alias_collisions_are_rejected(tmp_path: Path) -> None:
+    evidence = tmp_path / "evidence"
+    ubuntu = "ubuntu-24.04-arm64-py3.12"
+    aliases = ("macos-26-py3.12", "macOS-26-py3.12")
+    write_cell(
+        evidence,
+        ubuntu,
+        python_version="3.12.9",
+        platform_name="Linux-test-aarch64",
+        machine="aarch64",
+        os_release={"id": "ubuntu", "version_id": "24.04"},
+    )
+    write_cell(
+        evidence,
+        aliases[0],
+        python_version="3.12.9",
+        platform_name="macOS-26.0-arm64",
+        machine="arm64",
+        os_release={"id": "macos", "version_id": "26.0"},
+    )
+    expected_output = tmp_path / "expected-collision.json"
+    expected_result = run_tool(
+        evidence,
+        expected_output,
+        tmp_path / "expected-reports",
+        (ubuntu, *aliases),
+    )
+    assert expected_result.returncode == 1
+    assert (
+        "expected cell aliases collide"
+        in json.loads(expected_output.read_text(encoding="utf-8"))["message"]
+    )
+
+    write_cell(
+        evidence / "display-case",
+        aliases[1],
+        python_version="3.12.9",
+        platform_name="macOS-26.0-arm64",
+        machine="arm64",
+        os_release={"id": "macos", "version_id": "26.0"},
+    )
+    actual_output = tmp_path / "evidence-collision.json"
+    actual_result = run_tool(
+        evidence,
+        actual_output,
+        tmp_path / "actual-reports",
+        (ubuntu, aliases[0]),
+    )
+    assert actual_result.returncode == 1
+    assert (
+        "duplicate evidence"
+        in json.loads(actual_output.read_text(encoding="utf-8"))["message"]
+    )
 
 
 def test_matrix_evidence_rejects_a_missing_expected_cell(tmp_path: Path) -> None:

@@ -64,28 +64,42 @@ class CellEvidence:
 
 
 def expected_cells(values: Sequence[str]) -> tuple[str, ...]:
-    if len(values) < 2 or len(set(values)) != len(values):
+    if len(values) < 2:
         raise MatrixEvidenceError("expected cells must contain at least two unique IDs")
+    identities: set[str] = set()
     for cell_id in values:
-        runner, separator, python_version = cell_id.rpartition("-py")
-        if not separator or _runner_contract(runner) is None:
-            raise MatrixEvidenceError(f"unsupported expected cell: {cell_id}")
-        if python_version not in {"3.12", "3.13"}:
-            raise MatrixEvidenceError(f"unsupported Python cell: {cell_id}")
+        identity = canonical_cell_id(cell_id)
+        if identity in identities:
+            raise MatrixEvidenceError(f"expected cell aliases collide: {cell_id}")
+        identities.add(identity)
     return tuple(values)
+
+
+def canonical_cell_id(cell_id: str) -> str:
+    runner, separator, python_version = cell_id.rpartition("-py")
+    if not separator or _runner_contract(runner) is None:
+        raise MatrixEvidenceError(f"unsupported matrix cell: {cell_id}")
+    if python_version not in {"3.12", "3.13"}:
+        raise MatrixEvidenceError(f"unsupported Python cell: {cell_id}")
+    if runner.startswith("macOS-"):
+        runner = f"macos-{runner.removeprefix('macOS-')}"
+    return f"{runner}-py{python_version}"
 
 
 def load_cells(root: Path) -> dict[str, CellEvidence]:
     if not root.is_dir():
         raise MatrixEvidenceError("evidence root is not a directory")
     cells: dict[str, CellEvidence] = {}
+    identities: set[str] = set()
     for smoke_path in sorted(root.rglob("smoke.json")):
         smoke = read_object(smoke_path)
         cell_id = smoke.get("cell_id")
         if not isinstance(cell_id, str) or not cell_id:
             raise MatrixEvidenceError(f"{smoke_path} has no cell ID")
-        if cell_id in cells:
+        identity = canonical_cell_id(cell_id)
+        if identity in identities:
             raise MatrixEvidenceError(f"duplicate evidence for {cell_id}")
+        identities.add(identity)
         directory = smoke_path.parent
         benchmark_path = directory / "benchmark.json"
         benchmark_project_path = directory / "benchmark-project.json"
@@ -167,12 +181,14 @@ def verify_cell(cell: CellEvidence, expected_benchmark_project: Path) -> str:
 def _verify_os_release(cell_id: str, environment: JsonObject) -> None:
     runner, _, _ = cell_id.rpartition("-py")
     release = object_value(environment.get("os_release"), "OS release identity")
+    macos_major = _macos_major(runner)
     if runner in {"ubuntu-24.04", "ubuntu-24.04-arm64"}:
         valid = release.get("id") == "ubuntu" and release.get("version_id") == "24.04"
-    elif runner.startswith("macos-"):
-        valid = release.get("id") == "macos" and str(
-            release.get("version_id", "")
-        ).split(".")[0] == runner.removeprefix("macos-")
+    elif macos_major is not None:
+        valid = (
+            release.get("id") == "macos"
+            and str(release.get("version_id", "")).split(".")[0] == macos_major
+        )
     elif runner == "windows-11":
         edition = str(release.get("edition", "")).lower()
         valid = (
@@ -286,10 +302,12 @@ def _runner_contract(runner: str) -> tuple[str, set[str]] | None:
     contract = RUNNER_CONTRACTS.get(runner)
     if contract is not None:
         return contract
-    if not runner.startswith("macos-"):
+    return ("macOS-", {"aarch64", "arm64"}) if _macos_major(runner) else None
+
+
+def _macos_major(runner: str) -> str | None:
+    match = re.fullmatch(r"(?:macos|macOS)-([0-9]+)", runner)
+    if match is None:
         return None
-    try:
-        major = int(runner.removeprefix("macos-"))
-    except ValueError:
-        return None
-    return ("macOS-", {"aarch64", "arm64"}) if major >= 14 else None
+    major = match.group(1)
+    return major if int(major) >= 14 and major == str(int(major)) else None
