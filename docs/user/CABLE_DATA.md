@@ -86,11 +86,13 @@ thermal segment must stay within their shared measured range,
 does not extrapolate. The sample-specific values must not be assigned to an
 unverified cable construction.
 
-With the exact pin and at least one matching material reference, ordinary
-`cryoopt analyze PROJECT --scenario ID` and desktop **Open → Analyze** resolve
-the installed seed automatically. No unpinned project uses it, and a wrong
-version or hash fails. In-memory Python inputs without a source path still
-require the explicit registry shown above. For `cryoopt optimize`, supply the
-exact catalog JSON using `--catalog` so the saved study can archive its input
-snapshot. A researcher may instead use inline custom records throughout, as
-GLD-002 does.
+The exact manifest pin is the opt-in selector; there is no global default or
+implicit fallback. With that pin and at least one matching material reference,
+ordinary `cryoopt validate`, `cryoopt analyze`, and `cryoopt compare` commands
+and the desktop **Validate**, **Analyze**, and **Compare** actions resolve the
+installed seed automatically. No unpinned project uses it, and a wrong version
+or hash fails. In-memory Python inputs without a source path still require the
+explicit registry shown above. For `cryoopt optimize`, supply the exact catalog
+JSON using `--catalog` so the saved study can archive its input snapshot. A
+researcher may instead use inline or project-relative custom records throughout,
+as GLD-002 and GLD-009 do.
