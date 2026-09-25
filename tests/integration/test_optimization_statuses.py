@@ -1,5 +1,7 @@
 """Exclude designs with unresolved requirements from the ranking."""
 
+from copy import deepcopy
+
 import pytest
 from pydantic import ValidationError
 from tests.integration._optimization_support import (
@@ -210,42 +212,99 @@ def test_duplicate_cable_owner_is_rejected_before_optimization() -> None:
 
 
 def test_out_of_domain_required_circulation_cannot_win() -> None:
-    document = cable_document()
-    document["model_policy"]["physical_constants_version"] = (
+    supported_document = cable_document()
+    supported_document["project_id"] = "supported-design"
+    supported_document["model_policy"]["physical_constants_version"] = (
         PHYSICAL_CONSTANTS_VERSION_V2
     )
-    document["model_policy"]["model_versions"]["SM-CIR-001"] = "1.0.0"
-    document["scenarios"][0]["operating_case"]["required_study_constraints"] = [
-        "circulation"
-    ]
-    document["scenarios"][0]["study"] = {
+    supported_document["model_policy"]["model_versions"]["SM-CIR-001"] = "1.0.0"
+    scenario = supported_document["scenarios"][0]
+    scenario["operating_case"]["required_study_constraints"] = ["circulation"]
+    scenario["system"]["cable_assemblies"][0]["count"] = 3
+    cold_stage = next(
+        node for node in scenario["system"]["nodes"] if node["node_id"] == "stage-100mk"
+    )
+    cold_stage["capacity"]["record"]["capacity_model"]["temperature_domain"] = {
+        "minimum": {"value": 0.05, "unit": "K"},
+        "maximum": {"value": 0.25, "unit": "K"},
+    }
+    scenario["study"] = {
         "circulation": {
-            "mxc_stage_id": "stage-50k",
+            "mxc_stage_id": "stage-100mk",
             "model_kind": "full_95_11",
-            "inlet_temperature": {"value": 20, "unit": "K"},
+            "inlet_temperature": {"value": 0.01, "unit": "K"},
             "heat_load_source": "selected_stage_total",
             "heat_load_basis": "total_heat",
             "study_domain": {
-                "minimum": {"value": 49, "unit": "K"},
-                "maximum": {"value": 51, "unit": "K"},
+                "minimum": {"value": 0.05, "unit": "K"},
+                "maximum": {"value": 0.25, "unit": "K"},
             },
             "model_applicability_domain": {
-                "minimum": {"value": 0.01, "unit": "K"},
-                "maximum": {"value": 1, "unit": "K"},
+                "minimum": {"value": 0.09, "unit": "K"},
+                "maximum": {"value": 0.11, "unit": "K"},
             },
             "applicability_source_note": "Synthetic restricted domain",
             "available_flow_limit": {"value": 1, "unit": "mol/s"},
         }
     }
-    source = project(document)
-    problem = generated_problem(source)
-
-    evaluation = evaluate_optimization(
-        problem, {ref(source).project_fingerprint: source}
+    out_of_domain_document = deepcopy(supported_document)
+    out_of_domain_document["project_id"] = "out-of-domain-design"
+    out_of_domain_document["scenarios"][0]["system"]["cable_assemblies"][0]["count"] = 2
+    next(
+        node
+        for node in out_of_domain_document["scenarios"][0]["system"]["nodes"]
+        if node["node_id"] == "stage-100mk"
+    )["temperature"] = {"value": 0.2, "unit": "K"}
+    out_of_domain = project(out_of_domain_document)
+    supported = project(supported_document)
+    projects = {
+        ref(out_of_domain).project_fingerprint: out_of_domain,
+        ref(supported).project_fingerprint: supported,
+    }
+    cable_mass = OptimizationObjective(
+        metric=MetricTarget(
+            metric_id="cable_mass_kg",
+            case_id="nominal",
+            target_id="intercept-cable",
+        ),
+        direction="min",
+    )
+    problem = authored_problem((out_of_domain, supported)).model_copy(
+        update={"objectives": (cable_mass,)}
     )
 
-    assert evaluation.candidates[0].outcome == "out_of_domain"
-    assert evaluation.candidates[0].case_runs
+    selected = run_optimization(problem, projects)
+
+    blocked, eligible = selected.result.candidates
+    assert blocked.outcome == "out_of_domain"
+    assert eligible.outcome == "feasible"
+    assert blocked.case_runs
+    assert blocked.objectives[0].value < eligible.objectives[0].value
+    assert selected.result.selected_candidate_id == eligible.candidate_id
+    assert blocked.candidate_id != selected.result.selected_candidate_id
+
+    pareto_problem = problem.model_copy(
+        update={
+            "objectives": (
+                cable_mass,
+                OptimizationObjective(
+                    metric=MetricTarget(
+                        metric_id="stage_cooling_required_w",
+                        case_id="nominal",
+                        target_id="stage-50k",
+                    ),
+                    direction="min",
+                ),
+            )
+        }
+    )
+    pareto = run_optimization(pareto_problem, projects)
+
+    assert pareto.result.candidates[0].objectives[1].value < (
+        pareto.result.candidates[1].objectives[1].value
+    )
+    assert pareto.result.pareto_candidate_ids == (eligible.candidate_id,)
+    assert blocked.candidate_id not in pareto.result.pareto_candidate_ids
 
 
 def test_later_case_resource_failure_leaves_no_partial_candidate_run() -> None:
