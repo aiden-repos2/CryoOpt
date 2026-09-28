@@ -1,5 +1,6 @@
 """The CLI uses the public optimization service and exact pinned projects."""
 
+import csv
 import json
 from pathlib import Path
 from shutil import copyfile
@@ -11,6 +12,7 @@ from cryoopt import (
     AuthoredDesignOption,
     InputProjectRef,
     MetricTarget,
+    OptimizationConstraint,
     OptimizationObjective,
     OptimizationProblem,
     OptimizationStudy,
@@ -28,7 +30,7 @@ from cryoopt.normalization.project import normalize_authored_project
 
 
 def _inputs(
-    directory: Path, reference_bytes: bytes
+    directory: Path, reference_bytes: bytes, *, no_feasible: bool = False
 ) -> tuple[Path, Path, OptimizationProblem]:
     document = json.loads(reference_bytes)
     document["schema_version"] = 2
@@ -67,6 +69,23 @@ def _inputs(
             ),
         ),
     )
+    if no_feasible:
+        problem = problem.model_copy(
+            update={
+                "constraints": (
+                    OptimizationConstraint(
+                        constraint_id="impossible-margin",
+                        metric=MetricTarget(
+                            metric_id="stage_margin_w",
+                            case_id="nominal",
+                            target_id="stage-4k",
+                        ),
+                        relation="ge",
+                        bound=1.0e9,
+                    ),
+                )
+            }
+        )
     problem_path = directory / "problem.json"
     project_path = directory / "project.json"
     problem_path.write_bytes(optimization_problem_json(problem))
@@ -74,12 +93,16 @@ def _inputs(
     return problem_path, project_path, problem
 
 
-def test_optimize_command_saves_and_reopens_shared_study(
+@pytest.mark.parametrize("no_feasible", (False, True), ids=("feasible", "no-feasible"))
+def test_optimize_command_saves_reopens_and_exports_shared_study(
     tmp_path: Path,
     reference_bytes: bytes,
     capsys: pytest.CaptureFixture[str],
+    no_feasible: bool,
 ) -> None:
-    problem_path, project_path, problem = _inputs(tmp_path, reference_bytes)
+    problem_path, project_path, problem = _inputs(
+        tmp_path, reference_bytes, no_feasible=no_feasible
+    )
     output = tmp_path / "study"
 
     exit_code = main(
@@ -96,6 +119,8 @@ def test_optimize_command_saves_and_reopens_shared_study(
     assert exit_code == 0
     assert summary["status"] == "complete"
     assert summary["evaluated_count"] == 1
+    assert summary["feasible_count"] == (0 if no_feasible else 1)
+    assert (summary["selected_candidate_id"] is None) is no_feasible
     assert summary["output_directory"] == str(output.resolve())
     study = load_optimization_study(output)
     assert isinstance(study, OptimizationStudy)
@@ -103,6 +128,56 @@ def test_optimize_command_saves_and_reopens_shared_study(
     assert study.result.result_id == summary["result_id"]
     assert study.result.selected_candidate_id == summary["selected_candidate_id"]
     assert run_optimization is not None
+    if not no_feasible:
+        return
+    assert [item.outcome for item in study.result.candidates] == ["infeasible"]
+    export_path = tmp_path / "export"
+    assert (
+        main(
+            [
+                "export-optimization",
+                str(output),
+                "--output",
+                str(export_path),
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+    with (export_path / "optimization_candidates.csv").open(newline="") as handle:
+        candidate_rows = tuple(csv.DictReader(handle))
+    report = json.loads((export_path / "optimization_report.json").read_text())
+    assert [(row["outcome"], row["is_solution"]) for row in candidate_rows] == [
+        ("infeasible", "false")
+    ]
+    assert report["sections"][2]["tables"][0]["rows"] == []
+    assert "No eligible design" in " ".join(report["sections"][2]["notes"])
+
+
+def test_interrupted_command_does_not_publish_a_partial_study(
+    tmp_path: Path,
+    reference_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    problem_path, project_path, _ = _inputs(tmp_path, reference_bytes)
+    output = tmp_path / "interrupted-study"
+
+    def interrupt(*_args: object, **_kwargs: object) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("cryoopt.cli.optimize.run_optimization", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        main(
+            [
+                "optimize",
+                str(problem_path),
+                "--project",
+                str(project_path),
+                "--output",
+                str(output),
+            ]
+        )
+    assert not output.exists()
 
 
 def test_optimize_rejects_missing_or_duplicate_pinned_inputs_before_output(
