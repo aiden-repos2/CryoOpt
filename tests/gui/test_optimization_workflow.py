@@ -1,5 +1,6 @@
 """Desktop optimization uses the same pinned study as the CLI and Python API."""
 
+import csv
 import json
 from pathlib import Path
 from threading import Event
@@ -55,18 +56,26 @@ def test_dialog_creates_finite_pinned_cable_choices(qtbot: QtBot) -> None:
         dialog.problem()
 
 
+@pytest.mark.parametrize(
+    ("count_text", "evaluated_count", "has_solution"),
+    (("2, 3", 2, True), ("1", 1, False)),
+    ids=("feasible", "no-feasible"),
+)
 def test_desktop_runs_saves_and_reopens_current_study(
     window: MainWindow,
     qtbot: QtBot,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    count_text: str,
+    evaluated_count: int,
+    has_solution: bool,
 ) -> None:
     source = tmp_path / "project.json"
     bundle = tmp_path / "study"
     _open_source(window, source)
 
     def accept(dialog: OptimizationDialog) -> int:
-        dialog.counts.setText("2, 3")
+        dialog.counts.setText(count_text)
         return QDialog.DialogCode.Accepted
 
     monkeypatch.setattr(OptimizationDialog, "exec", accept)
@@ -76,8 +85,13 @@ def test_desktop_runs_saves_and_reopens_current_study(
     study = window.session.result
     assert isinstance(study, OptimizationStudy)
     assert study.result.completion_status == "complete"
-    assert study.result.evaluated_count == 2
+    assert study.result.evaluated_count == evaluated_count
+    assert (study.result.selected_candidate_id is not None) is has_solution
     assert window.results.views
+    solution_view = next(
+        item for item in window.results.views if item.view_id == "optimization-selected"
+    )
+    assert bool(solution_view.rows) is has_solution
     assert window.commands["save_study"].isEnabled()
 
     monkeypatch.setattr(
@@ -100,6 +114,7 @@ def test_desktop_runs_saves_and_reopens_current_study(
     reopened = window.session.result
     assert isinstance(reopened, OptimizationStudy)
     assert reopened.result.checksum == study.result.checksum
+    assert (reopened.result.selected_candidate_id is not None) is has_solution
     assert window.commands["report"].isEnabled()
 
     monkeypatch.setattr(
@@ -111,6 +126,7 @@ def test_desktop_runs_saves_and_reopens_current_study(
     qtbot.waitUntil(lambda: window.report.document is not None, timeout=30000)
     assert window.report.document is not None
     assert window.report_generation == window.session.generation
+    assert bool(window.report.document.sections[2].tables[0].rows) is has_solution
 
     exported = tmp_path / "study-export"
     monkeypatch.setattr(
@@ -126,6 +142,11 @@ def test_desktop_runs_saves_and_reopens_current_study(
     window.exports.optimization_bundle()
     qtbot.waitUntil(lambda: window.jobs.settled, timeout=30000)
     assert (exported / "manifest.json").is_file()
+    if not has_solution:
+        with (exported / "optimization_candidates.csv").open(newline="") as handle:
+            rows = tuple(csv.DictReader(handle))
+        assert rows
+        assert all(row["is_solution"] == "false" for row in rows)
 
 
 def test_changed_project_during_choice_dialog_discards_work(

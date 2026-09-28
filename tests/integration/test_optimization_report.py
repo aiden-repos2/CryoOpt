@@ -1,5 +1,6 @@
 """Build optimization reports from saved runs."""
 
+import csv
 import json
 from pathlib import Path
 
@@ -165,8 +166,15 @@ def test_no_feasible_and_cancelled_reports_do_not_invent_a_solution(
         problem, cancelled.result, cancelled.runs
     )
     assert cancelled_report.sections[2].tables[0].rows == ()
-    cancelled_manifest = export_optimization_study(cancelled, tmp_path / "cancelled")
+    report_notes = " ".join(
+        note for section in cancelled_report.sections for note in section.notes
+    )
+    assert "cancelled" in report_notes.lower()
+    cancelled_path = tmp_path / "cancelled"
+    cancelled_manifest = export_optimization_study(cancelled, cancelled_path)
     assert cancelled_manifest.completion_status == "cancelled"
+    with (cancelled_path / "optimization_candidates.csv").open(newline="") as handle:
+        assert tuple(csv.DictReader(handle)) == ()
 
 
 def test_manifest_loader_rejects_missing_required_type(tmp_path: Path) -> None:
