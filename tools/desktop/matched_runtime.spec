@@ -11,6 +11,7 @@ from tools.desktop.matched_spec_inputs import (
     spec_inputs,
     verify_runtime_hook_order,
 )
+from tools.desktop.pyinstaller_policy import PYINSTALLER_EXCLUDES
 
 context, snapshot, output, packages = spec_inputs(sys.argv)
 package_version, finder_version = source_bundle_versions(snapshot)
@@ -50,7 +51,7 @@ with preserve_runtime_layout(context) as dependency_layout:
         hookspath=[str(snapshot / "tools/desktop/hooks")],
         hooksconfig={},
         runtime_hooks=[str(early_hook)],
-        excludes=["tkinter", "_tkinter"],
+        excludes=list(PYINSTALLER_EXCLUDES),
         noarchive=False,
         optimize=0,
     )

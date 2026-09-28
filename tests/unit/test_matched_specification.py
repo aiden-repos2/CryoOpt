@@ -14,6 +14,7 @@ from tools.desktop import (
     matched_build,
     matched_dependency_paths,
     matched_spec_inputs,
+    pyinstaller_policy,
     qt_collection,
 )
 
@@ -94,7 +95,7 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
             str(snapshot),
         ]
         assert options["runtime_hooks"] == [early]
-        assert options["excludes"] == ["tkinter", "_tkinter"]
+        assert options["excludes"] == list(pyinstaller_policy.PYINSTALLER_EXCLUDES)
         assert ("privacy-input", "privacy-output") in options["datas"]
         assert scripts == [str(snapshot / "tools/desktop/launcher.py")]
         runtime_scripts = [("early", early, "PYSOURCE"), ("stock", stock, "PYSOURCE")]

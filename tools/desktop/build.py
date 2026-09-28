@@ -24,6 +24,7 @@ from tools.desktop.matched_packaging import (
     matched_command,
 )
 from tools.desktop.native_notices import collect_native_notices
+from tools.desktop.pyinstaller_policy import PYINSTALLER_EXCLUDES
 from tools.desktop.qtbase_bundle_notices import (
     add_qtbase_notices,
     prepare_qtbase_notices,
@@ -35,6 +36,9 @@ from tools.desktop.runtime_notices import collect_runtime_notices
 def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
     packages = dependency_notices(
         output / "notices", snapshot / "tools/desktop/notices"
+    )
+    shutil.copyfile(
+        snapshot / "tools/desktop/notices/INDEX.md", output / "notices/INDEX.md"
     )
     collect_runtime_notices(output / "notices/runtime")
     return packages
@@ -68,13 +72,15 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
         "plotly",
         "--collect-data",
         "reportlab",
-        "--exclude-module",
-        "tkinter",
-        "--exclude-module",
-        "_tkinter",
-        "--add-data",
-        str(output / "notices") + os.pathsep + "cryoopt-notices",
     ]
+    for module in PYINSTALLER_EXCLUDES:
+        command.extend(("--exclude-module", module))
+    command.extend(
+        (
+            "--add-data",
+            str(output / "notices") + os.pathsep + "cryoopt-notices",
+        )
+    )
     for package in packages:
         command.extend(("--copy-metadata", package))
     if sys.platform == "darwin":
