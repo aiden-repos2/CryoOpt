@@ -9,6 +9,7 @@ from tools.desktop.build import build_command
 from tools.desktop.build_inventory import bundle_inventory, file_hash, write_json
 from tools.desktop.linux_check import pytest_command
 from tools.desktop.lock_wheels import wheel_requirements
+from tools.desktop.pyinstaller_policy import PYINSTALLER_EXCLUDES
 from tools.desktop.verify_bundle import isolated_environment
 
 
@@ -72,6 +73,27 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
     assert "--onedir" in command and "--onefile" not in command
     assert str(tmp_path / "source/src") in command
     assert {"cryoopt", "plotly", "reportlab", "pyside6"} <= set(command)
+    excluded = [
+        command[index + 1]
+        for index, argument in enumerate(command)
+        if argument == "--exclude-module"
+    ]
+    assert excluded == list(PYINSTALLER_EXCLUDES)
+    assert {
+        "_pytest",
+        "hypothesis",
+        "iniconfig",
+        "librt",
+        "mypy",
+        "mypy_extensions",
+        "pandas",
+        "pluggy",
+        "py",
+        "pygments",
+        "pytest",
+        "setuptools",
+        "sortedcontainers",
+    } <= set(excluded)
 
 
 def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
@@ -80,6 +102,10 @@ def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
     snapshot = tmp_path / "source"
     output = tmp_path / "output"
     output.mkdir()
+    notice_source = snapshot / "tools/desktop/notices"
+    notice_source.mkdir(parents=True)
+    index = b"# Internal candidate\n\nRedistribution status: incomplete.\n"
+    (notice_source / "INDEX.md").write_bytes(index)
     events: list[str] = []
 
     def dependencies(destination: Path, supplemental: Path) -> tuple[str, ...]:
@@ -102,6 +128,7 @@ def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
     packages = build.prepare_notices(snapshot, output)
     assert events == ["dependencies", "runtime"]
     assert packages == ("cryoopt", "pyside6")
+    assert (output / "notices/INDEX.md").read_bytes() == index
     command = build_command(snapshot, output, packages)
     assert command[command.index("--add-data") + 1] == (
         str(output / "notices") + os.pathsep + "cryoopt-notices"
@@ -120,7 +147,15 @@ def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
 def test_runtime_notice_permission_error_stops_build_preparation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(build, "dependency_notices", lambda *_: ("cryoopt",))
+    notice_source = tmp_path / "source/tools/desktop/notices"
+    notice_source.mkdir(parents=True)
+    (notice_source / "INDEX.md").write_text("incomplete\n")
+
+    def dependencies(destination: Path, _: Path) -> tuple[str, ...]:
+        destination.mkdir()
+        return ("cryoopt",)
+
+    monkeypatch.setattr(build, "dependency_notices", dependencies)
 
     def denied(destination: Path) -> dict[str, object]:
         raise PermissionError("notice source denied")
