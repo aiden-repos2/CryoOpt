@@ -1,0 +1,88 @@
+import sys
+from pathlib import Path
+
+import pytest
+from PySide6.QtWidgets import QDialog, QPlainTextEdit, QPushButton
+from pytestqt.qtbot import QtBot
+
+from cryoopt.gui import third_party_notices as notices
+from cryoopt.gui.main_window import MainWindow
+
+
+def test_notice_index_resolves_source_and_frozen_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "src/cryoopt/gui/third_party_notices.py"
+    source.parent.mkdir(parents=True)
+    source.touch()
+    source_index = tmp_path / "tools/desktop/notices/INDEX.md"
+    source_index.parent.mkdir(parents=True)
+    source_index.write_text("Source index", encoding="utf-8")
+    monkeypatch.setattr(notices, "__file__", str(source))
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    assert notices.notice_index() == source_index
+
+    frozen_root = tmp_path / "bundle"
+    frozen_index = frozen_root / "cryoopt-notices/INDEX.md"
+    frozen_index.parent.mkdir(parents=True)
+    frozen_index.write_text("Bundled index", encoding="utf-8")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(frozen_root), raising=False)
+    assert notices.notice_index() == frozen_index
+    frozen_index.unlink()
+    assert notices.notice_index() is None
+
+
+def test_notice_dialog_shows_index_and_opens_exact_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qtbot: QtBot
+) -> None:
+    index = tmp_path / "INDEX.md"
+    index.write_text("# Third-party notices\nKnown gaps remain.", encoding="utf-8")
+    monkeypatch.setattr(notices, "notice_index", lambda: index)
+    opened: list[str] = []
+    monkeypatch.setattr(
+        notices.QDesktopServices,
+        "openUrl",
+        lambda url: opened.append(url.toLocalFile()) or True,
+    )
+    dialog = notices.show_third_party_notices(None)
+    qtbot.addWidget(dialog)
+    assert dialog.windowTitle() == "Third-Party Notices"
+    assert "Known gaps remain" in dialog.findChild(QPlainTextEdit).toPlainText()
+    assert (
+        "not establish complete license clearance"
+        in dialog.findChildren(notices.QLabel)[0].text()
+    )
+    button = dialog.findChild(QPushButton, "open-notice-index")
+    assert button is not None
+    button.click()
+    assert opened == [str(index)]
+    dialog.close()
+
+
+def test_missing_index_warns_without_open_action(
+    monkeypatch: pytest.MonkeyPatch, qtbot: QtBot
+) -> None:
+    monkeypatch.setattr(notices, "notice_index", lambda: None)
+    dialog = notices.show_third_party_notices(None)
+    qtbot.addWidget(dialog)
+    assert "Do not redistribute" in dialog.findChild(QPlainTextEdit).toPlainText()
+    assert dialog.findChild(QPushButton, "open-notice-index") is None
+    dialog.close()
+
+
+def test_help_notice_action_stays_available_during_work(
+    tmp_path: Path, qtbot: QtBot
+) -> None:
+    window = MainWindow(tmp_path / "recovery")
+    qtbot.addWidget(window)
+    action = window.commands["third_party_notices"]
+    assert action.text() == "Third-Party &Notices..."
+    window.lock_editing(True)
+    assert action.isEnabled()
+    action.trigger()
+    dialog = window.findChild(QDialog, "third-party-notices")
+    assert dialog is not None
+    dialog.close()
+    window.lock_editing(False)
+    window.close()

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QToolBar
 
+from cryoopt.gui.third_party_notices import show_third_party_notices
+
 if TYPE_CHECKING:
     from cryoopt.gui.main_window import MainWindow
 
@@ -125,6 +127,17 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     "Optimization tables and report...",
                     "",
                     window.exports.optimization_bundle,
+                ),
+            ),
+        ),
+        (
+            "&Help",
+            (
+                (
+                    "third_party_notices",
+                    "Third-Party &Notices...",
+                    "",
+                    lambda: show_third_party_notices(window),
                 ),
             ),
         ),
