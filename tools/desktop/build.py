@@ -17,6 +17,7 @@ from tools.desktop.build_inventory import (
     source_revision,
     write_json,
 )
+from tools.desktop.frozen_python_notice_audit import audit_frozen_python_notices
 from tools.desktop.matched_build import prepare_matched_build, select_build_runtime
 from tools.desktop.matched_packaging import (
     build_environment,
@@ -197,6 +198,16 @@ def main() -> int:
         return status
     bundle = (
         output / "dist" / ("CryoOpt.app" if sys.platform == "darwin" else "CryoOpt")
+    )
+    analysis = (
+        output
+        / "work"
+        / ("matched_runtime" if matched is not None else "CryoOpt")
+        / "Analysis-00.toc"
+    )
+    write_json(
+        output / "python-notice-audit.json",
+        audit_frozen_python_notices(bundle, output / "notices", analysis_toc=analysis),
     )
     if matched is not None:
         from tools.desktop.matched_notices import add_native_notices

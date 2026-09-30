@@ -80,6 +80,9 @@ def test_build_notice_order_and_failure_boundaries(
     monkeypatch.setattr(build, "select_build_runtime", lambda *_: {})
     monkeypatch.setattr(build, "environment_inventory", lambda: {"packages": {}})
     monkeypatch.setattr(build, "prepare_notices", lambda *_: ())
+    monkeypatch.setattr(
+        build, "audit_frozen_python_notices", lambda *_, **__: {"status": "passed"}
+    )
     monkeypatch.setattr(build, "matched_command", lambda *_: ["matched-build"])
     monkeypatch.setattr(build, "build_command", lambda *_: ["ordinary-build"])
     monkeypatch.setattr(build, "build_environment", lambda *_: {})

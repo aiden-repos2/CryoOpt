@@ -165,9 +165,11 @@ def test_spec_rejects_another_output_record(
         )
 
 
+@pytest.mark.parametrize("audit_failure", [False, True])
 def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    audit_failure: bool,
 ) -> None:
     output = tmp_path / "build"
     context = _context(output)
@@ -208,6 +210,19 @@ def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
     monkeypatch.setattr(build, "select_build_runtime", selected)
     monkeypatch.setattr(build, "environment_inventory", environment)
     monkeypatch.setattr(build, "prepare_notices", notices)
+
+    def python_audit(
+        bundle: Path, notice_root: Path, *, analysis_toc: Path
+    ) -> dict[str, object]:
+        assert bundle == output / "dist/CryoOpt.app"
+        assert notice_root == output / "notices"
+        assert analysis_toc == output / "work/matched_runtime/Analysis-00.toc"
+        events.append("python-audit")
+        if audit_failure:
+            raise ValueError("frozen Python notice gap")
+        return {"status": "passed"}
+
+    monkeypatch.setattr(build, "audit_frozen_python_notices", python_audit)
     monkeypatch.setattr(build, "matched_command", lambda *_: ["matched-build"])
     monkeypatch.setattr(
         "tools.desktop.build.subprocess.Popen",
@@ -221,11 +236,17 @@ def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
         lambda *_: events.append("native-notices"),
     )
     monkeypatch.setattr(build, "finalize_bundle", lambda *_: events.append("inventory"))
+    if audit_failure:
+        with pytest.raises(ValueError, match="frozen Python notice gap"):
+            build.main()
+        assert events == ["selected", "metadata", "notices", "python-audit"]
+        return
     assert build.main() == 0
     assert events == [
         "selected",
         "metadata",
         "notices",
+        "python-audit",
         "native-notices",
         "matched-finalize",
         "inventory",
