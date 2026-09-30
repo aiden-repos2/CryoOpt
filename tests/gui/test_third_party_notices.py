@@ -76,7 +76,7 @@ def test_help_notice_action_stays_available_during_work(
 ) -> None:
     window = MainWindow(tmp_path / "recovery")
     qtbot.addWidget(window)
-    action = window.commands["third_party_notices"]
+    action = window.commands["notices"]
     assert action.text() == "Third-Party &Notices..."
     window.lock_editing(True)
     assert action.isEnabled()

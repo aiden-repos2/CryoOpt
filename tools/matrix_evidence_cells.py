@@ -7,7 +7,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tools.matrix_evidence_files import verify_benchmark, verify_export
+    from tools.matrix_evidence_files import (
+        verify_benchmark,
+        verify_export,
+        verify_smoke_results,
+    )
     from tools.matrix_evidence_io import (
         JsonObject,
         MatrixEvidenceError,
@@ -16,7 +20,11 @@ if TYPE_CHECKING:
         sha256,
     )
 else:
-    from matrix_evidence_files import verify_benchmark, verify_export
+    from matrix_evidence_files import (
+        verify_benchmark,
+        verify_export,
+        verify_smoke_results,
+    )
     from matrix_evidence_io import (
         JsonObject,
         MatrixEvidenceError,
@@ -166,7 +174,7 @@ def verify_cell(cell: CellEvidence, expected_benchmark_project: Path) -> str:
         raise MatrixEvidenceError(
             f"{cell.cell_id} benchmark run package version differs"
         )
-    _verify_smoke_results(cell)
+    verify_smoke_results(cell.cell_id, cell.smoke, cell.run)
     verify_benchmark(
         cell.cell_id,
         cell.benchmark,
@@ -239,39 +247,6 @@ def _require_environment(
     for key, value in expected.items():
         if recorded.get(key) != value:
             raise MatrixEvidenceError(f"{cell_id} {key} environment evidence differs")
-
-
-def _verify_smoke_results(cell: CellEvidence) -> None:
-    results = object_value(cell.smoke.get("results"), "smoke results")
-    required = {
-        "analyze": "complete",
-        "api_analyze": "complete",
-        "api_validate": "valid",
-        "compare": "complete",
-        "optimization_api": "complete",
-        "optimization_cli": "complete",
-        "optimization_evaluated_count": 1,
-        "optimization_export": "verified",
-        "optimization_reopen": "verified",
-        "optimization_selected_candidate_id": "candidate-0001",
-        "validate": "valid",
-    }
-    if any(results.get(key) != value for key, value in required.items()):
-        raise MatrixEvidenceError(f"{cell.cell_id} smoke workflow result differs")
-    if results.get("run_checksum") != cell.run.checksum:
-        raise MatrixEvidenceError(f"{cell.cell_id} smoke run identity differs")
-    if results.get("export_artifact_hash") != cell.run.checksum:
-        raise MatrixEvidenceError(f"{cell.cell_id} smoke export identity differs")
-    expected_fingerprints = {
-        "project_fingerprint": cell.run.input.project_fingerprint,
-        "scenario_fingerprint": cell.run.input.input_fingerprint,
-        "result_fingerprint": cell.run.result_fingerprint,
-        "validation_fingerprint": cell.run.input.project_fingerprint,
-    }
-    if any(results.get(key) != value for key, value in expected_fingerprints.items()):
-        raise MatrixEvidenceError(f"{cell.cell_id} smoke fingerprints differ")
-    if results.get("requested_figure_formats") != ["png", "svg"]:
-        raise MatrixEvidenceError(f"{cell.cell_id} did not request PNG and SVG")
 
 
 def cell_summary(cell: CellEvidence) -> JsonObject:

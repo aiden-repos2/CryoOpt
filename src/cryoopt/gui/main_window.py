@@ -186,9 +186,7 @@ class MainWindow(QMainWindow):
             + self.result_summary
         )
         for key, action in self.commands.items():
-            action.setEnabled(
-                not self._write_locked or key in {"close", "third_party_notices"}
-            )
+            action.setEnabled(not self._write_locked or key in {"close", "notices"})
         version = self.session.draft.get("schema_version")
         self.commands["convert_v2"].setEnabled(
             type(version) is int and version == 1 and not self._write_locked
