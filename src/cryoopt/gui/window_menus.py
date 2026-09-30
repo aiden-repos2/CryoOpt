@@ -134,7 +134,7 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
             "&Help",
             (
                 (
-                    "third_party_notices",
+                    "notices",
                     "Third-Party &Notices...",
                     "",
                     lambda: show_third_party_notices(window),

@@ -7,9 +7,19 @@ from pathlib import Path
 from typing import TYPE_CHECKING, TypeGuard
 
 if TYPE_CHECKING:
-    from tools.matrix_evidence_io import JsonObject, MatrixEvidenceError, sha256
+    from tools.matrix_evidence_io import (
+        JsonObject,
+        MatrixEvidenceError,
+        object_value,
+        sha256,
+    )
 else:
-    from matrix_evidence_io import JsonObject, MatrixEvidenceError, sha256
+    from matrix_evidence_io import (
+        JsonObject,
+        MatrixEvidenceError,
+        object_value,
+        sha256,
+    )
 
 from cryoopt.contracts.export import ExportManifest
 from cryoopt.contracts.run import AnalysisRun
@@ -106,6 +116,39 @@ def verify_export(cell_id: str, manifest: ExportManifest, run: AnalysisRun) -> N
         raise MatrixEvidenceError(f"{cell_id} export dependencies or locale differ")
 
 
+def verify_smoke_results(cell_id: str, smoke: JsonObject, run: AnalysisRun) -> None:
+    results = object_value(smoke.get("results"), "smoke results")
+    required = {
+        "analyze": "complete",
+        "api_analyze": "complete",
+        "api_validate": "valid",
+        "compare": "complete",
+        "optimization_api": "complete",
+        "optimization_cli": "complete",
+        "optimization_evaluated_count": 1,
+        "optimization_export": "verified",
+        "optimization_reopen": "verified",
+        "optimization_selected_candidate_id": "candidate-0001",
+        "validate": "valid",
+    }
+    if any(results.get(key) != value for key, value in required.items()):
+        raise MatrixEvidenceError(f"{cell_id} smoke workflow result differs")
+    if results.get("run_checksum") != run.checksum:
+        raise MatrixEvidenceError(f"{cell_id} smoke run identity differs")
+    if results.get("export_checksum") != run.checksum:
+        raise MatrixEvidenceError(f"{cell_id} smoke export identity differs")
+    expected_fingerprints = {
+        "project_fingerprint": run.input.project_fingerprint,
+        "scenario_fingerprint": run.input.input_fingerprint,
+        "result_fingerprint": run.result_fingerprint,
+        "validation_fingerprint": run.input.project_fingerprint,
+    }
+    if any(results.get(key) != value for key, value in expected_fingerprints.items()):
+        raise MatrixEvidenceError(f"{cell_id} smoke fingerprints differ")
+    if results.get("requested_figure_formats") != ["png", "svg"]:
+        raise MatrixEvidenceError(f"{cell_id} did not request PNG and SVG")
+
+
 def _finite_number(value: object) -> TypeGuard[int | float]:
     return (
         isinstance(value, (int, float))
@@ -114,4 +157,4 @@ def _finite_number(value: object) -> TypeGuard[int | float]:
     )
 
 
-__all__ = ["verify_benchmark", "verify_export"]
+__all__ = ["verify_benchmark", "verify_export", "verify_smoke_results"]
