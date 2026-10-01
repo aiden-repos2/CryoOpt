@@ -1,6 +1,7 @@
 """Build a fresh, native one-folder desktop bundle without installing it."""
 
 import argparse
+import importlib.metadata as metadata
 import os
 import platform
 import shutil
@@ -17,6 +18,7 @@ from tools.desktop.build_inventory import (
     source_revision,
     write_json,
 )
+from tools.desktop.bundle_version import source_bundle_versions
 from tools.desktop.frozen_python_notice_audit import audit_frozen_python_notices
 from tools.desktop.matched_build import prepare_matched_build, select_build_runtime
 from tools.desktop.matched_packaging import (
@@ -35,6 +37,13 @@ from tools.desktop.runtime_notices import collect_runtime_notices
 
 
 def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
+    source_version, _ = source_bundle_versions(snapshot)
+    installed_version = metadata.version("cryoopt")
+    if source_version != installed_version:
+        raise ValueError(
+            "Archived CryoOpt source version differs from the installed "
+            f"distribution: source={source_version}, installed={installed_version}"
+        )
     packages = dependency_notices(
         output / "notices", snapshot / "tools/desktop/notices"
     )

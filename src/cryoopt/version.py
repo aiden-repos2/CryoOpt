@@ -1,6 +1,6 @@
 """Package and schema version identities."""
 
-__version__ = "0.1.0a2"
+__version__ = "0.1.0a3"
 PROJECT_SCHEMA_VERSION = 1
 PROJECT_SCHEMA_VERSION_V2 = 2
 SUPPORTED_PROJECT_SCHEMA_VERSIONS = (1, 2)
