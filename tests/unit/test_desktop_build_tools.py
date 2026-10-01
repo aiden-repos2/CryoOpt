@@ -1,7 +1,9 @@
+import importlib.metadata as metadata
 import json
 import os
 import sys
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from tools.desktop import build
@@ -11,6 +13,17 @@ from tools.desktop.linux_check import pytest_command
 from tools.desktop.lock_wheels import wheel_requirements
 from tools.desktop.pyinstaller_policy import PYINSTALLER_EXCLUDES
 from tools.desktop.verify_bundle import isolated_environment
+
+
+def _versioned_source(snapshot: Path, version: str = "0.1.0a2") -> None:
+    package = snapshot / "src/cryoopt"
+    package.mkdir(parents=True)
+    (snapshot / "pyproject.toml").write_text(
+        f'[project]\nversion = "{version}"\n', encoding="utf-8"
+    )
+    (package / "version.py").write_text(
+        f'__version__ = "{version}"\n', encoding="utf-8"
+    )
 
 
 def test_bundle_inventory_preserves_links_and_rejects_external_targets(
@@ -79,29 +92,20 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
         if argument == "--exclude-module"
     ]
     assert excluded == list(PYINSTALLER_EXCLUDES)
-    assert {
-        "_pytest",
-        "hypothesis",
-        "iniconfig",
-        "librt",
-        "mypy",
-        "mypy_extensions",
-        "pandas",
-        "pluggy",
-        "py",
-        "pygments",
-        "pytest",
-        "setuptools",
-        "sortedcontainers",
-    } <= set(excluded)
+    development_roots = (
+        "_pytest hypothesis iniconfig librt mypy mypy_extensions pandas pluggy py "
+        "pygments pytest setuptools sortedcontainers"
+    )
+    assert set(development_roots.split()) <= set(excluded)
 
 
-def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
+def test_matching_cryoopt_version_prepares_runtime_notices_without_new_imports(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     snapshot = tmp_path / "source"
     output = tmp_path / "output"
     output.mkdir()
+    _versioned_source(snapshot)
     notice_source = snapshot / "tools/desktop/notices"
     notice_source.mkdir(parents=True)
     index = b"# Internal candidate\n\nRedistribution status: incomplete.\n"
@@ -125,7 +129,10 @@ def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
 
     monkeypatch.setattr(build, "dependency_notices", dependencies)
     monkeypatch.setattr(build, "collect_runtime_notices", runtime)
+    installed_version = Mock(return_value="0.1.0a2")
+    monkeypatch.setattr(metadata, "version", installed_version)
     packages = build.prepare_notices(snapshot, output)
+    installed_version.assert_called_once_with("cryoopt")
     assert events == ["dependencies", "runtime"]
     assert packages == ("cryoopt", "pyside6")
     assert (output / "notices/INDEX.md").read_bytes() == index
@@ -144,10 +151,38 @@ def test_runtime_notices_share_packaged_data_without_adding_runtime_imports(
     assert "runtime/LICENSE.txt" in files
 
 
+def test_stale_installed_cryoopt_stops_before_creating_notices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    snapshot = tmp_path / "source"
+    output = tmp_path / "output"
+    output.mkdir()
+    _versioned_source(snapshot, "0.1.0a3")
+    monkeypatch.setattr(metadata, "version", lambda _: "0.1.0a2")
+    dependencies = Mock(side_effect=AssertionError("notices must not be created"))
+    runtime = Mock(side_effect=AssertionError("runtime notices must not be created"))
+    monkeypatch.setattr(build, "dependency_notices", dependencies)
+    monkeypatch.setattr(build, "collect_runtime_notices", runtime)
+
+    with pytest.raises(
+        ValueError, match="Archived CryoOpt source version differs"
+    ) as raised:
+        build.prepare_notices(snapshot, output)
+
+    assert str(raised.value) == (
+        "Archived CryoOpt source version differs from the installed "
+        "distribution: source=0.1.0a3, installed=0.1.0a2"
+    )
+    dependencies.assert_not_called()
+    runtime.assert_not_called()
+    assert not (output / "notices").exists()
+
+
 def test_runtime_notice_permission_error_stops_build_preparation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     notice_source = tmp_path / "source/tools/desktop/notices"
+    _versioned_source(tmp_path / "source")
     notice_source.mkdir(parents=True)
     (notice_source / "INDEX.md").write_text("incomplete\n")
 
@@ -156,6 +191,7 @@ def test_runtime_notice_permission_error_stops_build_preparation(
         return ("cryoopt",)
 
     monkeypatch.setattr(build, "dependency_notices", dependencies)
+    monkeypatch.setattr(metadata, "version", lambda _: "0.1.0a2")
 
     def denied(destination: Path) -> dict[str, object]:
         raise PermissionError("notice source denied")
