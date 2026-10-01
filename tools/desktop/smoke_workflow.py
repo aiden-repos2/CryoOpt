@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog, QPlainTextEdit
 
 from cryoopt.application.reference_projects import reference_project_bytes
 from cryoopt.contracts.run import AnalysisRun
@@ -153,6 +153,20 @@ class SmokeWorkflow:
                 raise ValueError("opened project differs from the requested input")
             self.report["opened_project_path"] = self.window.session.source_path
             self.report["opened_project_hash"] = self.window.session.source_hash
+            self.window.commands["notices"].trigger()
+            dialog = self.window.findChild(QDialog, "third-party-notices")
+            details = (
+                dialog.findChild(QPlainTextEdit, "third-party-notice-index")
+                if dialog is not None
+                else None
+            )
+            if (
+                details is None
+                or "CryoOpt third-party notices" not in details.toPlainText()
+            ):
+                raise ValueError("bundled third-party notice index is unavailable")
+            dialog.close()
+            self.report["third_party_notice_visible"] = True
             if not self.window.grab().save(str(self.output / "builder.png")):
                 raise OSError("could not capture the builder")
             self.window.analysis.validate()
