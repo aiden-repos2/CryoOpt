@@ -81,6 +81,7 @@ def test_smoke_reopens_exact_existing_project_through_real_desktop(
     assert workflow.report["opened_project_path"] == str(project)
     assert workflow.report["input_project_hash"] == content_hash(data)
     assert workflow.report["opened_project_hash"] == content_hash(data)
+    assert workflow.report["third_party_notice_visible"] is True
     assert workflow.report["existing_project_supplied"] is True
     assert not (workflow.output / "project.json").exists()
     assert project.read_bytes() == data
