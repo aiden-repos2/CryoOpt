@@ -74,16 +74,16 @@ def show_third_party_notices(parent: QWidget | None) -> QDialog:
     details.setReadOnly(True)
     layout.addWidget(details)
     if index is not None:
-        open_button = QPushButton("Open index file")
-        open_button.setObjectName("open-notice-index")
+        open_button = QPushButton("Open notices folder")
+        open_button.setObjectName("open-notices-folder")
 
-        def open_index() -> None:
-            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(index))):
+        def open_folder() -> None:
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(index.parent))):
                 summary.setText(
-                    "The notice index could not be opened externally. Read it here."
+                    "The notices folder could not be opened. Read the index here."
                 )
 
-        open_button.clicked.connect(open_index)
+        open_button.clicked.connect(open_folder)
         layout.addWidget(open_button)
     close_button = QPushButton("Close")
     close_button.clicked.connect(dialog.close)
