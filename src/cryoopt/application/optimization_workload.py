@@ -125,6 +125,8 @@ def _authored_scenario_issue(
         return "installation context differs"
     if scenario.operating_state_id != reference.operating_state_id:
         return "operating-state context differs"
+    # An authored configuration may carry its own applicable capacity record;
+    # the saved run and shared metric-basis check decide whether it can compete.
     return _selected_study_issue(problem, scenario, reference)
 
 
