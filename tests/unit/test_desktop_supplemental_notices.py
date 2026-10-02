@@ -124,6 +124,61 @@ def test_build_inventory_retains_wheel_only_missing_flag_and_upstream_sources(
     assert json.loads((output / "inventory.json").read_text()) == [record]
 
 
+def test_build_inventory_records_archived_cryoopt_license_without_wheel_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    package = tmp_path / "cryoopt-0.1.0a3.dist-info"
+    package.mkdir()
+    (package / "METADATA").write_text(
+        "Name: CryoOpt\nVersion: 0.1.0a3\nLicense-Expression: BSD-3-Clause\n"
+    )
+    distribution = metadata.Distribution.at(package)
+    monkeypatch.setattr(
+        build_inventory, "runtime_distributions", lambda: (distribution,)
+    )
+    source_license = tmp_path / "LICENSE"
+    payload = b"archived BSD-3-Clause text\n"
+    source_license.write_bytes(payload)
+
+    output = tmp_path / "notices"
+    assert build_inventory.dependency_notices(
+        output, NOTICES, cryoopt_license=source_license
+    ) == ("cryoopt",)
+
+    digest = "sha256:" + hashlib.sha256(payload).hexdigest()
+    notice_path = f"cryoopt/{digest[7:19]}-LICENSE"
+    record = json.loads((output / "cryoopt/package-notice.json").read_text())
+    assert record["source_license"] == {
+        "source_path": "LICENSE",
+        "notice_path": notice_path,
+        "sha256": digest,
+        "bytes": len(payload),
+    }
+    assert record["license_files"] == {notice_path: digest}
+    assert record["license_text_missing"] is False
+    assert (output / notice_path).read_bytes() == payload
+    assert json.loads((output / "inventory.json").read_text()) == [record]
+
+
+def test_cryoopt_notice_requires_archived_source_license_before_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    package = tmp_path / "cryoopt-0.1.0a3.dist-info"
+    package.mkdir()
+    (package / "METADATA").write_text("Name: CryoOpt\nVersion: 0.1.0a3\n")
+    monkeypatch.setattr(
+        build_inventory,
+        "runtime_distributions",
+        lambda: (metadata.Distribution.at(package),),
+    )
+    output = tmp_path / "notices"
+
+    with pytest.raises(ValueError, match="source LICENSE is missing"):
+        build_inventory.dependency_notices(output, NOTICES)
+
+    assert not output.exists()
+
+
 def test_copies_verified_bytes_even_if_source_changes_after_preflight(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

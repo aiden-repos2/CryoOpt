@@ -112,9 +112,12 @@ def test_matching_cryoopt_version_prepares_runtime_notices_without_new_imports(
     (notice_source / "INDEX.md").write_bytes(index)
     events: list[str] = []
 
-    def dependencies(destination: Path, supplemental: Path) -> tuple[str, ...]:
+    def dependencies(
+        destination: Path, supplemental: Path, *, cryoopt_license: Path
+    ) -> tuple[str, ...]:
         assert destination == output / "notices"
         assert supplemental == snapshot / "tools/desktop/notices"
+        assert cryoopt_license == snapshot / "LICENSE"
         destination.mkdir()
         events.append("dependencies")
         return ("cryoopt", "pyside6")
@@ -186,7 +189,7 @@ def test_runtime_notice_permission_error_stops_build_preparation(
     notice_source.mkdir(parents=True)
     (notice_source / "INDEX.md").write_text("incomplete\n")
 
-    def dependencies(destination: Path, _: Path) -> tuple[str, ...]:
+    def dependencies(destination: Path, _: Path, **__: Path) -> tuple[str, ...]:
         destination.mkdir()
         return ("cryoopt",)
 
