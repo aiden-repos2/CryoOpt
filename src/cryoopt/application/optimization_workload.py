@@ -8,6 +8,7 @@ from cryoopt.contracts.optimization_problem import (
 )
 from cryoopt.contracts.optimization_result import CandidateOutcome
 from cryoopt.contracts.project_v2 import ScenarioV2, SystemProjectV2
+from cryoopt.contracts.study_devices import DeviceStudyRequest
 from cryoopt.contracts.thermal_nodes import NodeRole
 
 
@@ -107,33 +108,85 @@ def authored_case_issue(
     except OptimizationInputError as exc:
         return "incomparable", str(exc)
     for scenario, reference in zip(scenarios, baseline_cases, strict=True):
-        if scenario.system.heat_sources != reference.system.heat_sources:
-            return "incomparable", "non-decision heat loads differ"
-        if scenario.installation_id != reference.installation_id:
-            return "incomparable", "installation context differs"
-        if scenario.operating_configuration_id != reference.operating_configuration_id:
-            return "incomparable", "operating-configuration context differs"
-        if scenario.operating_state_id != reference.operating_state_id:
-            return "incomparable", "operating-state context differs"
-        source_study = scenario.study
-        baseline_study = reference.study
-        source_device = source_study.device if source_study is not None else None
-        baseline_device = baseline_study.device if baseline_study is not None else None
-        if source_device != baseline_device:
-            return "incomparable", "device study limits or mapping differ"
-        source_flow = source_study.circulation if source_study is not None else None
-        baseline_flow = (
-            baseline_study.circulation if baseline_study is not None else None
-        )
-        if (source_flow is None) != (baseline_flow is None):
-            return "incomparable", "circulation study availability differs"
-        if source_flow is not None and baseline_flow is not None:
-            common_fields = {"available_flow_limit": None, "reference_flow": None}
-            if source_flow.model_copy(update=common_fields) != baseline_flow.model_copy(
-                update=common_fields
-            ):
-                return "incomparable", "circulation load or model assumptions differ"
+        issue = _authored_scenario_issue(problem, scenario, reference)
+        if issue is not None:
+            return "incomparable", issue
     return None, None
+
+
+def _authored_scenario_issue(
+    problem: OptimizationProblem,
+    scenario: ScenarioV2,
+    reference: ScenarioV2,
+) -> str | None:
+    if scenario.system.heat_sources != reference.system.heat_sources:
+        return "non-decision heat loads differ"
+    if scenario.installation_id != reference.installation_id:
+        return "installation context differs"
+    if scenario.operating_state_id != reference.operating_state_id:
+        return "operating-state context differs"
+    return _selected_study_issue(problem, scenario, reference)
+
+
+def _selected_study_issue(
+    problem: OptimizationProblem,
+    scenario: ScenarioV2,
+    reference: ScenarioV2,
+) -> str | None:
+    case = scenario.operating_case
+    assert case is not None
+    selected = {
+        item.metric.metric_id
+        for item in problem.objectives
+        if item.metric.case_id == case.case_id
+    } | {
+        item.metric.metric_id
+        for item in problem.constraints
+        if item.metric.case_id == case.case_id
+    }
+    required = set(case.required_study_constraints)
+    source_study = scenario.study
+    baseline_study = reference.study
+    source_device = source_study.device if source_study is not None else None
+    baseline_device = baseline_study.device if baseline_study is not None else None
+    if (
+        "excited_population" in selected or "qubit_population" in required
+    ) and _device_component(source_device, qubit=True) != _device_component(
+        baseline_device, qubit=True
+    ):
+        return "device study limits or mapping differ"
+    if (
+        "readout_occupation" in selected or "readout_occupation" in required
+    ) and _device_component(source_device, qubit=False) != _device_component(
+        baseline_device, qubit=False
+    ):
+        return "device study limits or mapping differ"
+    if "required_circulation_mol_s" not in selected and "circulation" not in required:
+        return None
+    source_flow = source_study.circulation if source_study is not None else None
+    baseline_flow = baseline_study.circulation if baseline_study is not None else None
+    if (source_flow is None) != (baseline_flow is None):
+        return "circulation study availability differs"
+    if source_flow is not None and baseline_flow is not None:
+        common_fields = {"available_flow_limit": None, "reference_flow": None}
+        if source_flow.model_copy(update=common_fields) != baseline_flow.model_copy(
+            update=common_fields
+        ):
+            return "circulation load or model assumptions differ"
+    return None
+
+
+def _device_component(
+    request: DeviceStudyRequest | None,
+    *,
+    qubit: bool,
+) -> tuple[object, ...] | None:
+    if request is None:
+        return None
+    component = request.qubit if qubit else request.readout
+    if component is None:
+        return None
+    return request.model_id, request.model_version, component
 
 
 def _physical_cables(
