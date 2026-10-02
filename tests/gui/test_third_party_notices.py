@@ -33,7 +33,7 @@ def test_notice_index_resolves_source_and_frozen_roots(
     assert notices.notice_index() is None
 
 
-def test_notice_dialog_shows_index_and_opens_exact_file(
+def test_notice_dialog_shows_index_and_opens_notices_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qtbot: QtBot
 ) -> None:
     index = tmp_path / "INDEX.md"
@@ -53,10 +53,10 @@ def test_notice_dialog_shows_index_and_opens_exact_file(
         "not establish complete license clearance"
         in dialog.findChildren(notices.QLabel)[0].text()
     )
-    button = dialog.findChild(QPushButton, "open-notice-index")
+    button = dialog.findChild(QPushButton, "open-notices-folder")
     assert button is not None
     button.click()
-    assert opened == [str(index)]
+    assert opened == [str(index.parent)]
     dialog.close()
 
 
@@ -67,7 +67,7 @@ def test_missing_index_warns_without_open_action(
     dialog = notices.show_third_party_notices(None)
     qtbot.addWidget(dialog)
     assert "Do not redistribute" in dialog.findChild(QPlainTextEdit).toPlainText()
-    assert dialog.findChild(QPushButton, "open-notice-index") is None
+    assert dialog.findChild(QPushButton, "open-notices-folder") is None
     dialog.close()
 
 
