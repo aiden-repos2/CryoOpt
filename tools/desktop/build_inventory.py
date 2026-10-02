@@ -86,10 +86,26 @@ def runtime_distributions() -> tuple[metadata.Distribution, ...]:
     return tuple(found[key] for key in sorted(found))
 
 
-def dependency_notices(destination: Path, supplemental_source: Path) -> tuple[str, ...]:
+def dependency_notices(
+    destination: Path,
+    supplemental_source: Path,
+    *,
+    cryoopt_license: Path | None = None,
+) -> tuple[str, ...]:
+    runtime = runtime_distributions()
+    source_license: tuple[bytes, str] | None = None
+    if any(canonicalize_name(item.metadata["Name"]) == "cryoopt" for item in runtime):
+        if cryoopt_license is None or not cryoopt_license.is_file():
+            raise ValueError("Archived CryoOpt source LICENSE is missing")
+        payload = cryoopt_license.read_bytes()
+        if not payload:
+            raise ValueError("Archived CryoOpt source LICENSE is empty")
+        source_license = (
+            payload,
+            "sha256:" + hashlib.sha256(payload).hexdigest(),
+        )
     destination.mkdir()
     records: list[dict[str, object]] = []
-    runtime = runtime_distributions()
     for distribution in runtime:
         name = canonicalize_name(distribution.metadata["Name"])
         directory = destination / name
@@ -108,6 +124,22 @@ def dependency_notices(destination: Path, supplemental_source: Path) -> tuple[st
             if not target.exists():
                 shutil.copyfile(source, target)
             texts[target.relative_to(destination).as_posix()] = digest
+        source_record = None
+        if name == "cryoopt" and source_license is not None:
+            payload, digest = source_license
+            target = directory / (digest[7:19] + "-LICENSE")
+            if target.exists() and file_hash(target) != digest:
+                raise ValueError("CryoOpt source LICENSE destination differs")
+            if not target.exists():
+                target.write_bytes(payload)
+            notice_path = target.relative_to(destination).as_posix()
+            texts[notice_path] = digest
+            source_record = {
+                "source_path": "LICENSE",
+                "notice_path": notice_path,
+                "sha256": digest,
+                "bytes": len(payload),
+            }
         record: dict[str, object] = {
             "name": name,
             "version": distribution.version,
@@ -117,6 +149,8 @@ def dependency_notices(destination: Path, supplemental_source: Path) -> tuple[st
             "license_files": texts,
             "license_text_missing": not texts,
         }
+        if source_record is not None:
+            record["source_license"] = source_record
         if name in {"pyside6", "pyside6-addons", "pyside6-essentials", "shiboken6"}:
             record["official_license_references"] = [
                 "https://doc.qt.io/qtforpython-6/licenses.html",

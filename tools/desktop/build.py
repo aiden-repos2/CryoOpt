@@ -45,7 +45,9 @@ def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
             f"distribution: source={source_version}, installed={installed_version}"
         )
     packages = dependency_notices(
-        output / "notices", snapshot / "tools/desktop/notices"
+        output / "notices",
+        snapshot / "tools/desktop/notices",
+        cryoopt_license=snapshot / "LICENSE",
     )
     shutil.copyfile(
         snapshot / "tools/desktop/notices/INDEX.md", output / "notices/INDEX.md"
