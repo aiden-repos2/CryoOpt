@@ -61,11 +61,17 @@ def compose_optimization_report(
         or "no candidate rows (cancelled)"
     )
     runless_count = runless_failure_count(result)
+    selection_withheld = result.completion_status == "complete_unverified"
     failure_note = (
         (
             f"{runless_count} choices have no linked forward run; their recorded "
-            "failure reasons cannot be checked against a run. Any selected "
-            "design is best only among successfully evaluated choices.",
+            "failure reasons cannot be checked against a run. "
+            + (
+                "Selection was withheld because some choices were unverified."
+                if selection_withheld
+                else "Any selected design is best only among successfully "
+                "evaluated choices."
+            ),
         )
         if runless_count
         else ()
@@ -97,11 +103,17 @@ def compose_optimization_report(
             tables=(solution,),
             figures=(
                 (ReportFigure("optimization-pareto", solution),)
-                if policy.include_figures and len(problem.objectives) > 1
+                if policy.include_figures
+                and len(problem.objectives) > 1
+                and not selection_withheld
                 else ()
             ),
             notes=(
-                "No eligible design was selected. Check the candidate CSV for "
+                "Selection was withheld because some choices could not be "
+                "verified against a forward run. No winner or Pareto front is "
+                "asserted; inspect the candidate CSV for failure details."
+                if selection_withheld
+                else "No eligible design was selected. Check the candidate CSV for "
                 "individual blocking reasons."
                 if not selected and result.completion_status == "complete"
                 else "Only fully feasible, comparable candidates can be selected.",
@@ -114,11 +126,24 @@ def compose_optimization_report(
             notes=(
                 "Experimental conceptual engineering estimates, not certified "
                 "performance or a validated hardware recommendation.",
-                "The ranking is best only among successfully evaluated, supplied "
-                "choices. "
-                "No redesigned equilibrium temperature or unsupplied cost is inferred.",
-                "Each displayed value retains its source checksum and JSON path; "
-                "inspect the linked run for model applicability and input assumptions.",
+                (
+                    "No best design was ranked because selection was withheld. "
+                    "No redesigned equilibrium temperature or unsupplied cost "
+                    "is inferred."
+                    if selection_withheld
+                    else "The ranking is best only among successfully evaluated, "
+                    "supplied choices. No redesigned equilibrium temperature or "
+                    "unsupplied cost is inferred."
+                ),
+                (
+                    "Run-backed numeric values retain their source checksum "
+                    "and JSON path; inspect linked runs for model applicability. "
+                    "Choices without a run retain their failure diagnostics."
+                    if selection_withheld
+                    else "Each displayed value retains its source checksum and "
+                    "JSON path; inspect the linked run for model applicability and "
+                    "input assumptions."
+                ),
             ),
         ),
     )

@@ -13,6 +13,7 @@ from cryoopt.application.optimization_candidates import (
 )
 from cryoopt.application.optimization_ranking import pareto_front, select_best
 from cryoopt.application.optimization_workflow import OptimizationStudy
+from cryoopt.contracts.diagnostics import Severity
 from cryoopt.contracts.optimization_problem import InputProjectRef, OptimizationProblem
 from cryoopt.contracts.optimization_result import CandidateResult, OptionAssignment
 from cryoopt.contracts.project_v2 import SystemProjectV2
@@ -43,6 +44,7 @@ def verify_optimization_study(study: OptimizationStudy) -> None:
     used_runs: set[str] = set()
     reconstructed: list[CandidateResult] = []
     complete_rows: set[str] = set()
+    unverified_count = 0
     for draft, candidate in zip(drafts, result.candidates, strict=True):
         _verify_assignment(draft, candidate)
         linked = _linked_runs(problem, draft, candidate, run_by_id, used_runs)
@@ -65,11 +67,17 @@ def verify_optimization_study(study: OptimizationStudy) -> None:
             )
             complete_rows.add(candidate.candidate_id)
         else:
-            raise OptimizationStudyError(
-                "complete study cannot be verified for save or export: a "
-                "materializable candidate lacks verifiable forward runs; inspect "
-                "its live diagnostics and rerun"
-            )
+            if result.completion_status != "complete_unverified":
+                raise OptimizationStudyError(
+                    "complete study cannot be verified for save or export: a "
+                    "materializable candidate lacks verifiable forward runs; inspect "
+                    "its live diagnostics and rerun"
+                )
+            _verify_unverified_failure(problem, draft, candidate)
+            reconstructed.append(candidate)
+            unverified_count += 1
+    if bool(unverified_count) != (result.completion_status == "complete_unverified"):
+        raise OptimizationStudyError("saved completion status misstates run evidence")
     if used_runs != set(run_by_id):
         raise OptimizationStudyError("study contains unreferenced forward runs")
     expected = enforce_shared_metric_basis(problem, tuple(reconstructed), study.runs)
@@ -78,6 +86,10 @@ def verify_optimization_study(study: OptimizationStudy) -> None:
             raise OptimizationStudyError(
                 f"candidate {saved.candidate_id} differs from linked run values"
             )
+    if result.completion_status == "complete_unverified":
+        if result.selected_candidate_id is not None or result.pareto_candidate_ids:
+            raise OptimizationStudyError("unverified study cannot select a design")
+        return
     if len(problem.objectives) == 1:
         winner = select_best(expected, problem.objectives)
         if result.selected_candidate_id != winner or result.pareto_candidate_ids:
@@ -86,6 +98,30 @@ def verify_optimization_study(study: OptimizationStudy) -> None:
         frontier = pareto_front(expected, problem.objectives)
         if result.pareto_candidate_ids != frontier or result.selected_candidate_id:
             raise OptimizationStudyError("saved frontier differs from exact ranking")
+
+
+def _verify_unverified_failure(
+    problem: OptimizationProblem, draft: CandidateDraft, candidate: CandidateResult
+) -> None:
+    if (
+        candidate.outcome not in {"invalid", "evaluation_failed"}
+        or not candidate.reason
+        or not any(item.severity is Severity.ERROR for item in candidate.diagnostics)
+        or candidate
+        != candidate_result(
+            problem,
+            draft,
+            (),
+            (),
+            candidate.outcome,
+            candidate.reason,
+            candidate.diagnostics,
+        )
+    ):
+        raise OptimizationStudyError(
+            "unverified candidate must retain only its diagnosed failure and "
+            "missing-value placeholders"
+        )
 
 
 def _references(problem: OptimizationProblem) -> tuple[InputProjectRef, ...]:

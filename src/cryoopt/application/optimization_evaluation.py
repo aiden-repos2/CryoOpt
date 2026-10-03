@@ -30,6 +30,7 @@ class OptimizationEvaluation:
     candidates: tuple[CandidateResult, ...]
     runs: tuple[AnalysisRunV2, ...]
     cancelled: bool = False
+    unverified: bool = False
 
 
 def evaluate_optimization(
@@ -44,6 +45,7 @@ def evaluate_optimization(
     drafts = materialize_candidates(problem, input_projects)
     candidates: list[CandidateResult] = []
     runs: list[AnalysisRunV2] = []
+    unverified = False
     for draft in drafts:
         if cancelled is not None and cancelled():
             return OptimizationEvaluation((), (), cancelled=True)
@@ -55,9 +57,11 @@ def evaluate_optimization(
         )
         candidates.append(result)
         runs.extend(produced)
+        unverified |= draft.project is not None and not produced
     return OptimizationEvaluation(
         enforce_shared_metric_basis(problem, tuple(candidates), tuple(runs)),
         tuple(runs),
+        unverified=unverified,
     )
 
 
@@ -108,7 +112,10 @@ def _evaluate_candidate(
                 "invalid" if outcome.status == "invalid" else "evaluation_failed"
             )
             reason = f"case {case.case_id} failed project validation"
-            return _blocked(problem, draft, kind, reason, outcome.diagnostics), ()
+            diagnostics = outcome.diagnostics
+            if not any(item.severity is Severity.ERROR for item in diagnostics):
+                diagnostics += (_diagnostic("OPT_VALIDATION_UNVERIFIED", reason),)
+            return _blocked(problem, draft, kind, reason, diagnostics), ()
         if not isinstance(outcome, AnalysisRunV2):
             reason = f"case {case.case_id} produced a non-version-two run"
             return _blocked(

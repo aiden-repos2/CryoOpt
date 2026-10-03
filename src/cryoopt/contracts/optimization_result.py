@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import Field, FiniteFloat, model_validator
 
 from cryoopt.contracts.base import CheckedRecord, FrozenContract
-from cryoopt.contracts.diagnostics import Diagnostic
+from cryoopt.contracts.diagnostics import Diagnostic, Severity
 from cryoopt.contracts.identifiers import Identifier, Sha256Digest, Version
 from cryoopt.contracts.optimization_problem import (
     MetricTarget,
@@ -102,6 +102,15 @@ class CandidateResult(FrozenContract):
                 raise ValueError("feasible candidate cannot have a blocking reason")
         elif not self.reason:
             raise ValueError("non-feasible candidate requires a reason")
+        if not self.case_runs and (
+            self.materialized_project_fingerprint is not None
+            or any(value.value is not None for value in self.objectives)
+            or any(
+                item.metric_value.value is not None or item.met is not None
+                for item in self.constraints
+            )
+        ):
+            raise ValueError("candidate without runs cannot contain measured values")
         if len({run.case_id for run in self.case_runs}) != len(self.case_runs):
             raise ValueError("candidate case runs must have unique case IDs")
         return self
@@ -121,7 +130,7 @@ class OptimizationResult(CheckedRecord):
     pareto_candidate_ids: tuple[Identifier, ...] = ()
     combination_count: int = Field(ge=1, le=500)
     evaluated_count: int = Field(ge=0, le=500)
-    completion_status: Literal["complete", "cancelled"]
+    completion_status: Literal["complete", "complete_unverified", "cancelled"]
     result_fingerprint: Sha256Digest
     result_fingerprint_policy: Literal["sha256-f64-optimization-result-v1"] = (
         "sha256-f64-optimization-result-v1"
@@ -155,9 +164,24 @@ class OptimizationResult(CheckedRecord):
             raise ValueError("selected candidates must be feasible with objectives")
         if self.selected_candidate_id is not None and self.pareto_candidate_ids:
             raise ValueError("single selection and Pareto front cannot both be set")
-        if self.completion_status == "complete":
+        if self.completion_status in {"complete", "complete_unverified"}:
             if self.evaluated_count != self.combination_count:
                 raise ValueError("complete study must evaluate every combination")
+            if self.completion_status == "complete_unverified":
+                if selected_ids:
+                    raise ValueError("unverified study cannot select a design")
+                if not any(
+                    not candidate.case_runs
+                    and candidate.outcome in {"invalid", "evaluation_failed"}
+                    and any(
+                        diagnostic.severity is Severity.ERROR
+                        for diagnostic in candidate.diagnostics
+                    )
+                    for candidate in self.candidates
+                ):
+                    raise ValueError(
+                        "unverified study requires a diagnosed failed choice"
+                    )
         elif self.candidates or selected_ids:
             raise ValueError("cancelled study cannot seal partial candidates")
         return self
@@ -167,6 +191,7 @@ def validate_result_against_problem(
     problem: OptimizationProblem, result: OptimizationResult
 ) -> None:
     """Check links and objective shape; run values are verified by persistence."""
+    OptimizationResult.model_validate(result.model_dump(mode="python"))
     if result.combination_count != problem.combination_count:
         raise ValueError("result combination count differs from problem")
     case_ids = {case.case_id for case in problem.required_cases}
@@ -195,10 +220,12 @@ def validate_result_against_problem(
     if len(set(assignments)) != len(assignments):
         raise ValueError("candidate assignments must be unique")
     feasible_count = sum(item.outcome == "feasible" for item in result.candidates)
-    if result.completion_status != "complete":
+    if result.completion_status == "cancelled":
         return
     if set(assignments) != _expected_assignments(problem):
         raise ValueError("complete result must cover every declared assignment")
+    if result.completion_status == "complete_unverified":
+        return
     if len(problem.objectives) == 1:
         if result.pareto_candidate_ids or bool(result.selected_candidate_id) != bool(
             feasible_count

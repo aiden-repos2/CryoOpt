@@ -111,6 +111,10 @@ export_optimization_study(reopened, "out/study-export", include_pdf=True)
 
 Install `cryoopt[pdf]` before running the final line with `include_pdf=True`.
 Otherwise, omit `include_pdf` to export the JSON and CSV results without a PDF.
+Check `reopened.result.completion_status` before using the selected ID: a
+`complete_unverified` study preserves failures from choices with no checkable
+forward run, but deliberately has no selected design or Pareto frontier. Resolve
+the failure and rerun to obtain a verified ranking.
 
 For authored mode, supply every pinned alternative in the mapping. A wrong
 fingerprint, changed workload, missing referenced run, or unsealed result edit is
@@ -120,9 +124,10 @@ stated assumptions. Verify the design on your system. The saved
 study directory is the shared source for the CLI, desktop, and export views.
 For catalog-backed projects, `source_paths` lets CryoOpt read exact local files;
 `bundled_files` must contain every explicitly pinned bundled catalog. Saving
-archives those catalog snapshots. Failed candidates have no verifiable forward
-run, so any winner is best only among successfully evaluated, eligible choices.
-Saved hashes check internal consistency, not authorship.
+archives those catalog snapshots. A deterministic invalid choice can appear
+beside a verified winner; a materialized choice that lacks a forward run instead
+causes selection to be withheld. Saved hashes check internal consistency, not
+authorship.
 
 For a project with multiple scenarios, select one explicitly:
 

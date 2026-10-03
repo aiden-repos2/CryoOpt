@@ -48,6 +48,11 @@ def present_result(
     if isinstance(outcome, OptimizationStudy):
         result = outcome.result
         feasible = sum(item.outcome == "feasible" for item in result.candidates)
+        selection_note = (
+            "Selection withheld: unverified choices; inspect candidate failures.\n"
+            if result.completion_status == "complete_unverified"
+            else ""
+        )
         return PresentedResult(
             outcome,
             optimization_views(
@@ -57,6 +62,7 @@ def present_result(
             ),
             f"Optimization: {result.completion_status}; "
             f"{feasible} feasible of {result.evaluated_count} evaluated\n"
+            f"{selection_note}"
             f"Checksum: {result.checksum}",
             tuple(
                 item

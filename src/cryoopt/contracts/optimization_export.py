@@ -28,7 +28,7 @@ class OptimizationExportManifest(FrozenContract):
     result_id: Identifier
     result_artifact_hash: Sha256Digest = Field(title="Result checksum")
     result_fingerprint: Sha256Digest
-    completion_status: Literal["complete", "cancelled"]
+    completion_status: Literal["complete", "complete_unverified", "cancelled"]
     report_semantic_hash: Sha256Digest
     requested_figure_formats: tuple[FigureFormat, ...]
     files: tuple[ExportFileEntry, ...]

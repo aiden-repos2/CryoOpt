@@ -53,7 +53,7 @@ def run_optimization(
     candidates = evaluation.candidates
     selected = None
     front: tuple[str, ...] = ()
-    if not evaluation.cancelled:
+    if not evaluation.cancelled and not evaluation.unverified:
         if len(problem.objectives) == 1:
             selected = select_best(candidates, problem.objectives)
         else:
@@ -66,7 +66,13 @@ def run_optimization(
         pareto_candidate_ids=front,
         combination_count=problem.combination_count,
         evaluated_count=len(candidates),
-        completion_status="cancelled" if evaluation.cancelled else "complete",
+        completion_status=(
+            "cancelled"
+            if evaluation.cancelled
+            else "complete_unverified"
+            if evaluation.unverified
+            else "complete"
+        ),
         result_fingerprint=_UNSEALED,
         artifact_hash=_UNSEALED,
     )

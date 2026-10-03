@@ -8,6 +8,7 @@ from shutil import copyfile
 import pytest
 from tests.conftest import ROOT
 
+import cryoopt.application.optimization_evaluation as optimization_evaluation
 from cryoopt import (
     AuthoredDesignOption,
     InputProjectRef,
@@ -178,6 +179,42 @@ def test_interrupted_command_does_not_publish_a_partial_study(
             ]
         )
     assert not output.exists()
+
+
+def test_runless_command_saves_unverified_study_without_a_winner(
+    tmp_path: Path,
+    reference_bytes: bytes,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    problem_path, project_path, _ = _inputs(tmp_path, reference_bytes)
+
+    def fail_analysis(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("forward run unavailable")
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
+    output = tmp_path / "unverified-study"
+    assert (
+        main(
+            [
+                "optimize",
+                str(problem_path),
+                "--project",
+                str(project_path),
+                "--output",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["status"] == "complete_unverified"
+    assert summary["selected_candidate_id"] is None
+    assert summary["pareto_candidate_ids"] == []
+    assert "Selection withheld" in summary["selection_note"]
+    reopened = load_optimization_study(output)
+    assert reopened.result.completion_status == "complete_unverified"
+    assert reopened.result.candidates[0].outcome == "evaluation_failed"
 
 
 def test_optimize_rejects_missing_or_duplicate_pinned_inputs_before_output(

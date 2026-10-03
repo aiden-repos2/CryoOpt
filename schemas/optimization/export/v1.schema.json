@@ -53,6 +53,7 @@
     "completion_status": {
       "enum": [
         "complete",
+        "complete_unverified",
         "cancelled"
       ],
       "title": "Completion Status",

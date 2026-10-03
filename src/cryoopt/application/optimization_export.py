@@ -68,7 +68,11 @@ def export_optimization_study(
     figures: dict[str, bytes] = {}
     if len(study.problem.objectives) > 1:
         pareto = optimization_views(study.problem, study.result, run_map)[1]
-        if include_pdf and policy.include_figures:
+        if include_pdf and any(
+            figure.figure_id == "optimization-pareto"
+            for section in report.sections
+            for figure in section.figures
+        ):
             figures["optimization-pareto"] = render_pareto_figure(pareto, "png").data
         for output_format in formats:
             figure = render_pareto_figure(pareto, output_format)
