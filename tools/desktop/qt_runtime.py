@@ -24,6 +24,11 @@ def _keep_plugin(binary: _Binary) -> bool:
     category = PurePath(destination).parts[-2:]
     if category == ("plugins", "qmltooling"):
         return False
+    if category == ("plugins", "imageformats") and PurePath(source).name in {
+        "libqpdf.dylib",
+        "libqpdf.so",
+    }:
+        return False
     return not (
         category == ("plugins", "platforminputcontexts")
         and PurePath(source).name
