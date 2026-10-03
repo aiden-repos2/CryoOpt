@@ -9,6 +9,7 @@ from tests.integration._optimization_support import (
     project,
     ref,
 )
+from tests.unit._typed_fixture import variant_document
 
 from cryoopt.application.optimization_workflow import (
     OptimizationStudy,
@@ -112,6 +113,17 @@ def _circulation_document(project_id: str, inlet_k: float) -> dict[str, Any]:
     return document
 
 
+def _capacity_for_configuration(
+    document: dict[str, Any], configuration_id: str
+) -> dict[str, Any]:
+    scenario = document["scenarios"][0]
+    scenario["operating_configuration_id"] = configuration_id
+    capacity = scenario["system"]["nodes"][1]["capacity"]
+    capacity["operating_configuration_id"] = configuration_id
+    capacity["record"]["baseline_configuration_id"] = configuration_id
+    return capacity
+
+
 def test_optional_device_branch_matters_only_when_selected() -> None:
     first = _device_document("readout-40mk", 20.0, 40.0)
     second = _device_document("readout-50mk", 20.0, 50.0)
@@ -181,19 +193,11 @@ def test_optional_circulation_assumptions_matter_only_when_selected() -> None:
 def test_documented_configuration_specific_capacities_can_compete() -> None:
     first = authored_document()
     first["project_id"] = "configuration-a"
-    first_scenario = first["scenarios"][0]
-    first_scenario["operating_configuration_id"] = "configuration-a"
-    first_capacity = first_scenario["system"]["nodes"][1]["capacity"]
-    first_capacity["operating_configuration_id"] = "configuration-a"
-    first_capacity["record"]["baseline_configuration_id"] = "configuration-a"
+    _capacity_for_configuration(first, "configuration-a")
 
     second = deepcopy(first)
     second["project_id"] = "configuration-b"
-    second_scenario = second["scenarios"][0]
-    second_scenario["operating_configuration_id"] = "configuration-b"
-    second_capacity = second_scenario["system"]["nodes"][1]["capacity"]
-    second_capacity["operating_configuration_id"] = "configuration-b"
-    second_capacity["record"]["baseline_configuration_id"] = "configuration-b"
+    second_capacity = _capacity_for_configuration(second, "configuration-b")
     second_capacity["record"]["record_id"] = "configuration-b-capacity"
     second_capacity["record"]["capacity_model"]["capacity"]["value"] = 0.006
 
@@ -208,4 +212,85 @@ def test_documented_configuration_specific_capacities_can_compete() -> None:
         0.002,
     ]
     assert study.result.selected_candidate_id == "candidate-0002"
+    assert len(study.runs) == 2
+
+
+def test_different_capacity_bases_cannot_compete() -> None:
+    first = authored_document()
+    first["project_id"] = "total-lift-design"
+    _capacity_for_configuration(first, "total-lift-config")
+
+    second = deepcopy(first)
+    second["project_id"] = "incremental-design"
+    second_capacity = _capacity_for_configuration(second, "incremental-config")
+    second_capacity["record"]["record_id"] = "incremental-capacity"
+    second_capacity["record"]["capacity_basis"] = "incremental_external_load"
+    second_capacity["record"]["held_constant_conditions"] = [
+        "support load included in source baseline"
+    ]
+    second_capacity["contribution_accounting"] = {
+        "support-1": "included_in_source_baseline",
+        "payload-fixed-1": "incremental_external",
+    }
+
+    study = _run_pair(first, second)
+
+    assert [item.outcome for item in study.result.candidates] == [
+        "incomparable",
+        "incomparable",
+    ]
+    assert all(
+        item.reason == "candidate metric or cost bases differ across feasible designs"
+        for item in study.result.candidates
+    )
+    assert study.result.selected_candidate_id is None
+    assert len(study.runs) == 2
+
+
+def test_different_cable_reference_conditions_cannot_compete(
+    reference_bytes: bytes,
+) -> None:
+    first = variant_document(reference_bytes)
+    first["schema_version"] = 2
+    first["project_id"] = "cable-four-kelvin"
+    first["scenarios"][0]["operating_case"] = {
+        "case_id": "nominal",
+        "workload_id": "fixed-readout",
+        "kind": "nominal",
+        "required_for_design": True,
+        "required_channels": [
+            {
+                "channel_kind": "readout",
+                "count": 2,
+                "cable_assembly_ids": ["cable-1"],
+            }
+        ],
+    }
+    second = deepcopy(first)
+    second["project_id"] = "cable-five-kelvin"
+    construction = second["scenarios"][0]["system"]["cable_assemblies"][0]
+    construction["electrical_metric"]["reference_temperature"] = _quantity(5, "K")
+    construction["construction"]["attenuation_reference_temperature"] = _quantity(
+        5, "K"
+    )
+    construction["construction"]["attenuation_conditions"] = [
+        "synthetic 5 GHz at 5 K reference condition"
+    ]
+    objective = OptimizationObjective(
+        metric=MetricTarget(
+            metric_id="cable_attenuation_db",
+            case_id="nominal",
+            target_id="cable-1",
+        ),
+        direction="min",
+    )
+
+    study = _run_pair(first, second, objective=objective)
+
+    assert [item.outcome for item in study.result.candidates] == [
+        "incomparable",
+        "incomparable",
+    ]
+    assert all(item.objectives[0].value is not None for item in study.result.candidates)
+    assert study.result.selected_candidate_id is None
     assert len(study.runs) == 2
