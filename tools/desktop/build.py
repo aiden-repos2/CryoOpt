@@ -28,6 +28,10 @@ from tools.desktop.matched_packaging import (
 )
 from tools.desktop.native_notices import collect_native_notices
 from tools.desktop.pyinstaller_policy import PYINSTALLER_EXCLUDES
+from tools.desktop.pyside_source_notices import (
+    collect_pyside_source_notices,
+    verify_bundled_pyside_notices,
+)
 from tools.desktop.qtbase_bundle_notices import (
     add_qtbase_notices,
     prepare_qtbase_notices,
@@ -36,7 +40,9 @@ from tools.desktop.qtbase_bundle_notices import (
 from tools.desktop.runtime_notices import collect_runtime_notices
 
 
-def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
+def prepare_notices(
+    snapshot: Path, output: Path, pyside_source_archive: Path | None = None
+) -> tuple[str, ...]:
     source_version, _ = source_bundle_versions(snapshot)
     installed_version = metadata.version("cryoopt")
     if source_version != installed_version:
@@ -53,6 +59,12 @@ def prepare_notices(snapshot: Path, output: Path) -> tuple[str, ...]:
         snapshot / "tools/desktop/notices/INDEX.md", output / "notices/INDEX.md"
     )
     collect_runtime_notices(output / "notices/runtime")
+    if pyside_source_archive is not None:
+        collect_pyside_source_notices(
+            pyside_source_archive,
+            snapshot / "tools/desktop/notices",
+            output / "notices",
+        )
     return packages
 
 
@@ -120,6 +132,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--qt-runtime-manifest", type=Path)
     parser.add_argument("--qtbase-source", type=Path)
+    parser.add_argument("--pyside-source-archive", type=Path)
     parser.add_argument(
         "--exploratory", action="store_true", help="Allow dirty WIP inputs"
     )
@@ -163,7 +176,7 @@ def main() -> int:
             for name, version in versions.items()
             if name != "cryoopt"
         )
-    packages = prepare_notices(snapshot, output)
+    packages = prepare_notices(snapshot, output, arguments.pyside_source_archive)
     command = (
         matched_command(snapshot, output, packages, matched)
         if matched is not None
@@ -177,6 +190,11 @@ def main() -> int:
             "exploratory": arguments.exploratory,
             "command": command,
             "qt_runtime_manifest": str(matched.manifest_path) if matched else None,
+            "pyside_source_archive": (
+                str(arguments.pyside_source_archive.resolve())
+                if arguments.pyside_source_archive is not None
+                else None
+            ),
             "working_directory": str(
                 matched.manifest.python_root if matched else snapshot
             ),
@@ -227,6 +245,7 @@ def main() -> int:
         add_qtbase_notices(bundle, qtbase)
         finalize_matched_bundle(bundle, matched)
         verify_qtbase_notices(bundle, qtbase)
+    verify_bundled_pyside_notices(bundle, output / "notices")
     finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0

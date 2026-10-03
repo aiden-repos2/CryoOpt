@@ -23,3 +23,9 @@ all handwritten PySide/Shiboken copyrights. Qt module, embedded third-party and
 Chromium notices must correspond to the actual rebuilt binaries. Copying these
 files does not establish that the complete bundle or its source-distribution
 obligations have been checked.
+
+With `--pyside-source-archive`, the build additionally accepts only the pinned
+official 6.11.2 source tarball, checks these seven files against its members,
+and copies six more license texts into a separate `pyside-source/` notice folder.
+That folder records archive identity and source paths but does not identify the
+wheel binaries' actual source or establish complete notice coverage.
