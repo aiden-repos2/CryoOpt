@@ -25,3 +25,6 @@ Qt publishes [WebEngine/Qt PDF 6.11.2 source](https://download.qt.io/archive/qt/
 and [PySide/Shiboken 6.11.2 source](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.2-src/pyside-setup-everywhere-src-6.11.2.tar.xz.mirrorlist).
 Their relationship to this app's exact
 wheel-derived binaries has not been established.
+If the build included the pinned PySide archive, `pyside-source/inventory.json`
+records the selected copied texts and still marks binary-source matching as
+unverified.
