@@ -213,7 +213,8 @@ class MainWindow(QMainWindow):
         self.commands["save_study"].setEnabled(
             current
             and isinstance(self.session.result, OptimizationStudy)
-            and self.session.result.result.completion_status == "complete"
+            and self.session.result.result.completion_status
+            in {"complete", "complete_unverified"}
             and not self._write_locked
         )
         saved_v2 = (

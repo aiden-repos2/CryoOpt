@@ -30,9 +30,10 @@ def test_problem_schema_has_only_typed_finite_decisions_and_metrics() -> None:
         "constraints",
     } <= set(properties)
     assert schema["$defs"]["ConstructionOption"]["properties"]["catalog_manifest"]
-    assert "redesigned_equilibrium_temperature_k" not in schema["$defs"][
-        "MetricTarget"
-    ]["properties"]["metric_id"]["enum"]
+    assert (
+        "redesigned_equilibrium_temperature_k"
+        not in schema["$defs"]["MetricTarget"]["properties"]["metric_id"]["enum"]
+    )
 
 
 def test_result_schema_requires_audit_links_and_seal_fields() -> None:
@@ -44,10 +45,13 @@ def test_result_schema_requires_audit_links_and_seal_fields() -> None:
     assert {"result_fingerprint", "artifact_hash", "problem_fingerprint"} <= set(
         schema["required"]
     )
-    assert {"assignment", "objectives", "constraints", "case_runs"} <= set(
-        candidate
-    )
+    assert {"assignment", "objectives", "constraints", "case_runs"} <= set(candidate)
     assert {"run_artifact_hash", "run_result_fingerprint", "case_id"} <= set(run)
+    assert schema["properties"]["completion_status"]["enum"] == [
+        "complete",
+        "complete_unverified",
+        "cancelled",
+    ]
 
 
 def test_export_schema_identifies_optimization_without_fake_project_identity() -> None:
@@ -63,3 +67,8 @@ def test_export_schema_identifies_optimization_without_fake_project_identity() -
     } <= set(schema["required"])
     assert "project_id" not in properties
     assert schema["additionalProperties"] is False
+    assert properties["completion_status"]["enum"] == [
+        "complete",
+        "complete_unverified",
+        "cancelled",
+    ]

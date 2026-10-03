@@ -96,8 +96,8 @@ class OptimizeActions:
         if not session.result_current or not isinstance(study, OptimizationStudy):
             self.window.show_error("Run a current optimization before saving a study.")
             return
-        if study.result.completion_status != "complete":
-            self.window.show_error("Only a complete optimization can be saved.")
+        if study.result.completion_status not in {"complete", "complete_unverified"}:
+            self.window.show_error("Only a finished optimization can be saved.")
             return
         generation = session.generation
         path, _ = QFileDialog.getSaveFileName(

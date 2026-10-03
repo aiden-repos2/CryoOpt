@@ -1,5 +1,6 @@
 """Saved optimization studies retain exact choices and linked run values."""
 
+import csv
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -24,6 +25,10 @@ from cryoopt.application.optimization_bundle import (
 from cryoopt.application.optimization_candidate_results import candidate_result
 from cryoopt.application.optimization_candidates import materialize_candidates
 from cryoopt.application.optimization_catalogs import load_optimization_catalogs
+from cryoopt.application.optimization_export import (
+    export_optimization_study,
+    verify_optimization_export,
+)
 from cryoopt.application.optimization_study_validation import (
     OptimizationStudyError,
     verify_optimization_study,
@@ -168,36 +173,21 @@ def test_zero_run_failure_cannot_keep_an_objective_value(
 ) -> None:
     study = _study(reference_bytes)
     first = study.result.candidates[0]
-    forged = CandidateResult(
-        candidate_id=first.candidate_id,
-        assignment=first.assignment,
-        source_project_fingerprint=first.source_project_fingerprint,
-        objectives=first.objectives,
-        outcome="evaluation_failed",
-        reason="simulated failure",
-        diagnostics=(
-            Diagnostic(
-                code="OPT_EVALUATION_FAILED",
-                severity=Severity.ERROR,
-                message="simulated failure",
+    with pytest.raises(ValueError, match="without runs cannot contain measured"):
+        CandidateResult(
+            candidate_id=first.candidate_id,
+            assignment=first.assignment,
+            source_project_fingerprint=first.source_project_fingerprint,
+            objectives=first.objectives,
+            outcome="evaluation_failed",
+            reason="simulated failure",
+            diagnostics=(
+                Diagnostic(
+                    code="OPT_EVALUATION_FAILED",
+                    severity=Severity.ERROR,
+                    message="simulated failure",
+                ),
             ),
-        ),
-    )
-    changed = seal_optimization_result(
-        study.problem,
-        study.result.model_copy(
-            update={"candidates": (forged, study.result.candidates[1])}
-        ),
-    )
-    surviving = tuple(
-        run for run in study.runs if run.run_id != first.case_runs[0].run_id
-    )
-    with pytest.raises(
-        OptimizationStudyError,
-        match="materializable candidate lacks verifiable forward runs",
-    ):
-        verify_optimization_study(
-            OptimizationStudy(study.problem, study.input_projects, changed, surviving)
         )
 
 
@@ -255,7 +245,100 @@ def test_runless_failure_cannot_remove_true_winner(
         )
 
 
-def test_legitimate_runless_failure_stays_visible_but_cannot_be_saved(
+def test_unverified_study_rejects_a_ranked_winner(
+    reference_bytes: bytes,
+) -> None:
+    study = _study(reference_bytes)
+    draft = materialize_candidates(study.problem, study.input_projects)[0]
+    failure = candidate_result(
+        study.problem,
+        draft,
+        (),
+        (),
+        "evaluation_failed",
+        "simulated failure",
+        (
+            Diagnostic(
+                code="OPT_EVALUATION_FAILED",
+                severity=Severity.ERROR,
+                message="simulated failure",
+            ),
+        ),
+    )
+    with pytest.raises(ValueError, match="unverified study cannot select"):
+        study.result.model_copy(
+            update={
+                "candidates": (failure, study.result.candidates[1]),
+                "completion_status": "complete_unverified",
+            }
+        )
+
+
+def test_unverified_state_requires_an_actual_runless_row(
+    reference_bytes: bytes,
+) -> None:
+    study = _study(reference_bytes)
+    with pytest.raises(ValueError, match="diagnosed failed choice"):
+        study.result.model_copy(
+            update={
+                "completion_status": "complete_unverified",
+                "selected_candidate_id": None,
+            }
+        )
+
+
+def test_resealed_missing_run_opens_only_as_unverified(
+    reference_bytes: bytes,
+    tmp_path: Path,
+) -> None:
+    study = _study(reference_bytes)
+    winner_id = study.result.selected_candidate_id
+    assert winner_id is not None
+    index = next(
+        position
+        for position, row in enumerate(study.result.candidates)
+        if row.candidate_id == winner_id
+    )
+    draft = materialize_candidates(study.problem, study.input_projects)[index]
+    failure = candidate_result(
+        study.problem,
+        draft,
+        (),
+        (),
+        "evaluation_failed",
+        "recorded failure cannot be independently confirmed",
+        (
+            Diagnostic(
+                code="OPT_EVALUATION_FAILED",
+                severity=Severity.ERROR,
+                message="recorded failure cannot be independently confirmed",
+            ),
+        ),
+    )
+    candidates = list(study.result.candidates)
+    candidates[index] = failure
+    changed = seal_optimization_result(
+        study.problem,
+        study.result.model_copy(
+            update={
+                "candidates": tuple(candidates),
+                "selected_candidate_id": None,
+                "completion_status": "complete_unverified",
+            }
+        ),
+    )
+    removed = {run.run_id for run in study.result.candidates[index].case_runs}
+    remaining = tuple(run for run in study.runs if run.run_id not in removed)
+    altered = OptimizationStudy(study.problem, study.input_projects, changed, remaining)
+    destination = tmp_path / "recorded-failure"
+    save_optimization_study(destination, altered)
+    reopened = load_optimization_study(destination)
+    assert reopened.result.completion_status == "complete_unverified"
+    assert reopened.result.selected_candidate_id is None
+    assert reopened.result.pareto_candidate_ids == ()
+
+
+def test_legitimate_runless_failure_saves_without_selection(
     reference_bytes: bytes,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -269,13 +352,81 @@ def test_legitimate_runless_failure_stays_visible_but_cannot_be_saved(
         item.outcome == "evaluation_failed" and item.diagnostics
         for item in study.result.candidates
     )
+    assert study.result.completion_status == "complete_unverified"
+    assert study.result.selected_candidate_id is None
+    assert study.result.pareto_candidate_ids == ()
     destination = tmp_path / "unverifiable-study"
-    with pytest.raises(
-        OptimizationStudyError,
-        match="materializable candidate lacks verifiable forward runs",
-    ):
-        save_optimization_study(destination, study)
-    assert not destination.exists()
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.result == study.result
+    assert reopened.runs == ()
+
+
+def test_unverified_failure_cannot_claim_different_missing_values(
+    reference_bytes: bytes,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_analysis(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("unavailable analysis resource")
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
+    study = _study(reference_bytes)
+    first = study.result.candidates[0]
+    wrong = first.model_copy(
+        update={
+            "objectives": tuple(
+                value.model_copy(update={"missing_reason": "fabricated reason"})
+                for value in first.objectives
+            )
+        }
+    )
+    changed = seal_optimization_result(
+        study.problem,
+        study.result.model_copy(
+            update={"candidates": (wrong, study.result.candidates[1])}
+        ),
+    )
+    with pytest.raises(OptimizationStudyError, match="missing-value placeholders"):
+        verify_optimization_study(
+            OptimizationStudy(study.problem, study.input_projects, changed, study.runs)
+        )
+
+
+def test_mixed_runless_failure_preserves_verified_values_but_withholds_winner(
+    reference_bytes: bytes,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = optimization_evaluation.analyze_project_bytes
+
+    def fail_one(*args: object, **kwargs: object) -> object:
+        if kwargs["source_name"] == "candidate-0001.json":
+            raise RuntimeError("unavailable analysis resource")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_one)
+    study = _study(reference_bytes)
+    failed, verified = study.result.candidates
+    assert study.result.completion_status == "complete_unverified"
+    assert failed.case_runs == () and failed.objectives[0].value is None
+    assert verified.outcome == "feasible" and verified.objectives[0].value is not None
+    assert study.result.selected_candidate_id is None
+    assert study.result.pareto_candidate_ids == ()
+    destination = tmp_path / "mixed-study"
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.result == study.result
+    assert len(reopened.runs) == 1
+    exported = tmp_path / "mixed-export"
+    manifest = export_optimization_study(reopened, exported)
+    assert verify_optimization_export(exported) == manifest
+    assert manifest.completion_status == "complete_unverified"
+    with (exported / "optimization_candidates.csv").open(newline="") as handle:
+        rows = tuple(csv.DictReader(handle))
+    assert {row["study_status"] for row in rows} == {"complete_unverified"}
+    assert all(row["is_solution"] == "false" for row in rows)
+    assert rows[0]["objective_1_value"] == ""
+    assert rows[1]["objective_1_value"] != ""
 
 
 def test_cancelled_study_contains_no_partial_rows(

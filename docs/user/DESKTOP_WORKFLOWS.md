@@ -127,11 +127,12 @@ and Pareto studies created through Python or CLI can also be opened. The
 desktop form does not yet author those broader problem types. **Export →
 Optimization tables and report** writes the current study's CSV, compact
 report/PDF and Pareto figure where applicable.
-Failed choices have no forward-run proof; any selection is best only among
-successfully evaluated, eligible choices, not a certified recommendation.
-They remain visible in the live result. If a choice that should have a forward
-run lacks one, the app refuses to save or export a completed ranking; resolve
-the failure and rerun the study.
+If a materialized choice fails before producing a verifiable forward run, the
+app can save and export the study as `complete_unverified`. Its failure details
+remain visible, but it withholds the winner and Pareto frontier even when other
+choices succeeded. Resolve the failure and rerun before treating the search as
+a recommendation. A verified selection is still only the best among supplied,
+eligible choices, not certified hardware advice.
 
 ## Save, recover, upgrade and remove
 

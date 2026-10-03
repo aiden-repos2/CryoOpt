@@ -2,6 +2,7 @@
 
 import csv
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -99,12 +100,16 @@ def test_missing_saved_run_is_rejected_before_reporting() -> None:
 
 def test_runless_failures_are_visible_in_report_and_desktop_views(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     def fail_analysis(*_args: object, **_kwargs: object) -> None:
         raise RuntimeError("unavailable source")
 
     monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
-    study = _study()
+    study = _study(pareto=True)
+    assert study.result.completion_status == "complete_unverified"
+    assert study.result.selected_candidate_id is None
+    assert study.result.pareto_candidate_ids == ()
     assert all(
         candidate.outcome == "evaluation_failed"
         for candidate in study.result.candidates
@@ -113,6 +118,30 @@ def test_runless_failures_are_visible_in_report_and_desktop_views(
     views = optimization_views(study.problem, study.result, {})
     assert "2 choices have no linked forward run" in " ".join(report.sections[0].notes)
     assert "2 choices have no linked forward run" in " ".join(views[1].notices)
+    assert "Selection was withheld" in " ".join(report.sections[2].notes)
+    assert "Selection withheld" in " ".join(views[1].notices)
+    assert [(tag.name, tag.value, tag.source.path) for tag in views[1].statuses] == [
+        ("completion_status", "complete_unverified", "/completion_status")
+    ]
+    assert "No eligible design" not in " ".join(report.sections[2].notes)
+    assert report.sections[2].tables[0].rows == ()
+    assert report.sections[2].figures == ()
+    injected = replace(views[1], rows=views[0].rows[:1])
+    guarded_figure = render_pareto_figure(injected, "svg").data.decode()
+    assert "No Pareto front is asserted" in guarded_figure
+    assert views[0].rows[0].row_id not in guarded_figure
+    destination = tmp_path / "unverified-export"
+    manifest = export_optimization_study(
+        study, destination, figure_formats=("svg",), include_pdf=True
+    )
+    assert manifest.completion_status == "complete_unverified"
+    figure = (destination / "optimization_pareto.svg").read_text()
+    assert "Selection withheld: unverified choices" in figure
+    assert "No feasible nondominated design" not in figure
+    assert "Best among evaluated" not in figure
+    pdf = (destination / "optimization_report.pdf").read_bytes()
+    assert pdf.startswith(b"%PDF")
+    assert b"/Subtype /Image" not in pdf
 
 
 def test_export_publishes_compact_report_and_figure(tmp_path: Path) -> None:

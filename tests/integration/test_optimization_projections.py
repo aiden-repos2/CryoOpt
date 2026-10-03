@@ -8,6 +8,7 @@ import pytest
 
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
+from cryoopt.contracts.diagnostics import Diagnostic, Severity
 from cryoopt.contracts.optimization_problem import (
     AuthoredDesignOption,
     InputProjectRef,
@@ -317,7 +318,29 @@ def _result_with_runs(
                 }
             )
         )
-    third = _result().candidates[2].model_copy(update={"case_runs": ()})
+    third = (
+        _result()
+        .candidates[2]
+        .model_copy(
+            update={
+                "materialized_project_fingerprint": None,
+                "case_runs": (),
+                "objectives": (
+                    MetricValue(metric=_LOAD, missing_reason="not evaluated"),
+                    MetricValue(metric=_COST, missing_reason="not evaluated"),
+                ),
+                "outcome": "invalid",
+                "reason": "not evaluated",
+                "diagnostics": (
+                    Diagnostic(
+                        code="OPT_TEST_INVALID",
+                        severity=Severity.ERROR,
+                        message="not evaluated",
+                    ),
+                ),
+            }
+        )
+    )
     return _result().model_copy(update={"candidates": (*replacements, third)})
 
 

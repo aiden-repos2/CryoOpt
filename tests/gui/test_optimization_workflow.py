@@ -18,6 +18,7 @@ from tests.integration._optimization_support import (
     ref,
 )
 
+import cryoopt.application.optimization_evaluation as optimization_evaluation
 from cryoopt.application.optimization_bundle import save_optimization_study
 from cryoopt.application.optimization_workflow import (
     OptimizationStudy,
@@ -168,6 +169,59 @@ def test_changed_project_during_choice_dialog_discards_work(
     assert window.session.active_request is None
     assert window.jobs.settled
     assert window.session.result is None
+
+
+def test_desktop_saves_and_reopens_unverified_study(
+    window: MainWindow,
+    qtbot: QtBot,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = tmp_path / "project.json"
+    bundle = tmp_path / "unverified-study"
+    _open_source(window, source)
+
+    def fail_analysis(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("forward run unavailable")
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_analysis)
+    monkeypatch.setattr(
+        OptimizationDialog,
+        "exec",
+        lambda _dialog: QDialog.DialogCode.Accepted,
+    )
+    window.optimization.optimize()
+    qtbot.waitUntil(lambda: window.session.result_current, timeout=30000)
+    qtbot.waitUntil(lambda: window.jobs.settled, timeout=30000)
+    study = window.session.result
+    assert isinstance(study, OptimizationStudy)
+    assert study.result.completion_status == "complete_unverified"
+    assert study.result.selected_candidate_id is None
+    assert "Selection withheld" in window.result_summary
+    assert window.commands["save_study"].isEnabled()
+    assert "Selection withheld" in " ".join(window.results.views[1].notices)
+
+    monkeypatch.setattr(
+        QFileDialog,
+        "getSaveFileName",
+        lambda *args, **kwargs: (str(bundle), ""),
+    )
+    window.optimization.save_study()
+    qtbot.waitUntil(lambda: window.jobs.settled, timeout=30000)
+    assert (bundle / "result.json").is_file()
+
+    _open_source(window, source)
+    monkeypatch.setattr(
+        QFileDialog,
+        "getExistingDirectory",
+        lambda *args, **kwargs: str(bundle),
+    )
+    window.optimization.open_study()
+    qtbot.waitUntil(lambda: window.session.result_current, timeout=30000)
+    reopened = window.session.result
+    assert isinstance(reopened, OptimizationStudy)
+    assert reopened.result.checksum == study.result.checksum
+    assert "Selection withheld" in window.result_summary
 
 
 def test_authored_study_opens_without_using_bundle_input_as_project_path(

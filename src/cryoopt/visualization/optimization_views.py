@@ -22,7 +22,7 @@ from cryoopt.visualization.optimization_cost_views import (
     cost_basis_table,
 )
 from cryoopt.visualization.view_cells import ViewSource, source_cell, source_statuses
-from cryoopt.visualization.view_types import TableColumn, ViewRow, ViewSpec
+from cryoopt.visualization.view_types import StatusTag, TableColumn, ViewRow, ViewSpec
 
 _UNITS = {
     "stage_cooling_required_w": "W",
@@ -58,6 +58,7 @@ def optimization_views(
         problem, result, source, columns, range(len(result.candidates)), bases
     )
     runless_count = runless_failure_count(result)
+    selection_withheld = result.completion_status == "complete_unverified"
     runless_notice = (
         (
             (
@@ -101,14 +102,19 @@ def optimization_views(
         columns,
         solution_rows,
         (
-            "Best among successfully evaluated, supplied choices; not a certified "
-            "hardware recommendation.",
+            (
+                "Selection withheld: some choices could not be checked against a "
+                "forward run. No winner or Pareto front is asserted."
+                if selection_withheld
+                else "Best among successfully evaluated, supplied choices; not a "
+                "certified hardware recommendation."
+            ),
             *runless_notice,
             *(
                 ("Search was cancelled; no partial result was sealed.",)
                 if result.completion_status == "cancelled"
                 else ("No eligible design was found; inspect candidate outcomes.",)
-                if not selected
+                if not selected and not selection_withheld
                 else ()
             ),
             *(
@@ -121,6 +127,7 @@ def optimization_views(
             ),
             *cost_basis_notice(problem, result, bases),
         ),
+        source_statuses(source, "", ("completion_status",)),
     )
     views: tuple[ViewSpec, ...] = (
         candidate_table,
@@ -243,6 +250,7 @@ def _table(
     columns: tuple[TableColumn, ...],
     rows: tuple[ViewRow, ...],
     notices: tuple[str, ...],
+    statuses: tuple[StatusTag, ...] = (),
 ) -> ViewSpec:
     return ViewSpec(
         view_id,
@@ -252,6 +260,7 @@ def _table(
         result.result_fingerprint,
         columns,
         rows,
+        statuses=statuses,
         notices=notices,
     )
 

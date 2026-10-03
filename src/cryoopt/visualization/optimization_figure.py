@@ -37,6 +37,16 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
     )
     if len(objectives) not in (2, 3):
         raise ValueError("Pareto view requires two or three objectives")
+    selection_withheld = any(
+        status.name == "completion_status"
+        and status.value == "complete_unverified"
+        and status.source.checksum == view.source_checksum
+        and status.source.path == "/completion_status"
+        for status in view.statuses
+    )
+    title = (
+        "Selection withheld: unverified choices" if selection_withheld else view.title
+    )
     description = json.dumps(
         {
             "artifact_hash": view.source_checksum,
@@ -45,12 +55,15 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
             "x_source_column": objectives[0].column_id,
             "y_source_column": objectives[1].column_id,
             "third_objective_in_frontier": len(objectives) == 3,
+            "selection_withheld": selection_withheld,
         },
         sort_keys=True,
         separators=(",", ":"),
     )
     with mpl.rc_context(cast(Any, _RC_PARAMS)):
-        figure = _figure(view, objectives[0].label, objectives[1].label)
+        figure = _figure(
+            view, objectives[0].label, objectives[1].label, selection_withheld
+        )
         buffer = BytesIO()
         if output_format == "png":
             canvas = FigureCanvasAgg(figure)
@@ -58,7 +71,7 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
                 buffer,
                 metadata={
                     "Software": "CryoOpt",
-                    "Title": view.title,
+                    "Title": title,
                     "Description": description,
                 },
             )
@@ -69,7 +82,7 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
                 metadata={
                     "Creator": "CryoOpt",
                     "Date": "1970-01-01T00:00:00Z",
-                    "Title": view.title,
+                    "Title": title,
                     "Description": description,
                 },
             )
@@ -84,17 +97,25 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
     )
 
 
-def _figure(view: ViewSpec, x_label: str, y_label: str) -> Figure:
+def _figure(
+    view: ViewSpec, x_label: str, y_label: str, selection_withheld: bool
+) -> Figure:
     figure = Figure(figsize=(7.2, 5.4), dpi=120, layout="constrained")
     axes = figure.add_subplot()
-    axes.set_title(view.title)
+    axes.set_title(
+        "Selection withheld: unverified choices" if selection_withheld else view.title
+    )
     axes.set_xlabel(x_label)
     axes.set_ylabel(y_label)
-    if not view.rows:
+    if selection_withheld or not view.rows:
         axes.text(
             0.5,
             0.5,
-            "No feasible nondominated design",
+            (
+                "Selection withheld: unverified choices"
+                if selection_withheld
+                else "No feasible nondominated design"
+            ),
             ha="center",
             va="center",
             transform=axes.transAxes,
@@ -126,7 +147,9 @@ def _figure(view: ViewSpec, x_label: str, y_label: str) -> Figure:
                     fontsize=7,
                 )
     axes.grid(linestyle=":", linewidth=0.6, alpha=0.7)
-    if any(column.column_id == "objective_2" for column in view.columns):
+    if selection_withheld:
+        figure.text(0.02, 0.01, "No Pareto front is asserted.", fontsize=7)
+    elif any(column.column_id == "objective_2" for column in view.columns):
         figure.text(
             0.02,
             0.01,

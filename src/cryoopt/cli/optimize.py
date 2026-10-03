@@ -113,6 +113,11 @@ def run_optimize(arguments: Namespace) -> int:
         "pareto_candidate_ids": result.pareto_candidate_ids,
         "output_directory": str(Path(arguments.output).resolve()),
     }
+    if result.completion_status == "complete_unverified":
+        summary["selection_note"] = (
+            "Selection withheld: some choices have no checkable forward run. "
+            "Inspect saved candidate failures."
+        )
     print(json.dumps(summary, sort_keys=True))
     return 0
 

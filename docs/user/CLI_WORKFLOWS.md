@@ -76,12 +76,12 @@ If a project or cable choice pins a bundled catalog, pass its exact JSON snapsho
 with `--catalog` for each distinct pinned catalog. Missing, extra, duplicate, or
 hash-mismatched snapshots are rejected. Local project-relative catalogs are
 loaded from their declared paths beside the source projects.
-An `evaluation_failed` choice has no verifiable forward run; any selection is
-best only among successfully evaluated, eligible choices. Saved SHA-256 hashes
-check internal consistency, not the identity of the study author.
-The live result still lists such failures. A completed ranking cannot be saved
-or exported if a choice that should have a forward run lacks it; fix the
-underlying failure and rerun instead of treating that choice as a proved loss.
+If a materialized choice fails before producing a verifiable forward run, the
+study is saved as `complete_unverified`. Its failure details remain available,
+but no winner or Pareto frontier is reported, even if other choices succeeded.
+Fix the failure and rerun before treating the search as a recommendation. A
+`complete` study can select only eligible choices with linked runs. Saved
+checksums can detect changes to a study. They cannot identify its author.
 
 The original v0.1 analysis services are synchronous. The optimization Python
 service additionally accepts a cancellation callback; the CLI runs to completion.
@@ -97,7 +97,10 @@ identifies the problem/result fingerprints and checksums for every file. Keep
 the original study directory: the derived export links to its run hashes but
 does not copy private project and run JSON into the export. A completed study
 with no eligible candidate exports an empty solution table rather than a
-fallback recommendation.
+fallback recommendation. A `complete_unverified` study can export its candidate
+diagnostics, but has an empty solution table and no asserted Pareto frontier.
+If a figure was requested, it explicitly says selection was withheld instead
+of drawing a front; the PDF report omits the Pareto figure.
 
 Successful and handled runtime outcomes write exactly one JSON result or typed
 error envelope to standard output. For `validate`, `analyze`, and `compare`,

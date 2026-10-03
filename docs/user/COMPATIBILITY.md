@@ -11,7 +11,7 @@ Use Python 3.12 or 3.13. Results are conceptual estimates.
 | Analysis run | 1, 2 | Matches the analyzed project | Immutable result with checked source and result identities. |
 | Scenario diff | 1, 2 | Matches its project | Each saved diff is checked for internal consistency. |
 | Catalog JSON / CSV exchange | Published catalog-v1 JSON shape; CSV exchange 1 | Same JSON shape / CSV exchange 1 | JSON has no document-version field: `manifest.catalog_version` is the data revision. CSV metadata has `exchange_schema_version=1`. Exact manifest and content pins are required. |
-| Optimization problem/result/study | 1 | 1 | A saved study pins its problem, inputs and linked runs. |
+| Optimization problem/result/study | 1 | 1 | A saved study pins its problem, inputs and linked runs. Newer readers accept existing `complete` and `cancelled` studies; `complete_unverified` preserves runless failures without a selection. Older `0.1.0a3` readers may reject that newer v1 status. |
 | Analysis export, reproducibility report, optimization export | 1 | 1 | Derived outputs do not change their source run or study. |
 
 Version numbers identify document contracts, not measured accuracy. Unknown
