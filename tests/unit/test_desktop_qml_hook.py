@@ -69,6 +69,10 @@ def test_hooks_filter_unused_plugins_before_returning_binary_dependencies(
         (f"{plugin_root}/platforms/libqxcb{suffix}", f"{destination}/platforms"),
         (f"{plugin_root}/imageformats/libqjpeg{suffix}", f"{destination}/imageformats"),
         (
+            f"{plugin_root}/imageformats/libqpdfpreview{suffix}",
+            f"{destination}/imageformats",
+        ),
+        (
             f"{plugin_root}/platforminputcontexts/libqtvirtualkeyboardplugin-extra{suffix}",
             f"{destination}/platforminputcontexts",
         ),
@@ -86,6 +90,7 @@ def test_hooks_filter_unused_plugins_before_returning_binary_dependencies(
             f"{plugin_root}/qmltooling/libqmldbg_tcp{suffix}",
             f"{destination}/qmltooling",
         ),
+        (f"{plugin_root}/imageformats/libqpdf{suffix}", f"{destination}/imageformats"),
     ]
     binaries = [*retained[:4], *excluded, *retained[4:]]
     data = [("qtdeclarative_en.qm", "PySide6/Qt/translations")]
