@@ -5,7 +5,6 @@ from typing import cast
 
 from cryoopt.contracts.optimization_problem import OptimizationProblem
 from cryoopt.contracts.optimization_result import (
-    CandidateResult,
     OptimizationResult,
     runless_failure_count,
     validate_result_against_problem,
@@ -17,25 +16,17 @@ from cryoopt.contracts.optimization_saved_basis import (
 from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.immutable import deep_freeze
 from cryoopt.json_types import JsonValue
+from cryoopt.visualization.optimization_candidate_fields import (
+    candidate_columns,
+    candidate_paths,
+    column_unit,
+)
 from cryoopt.visualization.optimization_cost_views import (
     cost_basis_notice,
     cost_basis_table,
 )
 from cryoopt.visualization.view_cells import ViewSource, source_cell, source_statuses
 from cryoopt.visualization.view_types import StatusTag, TableColumn, ViewRow, ViewSpec
-
-_UNITS = {
-    "stage_cooling_required_w": "W",
-    "stage_capacity_required_w": "W",
-    "stage_margin_w": "W",
-    "smallest_stage_margin_w": "W",
-    "required_circulation_mol_s": "mol/s",
-    "excited_population": "1",
-    "readout_occupation": "1",
-    "cable_mass_kg": "kg",
-    "cable_delay_s": "s",
-    "cable_attenuation_db": "dB",
-}
 
 
 def optimization_views(
@@ -53,7 +44,7 @@ def optimization_views(
             deep_freeze(result.model_dump(mode="json", exclude_none=False)),
         ),
     )
-    columns = _candidate_columns(problem)
+    columns = candidate_columns(problem)
     all_rows = _candidate_rows(
         problem, result, source, columns, range(len(result.candidates)), bases
     )
@@ -141,37 +132,6 @@ def optimization_views(
     return views
 
 
-def _candidate_columns(problem: OptimizationProblem) -> tuple[TableColumn, ...]:
-    assignment_columns = (
-        (
-            ("construction", "Cable construction"),
-            ("count", "Cable count option"),
-        )
-        if problem.mode == "generated_cable"
-        else (("design", "Design option"),)
-    )
-    return (
-        TableColumn("candidate_id", "Candidate"),
-        *(TableColumn(key, label) for key, label in assignment_columns),
-        TableColumn("outcome", "Outcome"),
-        TableColumn("reason", "Blocking reason"),
-        *(
-            TableColumn(
-                f"objective_{index}", f"{item.metric.metric_id} ({item.direction})"
-            )
-            for index, item in enumerate(problem.objectives)
-        ),
-        *(
-            TableColumn(f"missing_reason_{index}", f"Objective {index + 1} reason")
-            for index in range(len(problem.objectives))
-        ),
-        TableColumn("source_project_fingerprint", "Source project fingerprint"),
-        TableColumn(
-            "materialized_project_fingerprint", "Candidate project fingerprint"
-        ),
-    )
-
-
 def _candidate_rows(
     problem: OptimizationProblem,
     result: OptimizationResult,
@@ -184,7 +144,7 @@ def _candidate_rows(
     for index in indexes:
         candidate = result.candidates[index]
         base = f"/candidates/{index}"
-        paths = _candidate_paths(problem, candidate, base)
+        paths = candidate_paths(problem, candidate, base)
         tags = source_statuses(source, base, ("outcome",))
         rows.append(
             ViewRow(
@@ -194,7 +154,7 @@ def _candidate_rows(
                         source,
                         f"optimization:{candidate.candidate_id}:{column.column_id}",
                         paths[column.column_id],
-                        unit=_column_unit(problem, candidate, column.column_id, bases),
+                        unit=column_unit(problem, candidate, column.column_id, bases),
                         statuses=tags,
                         missing_text="—"
                         if column.column_id.startswith("missing_reason_")
@@ -208,39 +168,6 @@ def _candidate_rows(
             )
         )
     return tuple(rows)
-
-
-def _candidate_paths(
-    problem: OptimizationProblem, candidate: CandidateResult, base: str
-) -> dict[str, str]:
-    paths = {
-        "candidate_id": f"{base}/candidate_id",
-        "outcome": f"{base}/outcome",
-        "reason": f"{base}/reason",
-        "source_project_fingerprint": f"{base}/source_project_fingerprint",
-        "materialized_project_fingerprint": f"{base}/materialized_project_fingerprint",
-    }
-    for index, assignment in enumerate(candidate.assignment):
-        paths[assignment.decision_id] = f"{base}/assignment/{index}/option_id"
-    for index in range(len(problem.objectives)):
-        paths[f"objective_{index}"] = f"{base}/objectives/{index}/value"
-        paths[f"missing_reason_{index}"] = f"{base}/objectives/{index}/missing_reason"
-    return paths
-
-
-def _column_unit(
-    problem: OptimizationProblem,
-    candidate: CandidateResult,
-    column_id: str,
-    bases: Mapping[tuple[str, int], SavedCostBasis],
-) -> str | None:
-    if not column_id.startswith("objective_"):
-        return None
-    index = int(column_id.removeprefix("objective_"))
-    if problem.objectives[index].metric.metric_id == "ownership_total":
-        basis = bases.get((candidate.candidate_id, index))
-        return basis.cost.currency if basis is not None else None
-    return _UNITS.get(problem.objectives[index].metric.metric_id)
 
 
 def _table(
