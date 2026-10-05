@@ -191,12 +191,9 @@ class MainWindow(QMainWindow):
         self.commands["convert_v2"].setEnabled(
             type(version) is int and version == 1 and not self._write_locked
         )
-        self.commands["undo"].setEnabled(
-            self.session.can_undo and not self._write_locked
-        )
-        self.commands["redo"].setEnabled(
-            self.session.can_redo and not self._write_locked
-        )
+        unlocked = not self._write_locked
+        self.commands["undo"].setEnabled(self.session.can_undo and unlocked)
+        self.commands["redo"].setEnabled(self.session.can_redo and unlocked)
         self.commands["cancel"].setEnabled(
             self.session.active_request is not None and not self._write_locked
         )
