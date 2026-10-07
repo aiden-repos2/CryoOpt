@@ -43,11 +43,12 @@ def frozen(
     monkeypatch.setattr(audit, "_carchive_reader", lambda path: archive)
     monkeypatch.setattr(audit.metadata, "packages_distributions", lambda: owners)
     real_version = audit.metadata.version
+    known_versions = {"pyinstaller": "6.22.2", "Pillow": "12.3.0"}
     monkeypatch.setattr(
         audit.metadata,
         "version",
-        lambda name: {"pyinstaller": "6.22.2", "Pillow": "12.3.0"}.get(
-            name, real_version(name)
+        lambda name: (
+            known_versions[name] if name in known_versions else real_version(name)
         ),
     )
     records = [
