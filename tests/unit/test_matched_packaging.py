@@ -214,7 +214,8 @@ def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
     def python_audit(
         bundle: Path, notice_root: Path, *, analysis_toc: Path
     ) -> dict[str, object]:
-        assert bundle == output / "dist/CryoOpt.app"
+        expected = "CryoOpt.app" if sys.platform == "darwin" else "CryoOpt"
+        assert bundle == output / "dist" / expected
         assert notice_root == output / "notices"
         assert analysis_toc == output / "work/matched_runtime/Analysis-00.toc"
         events.append("python-audit")
