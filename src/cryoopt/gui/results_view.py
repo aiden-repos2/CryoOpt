@@ -2,11 +2,11 @@
 
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QHBoxLayout,
     QLabel,
     QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -39,10 +39,8 @@ class ResultsView(QWidget):
         self.selector.currentIndexChanged.connect(self._selected)
         selection = QHBoxLayout()
         selection.addWidget(self.selector, 1)
-        self.details = QToolButton()
-        self.details.setText("Details")
+        self.details = QCheckBox("Show details")
         self.details.setAccessibleName("Show complete result status and source details")
-        self.details.setCheckable(True)
         self.details.setChecked(True)
         self.details.toggled.connect(self.summary.setVisible)
         selection.addWidget(self.details)
