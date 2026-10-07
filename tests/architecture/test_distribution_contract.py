@@ -2,6 +2,7 @@ import ast
 import re
 import subprocess
 import sys
+import tarfile
 import tomllib
 from pathlib import Path
 
@@ -68,11 +69,43 @@ def test_source_distribution_manifest_carries_developer_and_test_inputs() -> Non
     assert "recursive-include tests *.py" in entries
     assert "recursive-include tools *.py" in entries
     assert "recursive-include tools/desktop *.spec" in entries
+    assert "recursive-include tools/desktop Dockerfile *.md" in entries
     assert "recursive-include tools/desktop/notices *.json *.txt *.md *.h" in entries
     assert (
         "recursive-include tools/desktop/qt_patches "
         "CMakeLists.txt *.md *.mm *.cpp *.h *.patch"
     ) in entries
+
+
+def test_built_source_distribution_contains_rebuild_inputs(tmp_path: Path) -> None:
+    build = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "build",
+            "--sdist",
+            "--outdir",
+            str(tmp_path),
+        ],
+        cwd=ROOT,
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert build.returncode == 0, build.stderr
+
+    with tarfile.open(next(tmp_path.glob("cryoopt-*.tar.gz")), "r:gz") as source:
+        files = {
+            Path(*Path(member.name).parts[1:]).as_posix()
+            for member in source
+            if member.isfile()
+        }
+
+    assert {
+        "tools/desktop/Dockerfile",
+        "tools/desktop/README.md",
+    } <= files
+    assert not {".gitattributes", ".gitignore", ".github/workflows/ci.yml"} & files
 
 
 def test_core_import_does_not_require_optional_reportlab() -> None:
