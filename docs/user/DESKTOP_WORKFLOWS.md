@@ -4,7 +4,10 @@ CryoOpt uses the same calculations in the desktop app, CLI and Python package.
 
 ## Install and launch
 
-From this checkout with Python 3.12 or 3.13:
+On macOS, stock Qt 6.11.2 has known accessibility issues. See the
+[desktop build guide](../../tools/desktop/README.md) for the optional patched runtime.
+
+The ordinary source-install commands, with Python 3.12 or 3.13, are:
 
 ```console
 python -m venv .venv
@@ -77,8 +80,8 @@ it does not rerun analysis or save a project. The **Table** tab keeps the exact
 result values available. “Chart document loaded” confirms the page loaded, not
 that every graph has finished drawing.
 
-**Details** shows the full status and notices above the table. At small window
-sizes or large text sizes, hide it temporarily for more table space. Hidden
+The **Show details** checkbox shows the full status and notices above the table.
+At small window sizes or large text sizes, uncheck it for more table space. Hidden
 details are not removed from the result, and are shown again for a new result.
 
 Work runs in the background. **Discard pending result** acknowledges cancellation

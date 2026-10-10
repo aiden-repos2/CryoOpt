@@ -55,7 +55,9 @@ def test_warm_source_shell_becomes_keyboard_interactive(
         before = perf_counter()
         window = MainWindow(tmp_path / str(index))
         try:
-            window.show()
+            with qtbot.waitExposed(window, timeout=10000):
+                window.show()
+            window.raise_()
             window.activateWindow()
             qtbot.waitUntil(window.isActiveWindow, timeout=10000)
             QApplication.processEvents()

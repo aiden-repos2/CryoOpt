@@ -32,6 +32,36 @@ print(outcome.status)
 `ValidationReport`; invalid scientific input is a typed outcome rather than a
 normal traceback.
 
+### Installed synthetic reference
+
+This example also works outside a source checkout, using the small synthetic
+project included in the package:
+
+```python
+from cryoopt import (
+    AnalysisRun,
+    analyze_project_bytes,
+    load_reference_project,
+    reference_project_bytes,
+    validate_project_bytes,
+)
+
+data = reference_project_bytes()
+project = load_reference_project()
+validation = validate_project_bytes(data)
+run = analyze_project_bytes(data)
+if not isinstance(run, AnalysisRun):
+    raise RuntimeError(run.diagnostics)
+
+print(project.project_id, validation.status.value)
+stage = run.stage_balances[0]
+print(stage.cooling_required_w, stage.margin_w)  # 0.004 W, 0.001 W.
+```
+
+These are analytical fixture values, not measured refrigerator performance.
+
+### Version-two projects
+
 Version 2 adds optional system-specific studies without changing this analysis
 entry point. Existing version 1 projects remain supported:
 

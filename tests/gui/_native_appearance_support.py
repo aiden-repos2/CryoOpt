@@ -83,7 +83,9 @@ def native_desktop(
         font.setPointSizeF(font.pointSizeF() * scale)
         window.setFont(font)
         window.resize(1280, 900)
-        window.show()
+        with qtbot.waitExposed(window, timeout=10000):
+            window.show()
+        window.raise_()
         window.activateWindow()
         qtbot.waitUntil(window.isActiveWindow, timeout=10000)
         yield desktop
