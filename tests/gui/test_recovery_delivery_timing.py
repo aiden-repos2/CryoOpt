@@ -1,11 +1,12 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 from uuid import uuid4
 
 import pytest
-from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 from tests.gui.test_workflow_boundaries import Desktop
 from tests.gui.test_workflow_boundaries import desktop as desktop
@@ -49,7 +50,6 @@ def test_recovery_check_waits_for_actual_modal_delivery(
     recovery_path = window.recovery.store.save(record)
     original_copy = recovery_path.read_bytes()
     driver = RecoveryDialogs(window)
-    driver.timer.stop()
     driver.expect(DialogChoice("Inspect local draft", button_label))
     validations: list[bool] = []
     followups: list[bool] = []
@@ -102,16 +102,36 @@ def test_recovery_check_waits_for_actual_modal_delivery(
 
     monkeypatch.setattr(window, "bind_session", bind_session)
     original_exec = QMessageBox.exec
+    modal_events: list[dict[str, object]] = []
+    watchdog_fired: list[bool] = []
 
     def modal_exec(dialog: QMessageBox) -> int:
+        def record(point: str) -> None:
+            clicked = dialog.clickedButton()
+            modal_events.append(
+                {
+                    "point": point,
+                    "clicked_button": clicked.text() if clicked is not None else None,
+                    "visible": dialog.isVisible(),
+                    "native_proxy": dialog.testAttribute(
+                        Qt.WidgetAttribute.WA_DontShowOnScreen
+                    ),
+                    "result": dialog.result(),
+                }
+            )
+
+        dialog.buttonClicked.connect(lambda _: record("button_clicked"))
+        dialog.finished.connect(lambda _: record("finished"))
         dialog.finished.connect(lambda _: observe_delivery("dialog_finished"))
         watchdog = QTimer(dialog)
         watchdog.setSingleShot(True)
+        watchdog.timeout.connect(lambda: watchdog_fired.append(True))
         watchdog.timeout.connect(dialog.reject)
         watchdog.start(5000)
-        QTimer.singleShot(0, driver.advance)
         try:
-            return original_exec(dialog)
+            result = original_exec(dialog)
+            record("exec_return")
+            return result
         finally:
             watchdog.stop()
 
@@ -123,6 +143,20 @@ def test_recovery_check_waits_for_actual_modal_delivery(
         qtbot.waitUntil(
             lambda: any(item.request == open_request for item in completed),
             timeout=10000,
+        )
+        print(
+            json.dumps(
+                {
+                    "check": "recovery-modal-delivery",
+                    "qt_platform": QApplication.platformName(),
+                    "requested_button": button_label,
+                    "modal_events": modal_events,
+                    "watchdog_fired": bool(watchdog_fired),
+                    "delivery_snapshots": snapshots,
+                    "driver_clicked": driver.clicked,
+                },
+                sort_keys=True,
+            )
         )
         assert not failures
         expected_points = ["dialog_finished"]
