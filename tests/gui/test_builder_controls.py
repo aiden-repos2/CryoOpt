@@ -19,8 +19,10 @@ def _builder(qtbot: QtBot, draft: Draft) -> tuple[SystemBuilder, list[Draft]]:
     snapshots: list[Draft] = []
     builder.draft_changed.connect(snapshots.append)
     builder.set_draft(draft)
-    with qtbot.waitActive(builder, timeout=10000):
+    with qtbot.waitExposed(builder, timeout=10000):
         builder.show()
+    with qtbot.waitActive(builder, timeout=10000):
+        builder.raise_()
         builder.activateWindow()
     return builder, snapshots
 
@@ -94,21 +96,28 @@ def test_requested_field_focus_survives_window_reactivation(
     builder, snapshots = _builder(qtbot, json.loads(reference_bytes))
     other = QLineEdit()
     qtbot.addWidget(other)
-    with qtbot.waitActive(other, timeout=10000):
+    with qtbot.waitExposed(other, timeout=10000):
         other.show()
+    with qtbot.waitActive(other, timeout=10000):
+        other.raise_()
         other.activateWindow()
     assert not builder.isActiveWindow()
     path = "/scenarios/0/system/nodes/1/temperature/value"
     assert builder.focus_path(path)
     focused = _line(builder, path)
     with qtbot.waitActive(builder, timeout=10000):
+        builder.raise_()
         builder.activateWindow()
     qtbot.waitUntil(lambda: QApplication.focusWidget() is focused, timeout=10000)
     focused.selectAll()
     QTest.keyClicks(focused, "4.25")
-    assert value_at(
-        snapshots[-1], ("scenarios", 0, "system", "nodes", 1, "temperature", "value")
-    ) == 4.25
+    assert (
+        value_at(
+            snapshots[-1],
+            ("scenarios", 0, "system", "nodes", 1, "temperature", "value"),
+        )
+        == 4.25
+    )
     assert other.text() == ""
 
 
