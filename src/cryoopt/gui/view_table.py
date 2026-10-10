@@ -83,6 +83,7 @@ class ViewTable(QTableView):
         self.source_model = ViewTableModel(self)
         self.setModel(self.source_model)
         self.setAccessibleName("Exact source values behind the selected chart")
+        self.setTabKeyNavigation(False)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
         self.setAlternatingRowColors(True)
         self.setWordWrap(False)

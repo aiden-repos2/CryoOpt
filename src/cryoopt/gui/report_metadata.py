@@ -99,6 +99,7 @@ class ReportMetadataTable(QTableView):
         self.source_model = ReportMetadataModel(self)
         self.setModel(self.source_model)
         self.setAccessibleName(name)
+        self.setTabKeyNavigation(False)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
         self.setAlternatingRowColors(True)
         self.setWordWrap(False)

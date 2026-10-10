@@ -17,8 +17,10 @@ def test_save_uses_the_actual_focused_filename_editor(
     dialog.setWindowTitle("Save local draft")
     dialog.setDirectory(str(tmp_path))
     dialog.selectFile("project.cryodraft")
-    with qtbot.waitActive(dialog):
+    with qtbot.waitExposed(dialog):
         dialog.show()
+    with qtbot.waitActive(dialog):
+        dialog.raise_()
         dialog.activateWindow()
     editor = dialog.findChild(QLineEdit, "fileNameEdit")
     assert editor is not None

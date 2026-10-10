@@ -169,6 +169,7 @@ Menus show the platform's shortcuts for New/Open/Save, Undo/Redo, Validate,
 Analyze, Compare and reports. Tab/Shift+Tab navigate controls; Enter activates a
 diagnostic. Escape discards a pending result when available. All charts have
 keyboard-accessible tables; report figures have exact-value tables too.
+Use arrow keys within tables; Tab/Shift+Tab leave a table for another control.
 
 **View → Diagnostics** (Ctrl+D) shows or hides the diagnostic panel; new
 diagnostics show it automatically. Operation and recovery messages are read-only
