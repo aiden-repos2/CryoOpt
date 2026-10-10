@@ -61,7 +61,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(notice)
         selection = QHBoxLayout()
         self.state_label = QLabel()
-        self.state_label.setAccessibleName("Project session state")
+        self.state_label.setAccessibleDescription("Project session state")
         selection.addWidget(self.state_label, 1)
         label = QLabel("Scenario:")
         self.scenario = QComboBox()

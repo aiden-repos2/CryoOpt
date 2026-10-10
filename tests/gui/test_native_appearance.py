@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QAccessible, QPalette
 from PySide6.QtWidgets import QApplication, QLineEdit
 from pytestqt.qtbot import QtBot
 from tests.gui._export_support import prepare_result
@@ -46,7 +46,12 @@ def test_native_cocoa_appearance_controls(
         window.results.tabs.setCurrentWidget(window.results.table)
         window.results.table.selectRow(0)
         window.results.table.setFocus()
-        assert window.results.status.accessibleName()
+        assert (
+            QAccessible.queryAccessibleInterface(window.results.status).text(
+                QAccessible.Text.Name
+            )
+            == window.results.status.text()
+        )
         snapshots.append(snapshot(window, tmp_path / "results.png"))
 
         window.result_actions.compose_report()
@@ -61,7 +66,12 @@ def test_native_cocoa_appearance_controls(
         window.report.tabs.setCurrentIndex(1)
         window.report.table.selectRow(0)
         window.report.table.setFocus()
-        assert window.report.identity.accessibleName()
+        assert (
+            QAccessible.queryAccessibleInterface(window.report.identity).text(
+                QAccessible.Text.Name
+            )
+            == window.report.identity.text()
+        )
         snapshots.append(snapshot(window, tmp_path / "report.png"))
         evidence = {
             "check": "native-cocoa-appearance-controls",
