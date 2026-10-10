@@ -80,7 +80,7 @@ class SystemBuilder(QWidget):
         layout.addWidget(split, 1)
         self.message = QLabel()
         self.message.setWordWrap(True)
-        self.message.setAccessibleName("Builder edit message")
+        self.message.setAccessibleDescription("Builder edit message")
         layout.addWidget(self.message)
         self.set_draft({})
 

@@ -27,7 +27,7 @@ class ReportPreview(QWidget):
         layout = QVBoxLayout(self)
         self.identity = QLabel("No report composed. A current result is required.")
         self.identity.setWordWrap(True)
-        self.identity.setAccessibleName("Report source and disclosure policy")
+        self.identity.setAccessibleDescription("Report source and disclosure policy")
         layout.addWidget(self.identity)
         self.sections = _selector("Report section")
         self.sections.currentIndexChanged.connect(self._section_selected)

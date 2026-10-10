@@ -92,7 +92,7 @@ class CollectionForm(QWidget):
             "Select an item to edit. Reordering never changes stable IDs."
         )
         self.message.setWordWrap(True)
-        self.message.setAccessibleName("Collection edit message")
+        self.message.setAccessibleDescription("Collection edit message")
         self.layout_box.addWidget(self.message)
         self.setFocusProxy(self.tree)
 

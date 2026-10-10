@@ -61,7 +61,7 @@ class PlotView(QWidget):
         self.status.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
-        self.status.setAccessibleName("Chart loading status")
+        self.status.setAccessibleDescription("Chart loading status")
         self.retry = QPushButton("Retry chart")
         self.retry.setAccessibleName("Retry loading the current chart")
         self.retry.setEnabled(False)
