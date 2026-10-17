@@ -6,6 +6,7 @@ import stat
 import tarfile
 from pathlib import Path, PurePosixPath
 
+from tools.desktop import webengine_rust_notices as rust
 from tools.desktop.build_inventory import file_hash, write_json
 from tools.desktop.pyside_source_notices import _wheel_versions
 from tools.desktop.webengine_source_credits import (
@@ -55,7 +56,8 @@ def _archive_texts(
     selected = set(SOURCE_FILES + OPTIONAL_SOURCE_FILES)
     wanted = selected | inputs.keys()
     payloads: dict[str, bytes] = {}
-    expanded = total = 0
+    expanded = total = rust_total = 0
+    rust_paths: set[str] = set()
     with tarfile.open(path, "r|xz") as archive:
         for count, member in enumerate(archive, start=1):
             expanded += member.size
@@ -63,12 +65,17 @@ def _archive_texts(
                 raise ValueError("WebEngine source archive exceeds collection limits")
             prefix = ROOT + "/"
             relative = member.name.removeprefix(prefix)
-            if not member.name.startswith(prefix) or relative not in wanted:
+            if not member.name.startswith(prefix):
+                continue
+            rust_notice = rust.is_rust_notice(relative)
+            if relative not in wanted and not rust_notice:
                 continue
             if (
                 relative in payloads
                 or not member.isfile()
-                or not 0 < member.size <= _FILE_LIMIT
+                or not 0
+                < member.size
+                <= (rust.FILE_LIMIT if rust_notice else _FILE_LIMIT)
             ):
                 raise ValueError(f"WebEngine source member is invalid: {relative}")
             stream = archive.extractfile(member)
@@ -77,6 +84,14 @@ def _archive_texts(
             with stream:
                 payload = stream.read(_FILE_LIMIT + 1)
             total += len(payload)
+            if rust_notice:
+                rust_paths.add(relative)
+                rust_total += len(payload)
+                if (
+                    len(rust_paths) > rust.MEMBER_LIMIT
+                    or rust_total > rust.PAYLOAD_LIMIT
+                ):
+                    raise ValueError("Rust source notices exceed collection limits")
             if len(payload) != member.size or total > _PAYLOAD_LIMIT:
                 raise ValueError("WebEngine source payload changed or exceeds limits")
             if relative in inputs:
@@ -96,10 +111,11 @@ def _archive_texts(
     )
     if versions != [VERSION.encode()]:
         raise ValueError("WebEngine source module version differs from pinned archive")
+    rust.rust_summary({path: payloads[path] for path in rust_paths})
     return {
         relative: payload
         for relative, payload in payloads.items()
-        if relative in selected
+        if relative in selected or relative in rust_paths
     }
 
 
@@ -170,6 +186,9 @@ def collect_webengine_source_notices(
             "source_inputs_verified": len(inputs),
         },
         "optional_members_absent": sorted(set(OPTIONAL_SOURCE_FILES) - texts.keys()),
+        "rust_source_notices": rust.rust_summary(
+            {path: data for path, data in texts.items() if rust.is_rust_notice(path)}
+        ),
         "limitations": [
             "Selected source texts and conservative credits are not a complete "
             "binary notice inventory.",
@@ -206,7 +225,8 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
         or record.get("archive", {}).get("version") != VERSION
         or record.get("wheel_versions") != _wheel_versions(notices)
         or not isinstance(record.get("files"), list)
-        or len(record["files"]) > len(SOURCE_FILES + OPTIONAL_SOURCE_FILES) + 4
+        or len(record["files"])
+        > len(SOURCE_FILES + OPTIONAL_SOURCE_FILES) + 4 + rust.MEMBER_LIMIT
     ):
         raise ValueError("WebEngine source notice inventory changed")
     expected = {"inventory.json"}
@@ -214,6 +234,8 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
         if any(path.is_symlink() for path in root.rglob("*")):
             raise ValueError("WebEngine source notice link is not allowed")
     allowed = {f"source/{path}" for path in SOURCE_FILES + OPTIONAL_SOURCE_FILES}
+    rust_paths = rust.verify_rust_summary(record.get("rust_source_notices"), source)
+    allowed.update(f"source/{path}" for path in rust_paths)
     allowed.update(
         f"credits/{path}"
         for path in (
@@ -246,7 +268,7 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
         ):
             raise ValueError("WebEngine source notice file changed")
         expected.add(copied)
-    if not {f"source/{path}" for path in SOURCE_FILES} <= expected:
+    if not {f"source/{path}" for path in (*SOURCE_FILES, *rust_paths)} <= expected:
         raise ValueError("WebEngine source notice files are missing")
     for root in (source, target):
         entries = list(root.rglob("*"))
