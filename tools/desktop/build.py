@@ -38,11 +38,21 @@ from tools.desktop.qtbase_bundle_notices import (
     verify_qtbase_notices,
 )
 from tools.desktop.runtime_notices import collect_runtime_notices
+from tools.desktop.webengine_source_notices import (
+    collect_webengine_source_notices,
+    verify_bundled_webengine_notices,
+)
 
 
 def prepare_notices(
-    snapshot: Path, output: Path, pyside_source_archive: Path | None = None
+    snapshot: Path,
+    output: Path,
+    pyside_source_archive: Path | None = None,
+    webengine_source_archive: Path | None = None,
+    webengine_source_credits: Path | None = None,
 ) -> tuple[str, ...]:
+    if webengine_source_credits is not None and webengine_source_archive is None:
+        raise ValueError("WebEngine source credits require the pinned source archive")
     source_version, _ = source_bundle_versions(snapshot)
     installed_version = metadata.version("cryoopt")
     if source_version != installed_version:
@@ -64,6 +74,12 @@ def prepare_notices(
             pyside_source_archive,
             snapshot / "tools/desktop/notices",
             output / "notices",
+        )
+    if webengine_source_archive is not None:
+        collect_webengine_source_notices(
+            webengine_source_archive,
+            output / "notices",
+            source_credits=webengine_source_credits,
         )
     return packages
 
@@ -133,6 +149,8 @@ def main() -> int:
     parser.add_argument("--qt-runtime-manifest", type=Path)
     parser.add_argument("--qtbase-source", type=Path)
     parser.add_argument("--pyside-source-archive", type=Path)
+    parser.add_argument("--webengine-source-archive", type=Path)
+    parser.add_argument("--webengine-source-credits", type=Path)
     parser.add_argument(
         "--exploratory", action="store_true", help="Allow dirty WIP inputs"
     )
@@ -142,6 +160,11 @@ def main() -> int:
     arguments = parser.parse_args()
     if arguments.qtbase_source is not None and arguments.qt_runtime_manifest is None:
         parser.error("--qtbase-source requires --qt-runtime-manifest")
+    if (
+        arguments.webengine_source_credits is not None
+        and arguments.webengine_source_archive is None
+    ):
+        parser.error("--webengine-source-credits requires --webengine-source-archive")
     if sys.platform not in {"darwin", "linux"}:
         parser.error(
             "only native macOS and Linux builds are supported; Windows is deferred"
@@ -176,7 +199,13 @@ def main() -> int:
             for name, version in versions.items()
             if name != "cryoopt"
         )
-    packages = prepare_notices(snapshot, output, arguments.pyside_source_archive)
+    packages = prepare_notices(
+        snapshot,
+        output,
+        arguments.pyside_source_archive,
+        arguments.webengine_source_archive,
+        arguments.webengine_source_credits,
+    )
     command = (
         matched_command(snapshot, output, packages, matched)
         if matched is not None
@@ -193,6 +222,16 @@ def main() -> int:
             "pyside_source_archive": (
                 str(arguments.pyside_source_archive.resolve())
                 if arguments.pyside_source_archive is not None
+                else None
+            ),
+            "webengine_source_archive": (
+                str(arguments.webengine_source_archive.resolve())
+                if arguments.webengine_source_archive is not None
+                else None
+            ),
+            "webengine_source_credits": (
+                str(arguments.webengine_source_credits.resolve())
+                if arguments.webengine_source_credits is not None
                 else None
             ),
             "working_directory": str(
@@ -246,6 +285,7 @@ def main() -> int:
         finalize_matched_bundle(bundle, matched)
         verify_qtbase_notices(bundle, qtbase)
     verify_bundled_pyside_notices(bundle, output / "notices")
+    verify_bundled_webengine_notices(bundle, output / "notices")
     finalize_bundle(bundle, output)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0
