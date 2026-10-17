@@ -121,3 +121,5 @@ Copy the entire application bundle to a user-writable folder. Quit before replac
 See [Qt runtime notices](notices/README.md) for license coverage. Complete the component inventory, notices and corresponding source materials before redistribution.
 
 The [optional Qt accessibility patches](qt_patches/README.md) are separate from a standard pip install.
+
+For optional PySide and WebEngine attribution files use `--pyside-source-archive` and `--webengine-source-archive` with the matching upstream packages. `--webengine-source-credits` additionally takes a directory of generated credits. See the [notice index](notices/INDEX.md).
