@@ -122,4 +122,6 @@ See [Qt runtime notices](notices/README.md) for license coverage. Complete the c
 
 The [optional Qt accessibility patches](qt_patches/README.md) are separate from a standard pip install.
 
+See [Rebuild with modified Qt libraries](RECIPIENT_REBUILD.md) to select a custom runtime.
+
 For optional PySide and WebEngine attribution files use `--pyside-source-archive` and `--webengine-source-archive` with the matching upstream packages. `--webengine-source-credits` additionally takes a directory of generated credits. See the [notice index](notices/INDEX.md).

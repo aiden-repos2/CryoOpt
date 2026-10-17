@@ -28,3 +28,7 @@ wheel-derived binaries has not been established.
 If the build included the pinned PySide archive, `pyside-source/inventory.json`
 records the selected copied texts and still marks binary-source matching as
 unverified.
+If the build included the pinned WebEngine archive,
+`webengine-source/inventory.json` identifies the selected unchanged source
+texts and any supplied conservative credits. It records partial coverage and
+unverified binary/source matching; the full source archive is not bundled.
