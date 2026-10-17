@@ -32,3 +32,6 @@ If the build included the pinned WebEngine archive,
 `webengine-source/inventory.json` identifies the selected unchanged source
 texts and any supplied conservative credits. It records partial coverage and
 unverified binary/source matching; the full source archive is not bundled.
+New collections also preserve a bounded Rust source-notice supplement with
+raw crate metadata and all resolved license references. Its conservative
+source-tree scope is explicit; it is not the vendor's exact dependency graph.
