@@ -19,6 +19,7 @@ from cryoopt.contracts.status import (
     RequirementClass,
 )
 from cryoopt.domain.sources import (
+    CountedEmpiricalHeatSource,
     DcI2RSource,
     DcViSource,
     EmpiricalHeatSource,
@@ -27,6 +28,7 @@ from cryoopt.domain.sources import (
     MeasuredRealPowerSource,
 )
 from cryoopt.domain.system import ThermalNode
+from cryoopt.physics.counted_load import counted_heat_w
 from cryoopt.physics.electrical import electrical_power_w
 from cryoopt.physics.errors import ModelInputError
 from cryoopt.physics.fixed_load import fixed_heat_w
@@ -38,6 +40,8 @@ ElectricalSource = DcI2RSource | DcViSource | MeasuredRealPowerSource
 def evaluate_direct_load(
     source: HeatSource, nodes: dict[str, ThermalNode]
 ) -> tuple[tuple[Contribution, ...], tuple[Diagnostic, ...]]:
+    if isinstance(source, CountedEmpiricalHeatSource):
+        return _evaluate_counted(source, nodes)
     if isinstance(source, (FixedHeatSource, EmpiricalHeatSource)):
         return _evaluate_fixed(source, nodes)
     return _evaluate_electrical(source, nodes)
@@ -54,9 +58,7 @@ def _evaluate_fixed(
             error, object_id=source.source_id, path=f"/heat_sources/{source.source_id}"
         )
         return (
-            _invalid_local(
-                source, source.receiving_stage_id, error.code, nodes
-            ),
+            _invalid_local(source, source.receiving_stage_id, error.code, nodes),
         ), (diagnostic,)
     return (
         _valid_local(
@@ -64,6 +66,30 @@ def _evaluate_fixed(
             source.receiving_stage_id,
             heat_w,
             contribution_id(source.source_id, "fixed"),
+            nodes,
+        ),
+    ), ()
+
+
+def _evaluate_counted(
+    source: CountedEmpiricalHeatSource,
+    nodes: dict[str, ThermalNode],
+) -> tuple[tuple[Contribution, ...], tuple[Diagnostic, ...]]:
+    try:
+        heat_w = counted_heat_w(source.power_per_line_w, source.count)
+    except ModelInputError as error:
+        diagnostic = diagnostic_for(
+            error, object_id=source.source_id, path=f"/heat_sources/{source.source_id}"
+        )
+        return (
+            _invalid_local(source, source.receiving_stage_id, error.code, nodes),
+        ), (diagnostic,)
+    return (
+        _valid_local(
+            source,
+            source.receiving_stage_id,
+            heat_w,
+            contribution_id(source.source_id, "counted"),
             nodes,
         ),
     ), ()
@@ -130,9 +156,7 @@ def _valid_local(
         receiving_stage_id=stage_id,
         heat_current_w=heat_w,
         ledger_entries=(LedgerEntry(node_id=stage_id, signed_heat_w=heat_w),),
-        capacity_accounting=capacity_accounting(
-            source.source_id, (nodes[stage_id],)
-        ),
+        capacity_accounting=capacity_accounting(source.source_id, (nodes[stage_id],)),
         applicability_status=ApplicabilityStatus.APPLICABLE,
         evidence_status=EvidenceStatus.NOT_ASSESSED,
     )
@@ -144,11 +168,12 @@ def _invalid_local(
     code: str,
     nodes: dict[str, ThermalNode],
 ) -> Contribution:
-    identifier = (
-        contribution_id(source.source_id, "fixed")
-        if isinstance(source, (FixedHeatSource, EmpiricalHeatSource))
-        else contribution_id(source.source_id, "electrical", stage_id)
-    )
+    if isinstance(source, CountedEmpiricalHeatSource):
+        identifier = contribution_id(source.source_id, "counted")
+    elif isinstance(source, (FixedHeatSource, EmpiricalHeatSource)):
+        identifier = contribution_id(source.source_id, "fixed")
+    else:
+        identifier = contribution_id(source.source_id, "electrical", stage_id)
     return Contribution(
         contribution_id=identifier,
         owner_id=source.source_id,
@@ -158,9 +183,7 @@ def _invalid_local(
         model_version=source.model_version,
         authored_source=_source_reference(source),
         receiving_stage_id=stage_id,
-        capacity_accounting=capacity_accounting(
-            source.source_id, (nodes[stage_id],)
-        ),
+        capacity_accounting=capacity_accounting(source.source_id, (nodes[stage_id],)),
         applicability_status=ApplicabilityStatus.APPLICABLE,
         evidence_status=EvidenceStatus.NOT_ASSESSED,
         diagnostic_codes=(code,),
@@ -169,7 +192,9 @@ def _invalid_local(
 
 def _source_reference(source: HeatSource) -> AuthoredSourceReference:
     conditions = (
-        source.validity_conditions if isinstance(source, EmpiricalHeatSource) else ()
+        source.validity_conditions
+        if isinstance(source, (EmpiricalHeatSource, CountedEmpiricalHeatSource))
+        else ()
     )
     return AuthoredSourceReference(
         origin_kind=ContractOriginKind(source.origin_kind.value),

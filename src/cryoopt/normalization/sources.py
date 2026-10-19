@@ -1,6 +1,9 @@
 """Heat-source contract to SI-domain mappings."""
 
 from cryoopt.contracts.heat_sources import (
+    CountedEmpiricalHeatSource as CountedEmpiricalHeatSourceContract,
+)
+from cryoopt.contracts.heat_sources import (
     DcI2RSource as DcI2RSourceContract,
 )
 from cryoopt.contracts.heat_sources import DcViSource as DcViSourceContract
@@ -10,6 +13,7 @@ from cryoopt.contracts.heat_sources import (
 from cryoopt.contracts.heat_sources import FixedHeatSource as FixedHeatSourceContract
 from cryoopt.contracts.heat_sources import HeatSource as HeatSourceContract
 from cryoopt.domain.sources import (
+    CountedEmpiricalHeatSource,
     DcI2RSource,
     DcViSource,
     DepositionFraction,
@@ -41,6 +45,19 @@ def normalize_heat_source(source: HeatSourceContract) -> HeatSource:
             model_version=source.model_version,
             receiving_stage_id=source.receiving_stage_id,
             power_w=source.power.to_si("W"),
+            category=source.category,
+            origin_kind=origin,
+            source_note=source.source_note,
+            validity_conditions=tuple(sorted(source.validity_conditions)),
+        )
+    if isinstance(source, CountedEmpiricalHeatSourceContract):
+        return CountedEmpiricalHeatSource(
+            source_id=source.source_id,
+            model_id=source.model_id,
+            model_version=source.model_version,
+            receiving_stage_id=source.receiving_stage_id,
+            power_per_line_w=source.power_per_line.to_si("W"),
+            count=int(source.count),
             category=source.category,
             origin_kind=origin,
             source_note=source.source_note,

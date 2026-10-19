@@ -114,6 +114,39 @@ The [cable data guide](CABLE_DATA.md) identifies the optional Raicu
 measured-conductor seed, its narrow temperature ranges, and a working synthetic
 custom-cable project. The seed is two material records, not a complete cable.
 
+## Measured heat leak per cable or wire
+
+When measured or estimated stage-specific heat leak is available instead of a
+construction model, add a `counted_empirical` item to `system.heat_sources`:
+
+```json
+{
+  "kind": "counted_empirical",
+  "source_id": "measured-wires-4k",
+  "receiving_stage_id": "stage-4k",
+  "power_per_line": {"value": 2.5, "unit": "uW"},
+  "count": 24,
+  "category": "wiring",
+  "origin_kind": "measured",
+  "source_note": "Synthetic format example; replace with your measurement source.",
+  "validity_conditions": [
+    "Replace with the tested cable, anchors, temperatures, and operating conditions."
+  ]
+}
+```
+
+This example yields 60 uW at the receiving stage. Count and per-line power are
+required; CryoOpt preserves them separately and multiplies once. Use a separate
+source for each measured stage load. All counted lines must share the supplied
+conditions; CryoOpt does not infer their temperature dependence.
+
+Replace the corresponding modeled cable heat with this source to avoid counting
+the same load twice. It does not provide cable geometry, mass, attenuation, or
+channel capacity. Its count does not automatically track a cable assembly or a
+generated cable optimization choice. To compare measured-only counts, provide
+a complete scenario for each count and choose **Compare scenarios**. The
+optimizer holds the heat sources fixed while it changes the wiring.
+
 ## Reuse cable and material catalogs
 
 A cable catalog record can reference a material in a separate catalog. Declare

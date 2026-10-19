@@ -4,7 +4,7 @@ import math
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import Field, FiniteFloat, model_validator
+from pydantic import Field, FiniteFloat, PositiveInt, model_validator
 
 from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.catalog import ConditionText
@@ -69,6 +69,26 @@ class EmpiricalHeatSource(LocalHeatSourceBase):
         return self
 
 
+class CountedEmpiricalHeatSource(FrozenContract):
+    kind: Literal["counted_empirical"] = "counted_empirical"
+    source_id: Identifier
+    model_id: Literal["SM-CNT-001"] = "SM-CNT-001"
+    model_version: Version = "1.0.0"
+    receiving_stage_id: Identifier
+    power_per_line: QuantityValue
+    count: PositiveInt
+    category: Identifier
+    origin_kind: OriginKind
+    source_note: str = Field(min_length=1, max_length=1000)
+    validity_conditions: tuple[ConditionText, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def require_nonnegative_power(self) -> "CountedEmpiricalHeatSource":
+        if self.power_per_line.to_si("W") < 0.0:
+            raise ValueError("empirical power per line cannot be negative")
+        return self
+
+
 class ElectricalSourceBase(FrozenContract):
     source_id: Identifier
     model_id: Literal["SM-ELC-001"] = "SM-ELC-001"
@@ -121,6 +141,7 @@ class MeasuredRealPowerSource(ElectricalSourceBase):
 HeatSource = Annotated[
     FixedHeatSource
     | EmpiricalHeatSource
+    | CountedEmpiricalHeatSource
     | DcI2RSource
     | DcViSource
     | MeasuredRealPowerSource,
