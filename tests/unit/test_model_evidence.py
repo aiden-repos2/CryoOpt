@@ -69,6 +69,25 @@ def test_study_profile_pins_distinct_draft_cards_and_source() -> None:
         assert model["card_hash"] == _hash(card)
 
 
+def test_counted_profile_is_supplemental_and_pins_current_sources() -> None:
+    payload = (
+        files("cryoopt")
+        .joinpath("resources", "model_evidence.counted.v1.json")
+        .read_bytes()
+    )
+    manifest = cast(dict[str, Any], json.loads(payload))
+    source = ROOT / "docs/science/COUNTED_EMPIRICAL_SOURCE_REGISTER_0.1.0-draft.1.md"
+    card = ROOT / "model_cards/SM-CNT-001_v0.1.0-draft.1.md"
+    assert manifest["source_manifest_version"] in source.read_text(encoding="utf-8")
+    assert manifest["models"][0]["card_hash"] == _hash(card)
+    for version in (1, 2):
+        snapshots = load_model_evidence_snapshots(
+            {"SM-CNT-001": "1.0.0"}, run_schema_version=version
+        )
+        assert len(snapshots) == 1 and snapshots[0].model_id == "SM-CNT-001"
+        assert snapshots[0].model_card.checksum == _hash(card)
+
+
 def test_selected_snapshots_are_exact_ordered_and_not_assessed() -> None:
     snapshots = load_model_evidence_snapshots(
         {"SM-RAD-001": "1.0.0", "SM-BAL-001": "1.0.0"}
@@ -102,3 +121,25 @@ def test_unpinned_model_or_version_fails_closed(
 
 def _hash(path: Path) -> str:
     return f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}"
+
+
+def test_saved_runs_use_one_complete_model_profile() -> None:
+    from cryoopt.io.model_evidence import (
+        ModelEvidenceMismatchError,
+        _snapshots,
+        verify_model_evidence_snapshots,
+    )
+
+    models = {"SM-BAL-001": "1.0.0", "SM-CNT-001": "1.0.0"}
+    current = load_model_evidence_snapshots(models)
+    original = _snapshots(models, 1, None, original=True)
+    assert current != original
+    verify_model_evidence_snapshots(models, original)
+    with pytest.raises(ModelEvidenceMismatchError):
+        verify_model_evidence_snapshots(models, (current[0], original[1]))
+
+    models["SM-FIT-001"] = "1.0.0"
+    for source in ("model_evidence.v2_1.json", "model_evidence.v2.json"):
+        verify_model_evidence_snapshots(
+            models, _snapshots(models, 2, source, original=True), run_schema_version=2
+        )

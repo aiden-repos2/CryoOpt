@@ -42,6 +42,20 @@ class EmpiricalHeatSource:
 
 
 @dataclass(frozen=True, slots=True)
+class CountedEmpiricalHeatSource:
+    source_id: str
+    model_id: str
+    model_version: str
+    receiving_stage_id: str
+    power_per_line_w: float
+    count: int
+    category: str
+    origin_kind: OriginKind
+    source_note: str
+    validity_conditions: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class DcI2RSource:
     source_id: str
     model_id: str
@@ -81,6 +95,7 @@ class MeasuredRealPowerSource:
 type HeatSource = (
     FixedHeatSource
     | EmpiricalHeatSource
+    | CountedEmpiricalHeatSource
     | DcI2RSource
     | DcViSource
     | MeasuredRealPowerSource

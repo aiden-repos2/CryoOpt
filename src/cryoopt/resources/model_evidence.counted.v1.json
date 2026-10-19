@@ -1,0 +1,16 @@
+{
+  "resource_schema_version": 1,
+  "source_manifest_id": "EV-CNT-DRAFT-001",
+  "source_manifest_version": "0.1.0-draft.1",
+  "evidence_status": "not_assessed",
+  "review_decision": "pending",
+  "models": [
+    {
+      "model_id": "SM-CNT-001",
+      "model_version": "1.0.0",
+      "card_version": "0.1.0-draft.1",
+      "applicability_note": "Supplied identical-line heat bookkeeping; source conditions remain researcher-declared. Scientific review is pending.",
+      "card_hash": "sha256:cf7dde6edc5323d4aea030658253e18c45fbe35249cb158dfbd3b12932a5074f"
+    }
+  ]
+}

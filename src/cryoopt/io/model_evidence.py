@@ -12,6 +12,7 @@ _RESOURCE_NAMES = {
     2: "model_evidence.v2.json",
 }
 _CURRENT_V2_RESOURCE = "model_evidence.v2_1.json"
+_COUNTED_RESOURCE = "model_evidence.counted.v1.json"
 
 
 class ModelEvidenceUnavailableError(ValueError):
@@ -42,13 +43,22 @@ def _snapshots(
     model_versions: Mapping[str, str],
     run_schema_version: int,
     v2_resource: str | None,
+    *,
+    original: bool = False,
 ) -> tuple[ModelEvidenceSnapshot, ...]:
-    available = {item.model_id: item for item in _load_manifest(1).models}
+    # A run must match one entire published profile, including its card text.
+    def profile(name: str) -> ModelEvidenceManifest:
+        if original and name != _RESOURCE_NAMES[2]:
+            name = name.removesuffix(".json") + ".original.json"
+        return _load_resource(name)
+
+    available = {item.model_id: item for item in profile(_RESOURCE_NAMES[1]).models}
+    available.update(
+        {item.model_id: item for item in profile(_COUNTED_RESOURCE).models}
+    )
     if run_schema_version == 2:
         assert v2_resource is not None
-        available.update(
-            {item.model_id: item for item in _load_resource(v2_resource).models}
-        )
+        available.update({item.model_id: item for item in profile(v2_resource).models})
     snapshots = []
     for model_id, model_version in sorted(model_versions.items()):
         entry = available.get(model_id)
@@ -89,13 +99,19 @@ def verify_model_evidence_snapshots(
         model_versions, 2, _RESOURCE_NAMES[2]
     ):
         return
+    sources: tuple[str | None, ...] = (
+        (_CURRENT_V2_RESOURCE, _RESOURCE_NAMES[2])
+        if run_schema_version == 2
+        else (None,)
+    )
+    for resource in sources:
+        if snapshots == _snapshots(
+            model_versions, run_schema_version, resource, original=True
+        ):
+            return
     raise ModelEvidenceMismatchError(
         "Run model evidence does not match a complete packaged authoritative manifest."
     )
-
-
-def _load_manifest(run_schema_version: int) -> ModelEvidenceManifest:
-    return _load_resource(_RESOURCE_NAMES[run_schema_version])
 
 
 def _load_resource(resource_name: str) -> ModelEvidenceManifest:

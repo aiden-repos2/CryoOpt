@@ -8,6 +8,7 @@ from cryoopt.contracts.base import FrozenContract
 from cryoopt.contracts.cables import CableAssembly, InlineCableRecord
 from cryoopt.contracts.capacity import CapacityBasis, InlineCapacityRecord
 from cryoopt.contracts.heat_sources import (
+    CountedEmpiricalHeatSource,
     DcI2RSource,
     DcViSource,
     EmpiricalHeatSource,
@@ -163,7 +164,10 @@ class SystemDefinition(FrozenContract):
     def _validate_sources(self, node_by_id: dict[str, ThermalNode]) -> None:
         for source in self.heat_sources:
             stage_ids: tuple[str, ...]
-            if isinstance(source, (FixedHeatSource, EmpiricalHeatSource)):
+            if isinstance(
+                source,
+                (FixedHeatSource, EmpiricalHeatSource, CountedEmpiricalHeatSource),
+            ):
                 stage_ids = (source.receiving_stage_id,)
             elif isinstance(source, (DcI2RSource, DcViSource, MeasuredRealPowerSource)):
                 stage_ids = tuple(item.stage_id for item in source.deposition)
@@ -206,10 +210,14 @@ class SystemDefinition(FrozenContract):
         }
         for source in self.heat_sources:
             if (
-                isinstance(source, (FixedHeatSource, EmpiricalHeatSource))
+                isinstance(
+                    source,
+                    (FixedHeatSource, EmpiricalHeatSource, CountedEmpiricalHeatSource),
+                )
                 and source.receiving_stage_id == stage_id
-            ) or (isinstance(
-                source, (DcI2RSource, DcViSource, MeasuredRealPowerSource)
-            ) and any(item.stage_id == stage_id for item in source.deposition)):
+            ) or (
+                isinstance(source, (DcI2RSource, DcViSource, MeasuredRealPowerSource))
+                and any(item.stage_id == stage_id for item in source.deposition)
+            ):
                 owners.add(source.source_id)
         return owners

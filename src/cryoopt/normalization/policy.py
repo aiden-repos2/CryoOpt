@@ -20,6 +20,7 @@ from cryoopt.contracts.capacity import (
 )
 from cryoopt.contracts.catalog import CatalogManifestReference, RecordReference
 from cryoopt.contracts.heat_sources import (
+    CountedEmpiricalHeatSource,
     DcI2RSource,
     DcViSource,
     DepositionFraction,
@@ -179,6 +180,13 @@ _POLICIES: dict[type[FrozenContract], FieldPolicy] = {
         _fields(
             "source_id model_id model_version receiving_stage_id power category "
             "origin_kind kind validity_conditions"
+        ),
+        _fields("source_note"),
+    ),
+    CountedEmpiricalHeatSource: FieldPolicy(
+        _fields(
+            "source_id model_id model_version receiving_stage_id power_per_line count "
+            "category origin_kind kind validity_conditions"
         ),
         _fields("source_note"),
     ),
