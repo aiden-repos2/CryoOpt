@@ -2,7 +2,7 @@
 
 from cryoopt.contracts.balances import StageBalance
 from cryoopt.contracts.project_v2 import ScenarioV2
-from cryoopt.contracts.status import FeasibilityStatus
+from cryoopt.contracts.status import FeasibilityStatus, ReserveStatus
 from cryoopt.contracts.study_results import OperatingCaseResult, StudyResults
 
 
@@ -68,6 +68,21 @@ def evaluate_operating_case(
         )
         for name in case.required_study_constraints
     }
+    reserve_thresholds = None
+    if "reserve" in case.required_study_constraints:
+        study_checks["reserve"] = _all_known_checks(
+            tuple(
+                True
+                if item.reserve_status is ReserveStatus.MEETS_RESERVE
+                else False
+                if item.reserve_status is ReserveStatus.BELOW_RESERVE
+                else None
+                for item in selected
+            )
+        )
+        reserve_thresholds = {
+            item.stage_id: item.reserve_threshold for item in selected
+        }
     has_requirement = bool(
         case.required_channels
         or case.required_stage_ids
@@ -88,6 +103,7 @@ def evaluate_operating_case(
         channel_requirements_met=channels_met,
         thermal_limits_met=thermal_met,
         study_constraints_met=study_checks,
+        required_reserve_thresholds=reserve_thresholds,
         overall_requirements_met=overall,
         smallest_stage_margin_w=min(margins) if margins else None,
     )
