@@ -60,11 +60,13 @@ def study_diff_views(
         )
     cost_columns = (
         ("scenario_id", "Scenario"),
-        ("status", "Comparability"),
+        ("status", "Ownership comparability"),
         ("currency", "Currency"),
         ("price_year", "Price year"),
         ("horizon_years", "Horizon (years)"),
         ("capital_total", "Capital total"),
+        ("capital_status", "Capital-price comparability"),
+        ("capital_delta", "Supplied capital-price difference"),
         ("annual_operating_total", "Annual operating total"),
         ("ownership_total", "Ownership total"),
         ("ownership_delta", "Ownership difference"),
@@ -73,6 +75,11 @@ def study_diff_views(
     for index, cost_item in enumerate(diff.costs):
         base = f"/costs/{index}"
         tags = source_statuses(source, base, ("status",))
+        capital_tags = (
+            source_statuses(source, base, ("capital_status",))
+            if cost_item.capital_status is not None
+            else ()
+        )
         cost_paths = (
             f"{base}/scenario_id",
             f"{base}/status",
@@ -80,6 +87,8 @@ def study_diff_views(
             f"{base}/result/price_year" if cost_item.result else f"{base}/result",
             f"{base}/result/horizon_years" if cost_item.result else f"{base}/result",
             f"{base}/result/capital_total" if cost_item.result else f"{base}/result",
+            f"{base}/capital_status",
+            f"{base}/capital_delta",
             f"{base}/result/annual_operating_total"
             if cost_item.result
             else f"{base}/result",
@@ -99,12 +108,18 @@ def study_diff_views(
                         and name
                         in {
                             "capital_total",
+                            "capital_delta",
                             "annual_operating_total",
                             "ownership_total",
                             "ownership_delta",
                         }
                         else None,
-                        statuses=tags,
+                        statuses=capital_tags
+                        if name in {"capital_total", "capital_status", "capital_delta"}
+                        else tags,
+                        missing_text="Not recorded"
+                        if name == "capital_status"
+                        else "Unavailable",
                     )
                     for (name, _), path in zip(cost_columns, cost_paths, strict=True)
                 ),
@@ -136,6 +151,10 @@ def study_diff_views(
             (
                 "Amounts use each scenario's recorded currency; "
                 "unavailable differences are not zero.",
+                "Capital differences compare supplied line-item totals in the same "
+                "currency and price year, not equivalent capability. Ownership "
+                "scenario diffs also require complete annual costs, matching horizon "
+                "and operating requirements.",
             ),
         ),
     )

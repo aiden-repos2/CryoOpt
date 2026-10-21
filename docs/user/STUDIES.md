@@ -39,6 +39,13 @@ electrical input power.
 For costs, a category counts as known only when supplied, including an explicit
 zero-value line item. CryoOpt does not infer equipment power from circulation.
 Without all categories, it shows known subtotals but no ownership total.
+CryoOpt shows the difference in purchase price when both capital
+totals use the same currency and price year, even if annual costs are missing or
+ownership horizons differ. The difference compares only the capital line items
+you supplied; it does not establish equal operating capability or complete
+equipment prices. Requirements remain visible separately. Ownership differences
+still require complete costs, a matching horizon and comparable operating cases
+that meet their required capability.
 
 An `operating_case` records the workload, required stages, channels, and study
 checks for a named nominal or adverse case. To verify a channel count, name the
@@ -48,6 +55,15 @@ multiplexed wiring needs a separate explicit capacity model. Compare cases with
 the same workload and requirements. Different
 capability is labeled, not described as an efficiency gain. These are checks of
 the supplied cases, not a probability or a guarantee about unexamined cases.
+
+A reserve target is informational unless the operating case includes `reserve`
+in `required_study_constraints`. The mandatory check applies to
+`required_stage_ids`, using each stage's override or the scenario's
+`reserve_threshold`. A missing threshold or unavailable capacity leaves the
+reserve check unknown. A failed or unknown mandatory check prevents an overall
+requirements pass and optimizer selection; capacity feasibility remains a
+separate result. CryoOpt treats different mandatory thresholds as different
+requirements.
 
 These results are conceptual engineering estimates. A fit passing its declared
 held-out criterion supports only that specific check; it does not validate a
