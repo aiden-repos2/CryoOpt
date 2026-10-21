@@ -125,9 +125,26 @@ def _authored_scenario_issue(
         return "installation context differs"
     if scenario.operating_state_id != reference.operating_state_id:
         return "operating-state context differs"
+    if _required_reserve_thresholds(scenario) != _required_reserve_thresholds(
+        reference
+    ):
+        return "mandatory reserve thresholds differ"
     # An authored configuration may carry its own applicable capacity record;
     # the saved run and shared metric-basis check decide whether it can compete.
     return _selected_study_issue(problem, scenario, reference)
+
+
+def _required_reserve_thresholds(scenario: ScenarioV2) -> dict[str, float | None]:
+    case = scenario.operating_case
+    if case is None or "reserve" not in case.required_study_constraints:
+        return {}
+    settings = scenario.analysis_settings
+    return {
+        stage_id: settings.stage_reserve_overrides.get(
+            stage_id, settings.reserve_threshold
+        )
+        for stage_id in case.required_stage_ids
+    }
 
 
 def _selected_study_issue(

@@ -12,7 +12,7 @@ from cryoopt.contracts.study_fit import ResponseFitRequest
 from cryoopt.contracts.study_flow import CirculationRequest, EnvelopeRequest
 
 RequiredStudyConstraint = Literal[
-    "qubit_population", "readout_occupation", "circulation"
+    "qubit_population", "readout_occupation", "circulation", "reserve"
 ]
 
 
@@ -53,6 +53,8 @@ class OperatingCase(FrozenContract):
             self.required_study_constraints
         ):
             raise ValueError("required study constraints must be unique")
+        if "reserve" in self.required_study_constraints and not self.required_stage_ids:
+            raise ValueError("required reserve needs at least one required stage")
         return self
 
 

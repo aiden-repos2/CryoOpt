@@ -1,6 +1,6 @@
 """Save optional study results alongside the thermal ledger."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, FiniteFloat
 
@@ -9,6 +9,8 @@ from cryoopt.contracts.heat_sources import OriginKind
 from cryoopt.contracts.identifiers import Identifier, ModelId, Version
 from cryoopt.contracts.immutable_mapping import FrozenMapping
 from cryoopt.contracts.study_cost import CostLineItem
+
+ReserveThreshold = Annotated[FiniteFloat, Field(ge=0.0, lt=1.0)]
 
 
 class PackageOutcome(FrozenContract):
@@ -159,6 +161,9 @@ class OperatingCaseResult(FrozenContract):
     study_constraints_met: FrozenMapping[Identifier, bool | None] = Field(
         default_factory=dict
     )
+    required_reserve_thresholds: (
+        FrozenMapping[Identifier, ReserveThreshold | None] | None
+    ) = None
     overall_requirements_met: bool | None = None
     smallest_stage_margin_w: FiniteFloat | None = None
 
