@@ -35,6 +35,14 @@ CostStatus = Literal[
     "price_year_mismatch",
     "horizon_mismatch",
 ]
+CapitalStatus = Literal[
+    "comparable",
+    "missing_baseline_cost",
+    "missing_cost",
+    "capital_unavailable",
+    "currency_mismatch",
+    "price_year_mismatch",
+]
 
 
 class OperatingCaseDiff(FrozenContract):
@@ -54,6 +62,8 @@ class CostDiff(FrozenContract):
     result: CostStudyResult | None = None
     status: CostStatus
     ownership_delta: FiniteFloat | None = None
+    capital_status: CapitalStatus | None = None
+    capital_delta: FiniteFloat | None = None
 
 
 class ScenarioDiffV2(ScenarioDiff):
@@ -135,6 +145,7 @@ class ScenarioDiffV2(ScenarioDiff):
             )
             if cost_row.ownership_delta != expected_delta:
                 raise ValueError("ownership-cost delta is inconsistent")
+            _validate_capital_diff(baseline_cost, cost_row)
         return self
 
 
@@ -155,6 +166,12 @@ def case_status(
         return "requirements_mismatch"
     if baseline.result is None or candidate.result is None:
         return "result_unavailable"
+    if (
+        "reserve" in candidate.case.required_study_constraints
+        and candidate.result.required_reserve_thresholds
+        != baseline.result.required_reserve_thresholds
+    ):
+        return "requirements_mismatch"
     return "comparable"
 
 
@@ -236,3 +253,40 @@ def _requirements(case: OperatingCase) -> tuple[object, ...]:
         tuple(sorted(case.required_stage_ids)),
         tuple(sorted(case.required_study_constraints)),
     )
+
+
+def capital_status(baseline: CostDiff, candidate: CostDiff) -> CapitalStatus:
+    """Compare supplied prices independently of annual costs and capability."""
+    if baseline.result is None:
+        return "missing_baseline_cost"
+    if candidate.result is None:
+        return "missing_cost"
+    if baseline.result.capital_total is None or candidate.result.capital_total is None:
+        return "capital_unavailable"
+    if baseline.result.currency != candidate.result.currency:
+        return "currency_mismatch"
+    if baseline.result.price_year != candidate.result.price_year:
+        return "price_year_mismatch"
+    return "comparable"
+
+
+def _validate_capital_diff(baseline: CostDiff, candidate: CostDiff) -> None:
+    # Older files omit the purchase price difference.
+    if candidate.capital_status is None:
+        if candidate.capital_delta is not None:
+            raise ValueError("capital-cost delta requires a recorded status")
+        return
+    expected = capital_status(baseline, candidate)
+    if candidate.capital_status != expected:
+        raise ValueError("purchase price status is inconsistent")
+    delta = (
+        candidate.result.capital_total - baseline.result.capital_total
+        if expected == "comparable"
+        and candidate.result is not None
+        and baseline.result is not None
+        and candidate.result.capital_total is not None
+        and baseline.result.capital_total is not None
+        else None
+    )
+    if candidate.capital_delta != delta:
+        raise ValueError("capital-cost delta is inconsistent")

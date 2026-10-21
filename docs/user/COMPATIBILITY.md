@@ -23,6 +23,21 @@ legacy omission as v1. This is not a general fallback for malformed version
 fields. Schema files are in [`schemas/`](../../schemas/) and are generated from
 the package's contracts.
 
+Version 2 scenario results optionally record `capital_status` and `capital_delta`
+separately from ownership costs. Earlier files still open
+with their original identities; the purchase price difference appears as
+**Not recorded** until the project is compared again. A supplied capital-price
+difference requires matching currency and price year, independent of annual-cost
+completeness, ownership horizon or operating capability. It is not an
+equivalent-capability savings claim. Ownership-cost eligibility is unchanged.
+
+Version 2 operating cases now accept `reserve` in `required_study_constraints`.
+The corresponding run optionally records `required_reserve_thresholds`, including
+unknown thresholds as null values. Earlier projects and runs retain their
+original behavior and identities when this mandatory check is absent. Older
+readers may reject the new enum value or recorded field; no downgrade silently
+removes a mandatory requirement.
+
 The conversion function `convert_project_v1_to_v2` copies version-one project
 intent into a new object, disables optional advanced studies by default, and
 adds a migration record containing source/target versions, migration ID and UTC

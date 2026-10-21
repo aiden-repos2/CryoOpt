@@ -10,6 +10,7 @@ from cryoopt.contracts.diff_v2 import (
     CostDiff,
     OperatingCaseDiff,
     ScenarioDiffV2,
+    capital_status,
     case_status,
     configuration_match,
     cost_status,
@@ -90,6 +91,8 @@ def build_study_diff(
                     case_by_id[row.scenario_id],
                     isinstance(outcome, ReportOutcomeReference),
                 ),
+                "capital_status": capital_status(baseline_cost, row),
+                "capital_delta": _capital_delta(baseline_cost, row),
             }
         )
         for row, outcome in zip(cost_rows, outcomes, strict=True)
@@ -135,3 +138,12 @@ def _cost_delta(
     assert baseline.result.ownership_total is not None
     assert candidate.result.ownership_total is not None
     return candidate.result.ownership_total - baseline.result.ownership_total
+
+
+def _capital_delta(baseline: CostDiff, candidate: CostDiff) -> float | None:
+    if capital_status(baseline, candidate) != "comparable":
+        return None
+    assert baseline.result is not None and candidate.result is not None
+    assert baseline.result.capital_total is not None
+    assert candidate.result.capital_total is not None
+    return candidate.result.capital_total - baseline.result.capital_total
