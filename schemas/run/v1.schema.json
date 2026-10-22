@@ -1181,6 +1181,91 @@
       "title": "ContributionStatus",
       "type": "string"
     },
+    "CountedEmpiricalHeatSource": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Category",
+          "type": "string"
+        },
+        "count": {
+          "exclusiveMinimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "kind": {
+          "const": "counted_empirical",
+          "default": "counted_empirical",
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "const": "SM-CNT-001",
+          "default": "SM-CNT-001",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "1.0.0",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[0-9A-Za-z_.+-]+$",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "origin_kind": {
+          "$ref": "#/$defs/OriginKind"
+        },
+        "power_per_line": {
+          "$ref": "#/$defs/QuantityValue"
+        },
+        "receiving_stage_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Receiving Stage Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_note": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Source Note",
+          "type": "string"
+        },
+        "validity_conditions": {
+          "items": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Validity Conditions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_id",
+        "receiving_stage_id",
+        "power_per_line",
+        "count",
+        "category",
+        "origin_kind",
+        "source_note",
+        "validity_conditions"
+      ],
+      "title": "CountedEmpiricalHeatSource",
+      "type": "object"
+    },
     "DcI2RSource": {
       "additionalProperties": false,
       "properties": {
@@ -3722,6 +3807,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "counted_empirical": "#/$defs/CountedEmpiricalHeatSource",
                 "dc_i2r": "#/$defs/DcI2RSource",
                 "dc_vi": "#/$defs/DcViSource",
                 "empirical": "#/$defs/EmpiricalHeatSource",
@@ -3736,6 +3822,9 @@
               },
               {
                 "$ref": "#/$defs/EmpiricalHeatSource"
+              },
+              {
+                "$ref": "#/$defs/CountedEmpiricalHeatSource"
               },
               {
                 "$ref": "#/$defs/DcI2RSource"

@@ -698,7 +698,8 @@
             "enum": [
               "qubit_population",
               "readout_occupation",
-              "circulation"
+              "circulation",
+              "reserve"
             ],
             "type": "string"
           },
