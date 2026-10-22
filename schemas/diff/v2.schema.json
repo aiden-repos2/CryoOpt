@@ -91,6 +91,38 @@
     "CostDiff": {
       "additionalProperties": false,
       "properties": {
+        "capital_delta": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capital Delta"
+        },
+        "capital_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "comparable",
+                "missing_baseline_cost",
+                "missing_cost",
+                "capital_unavailable",
+                "currency_mismatch",
+                "price_year_mismatch"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capital Status"
+        },
         "ownership_delta": {
           "anyOf": [
             {
@@ -826,6 +858,27 @@
       "title": "FeasibilityStatus",
       "type": "string"
     },
+    "FrozenMapping_Annotated_str__StringConstraints__Union_Annotated_float__AllowInfNan_allow_inf_nan_False___FieldInfo_annotation_NoneType__required_True__metadata__0__0______NoneType__": {
+      "patternProperties": {
+        "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "propertyNames": {
+        "maxLength": 128,
+        "minLength": 1
+      },
+      "type": "object"
+    },
     "FrozenMapping_Annotated_str__StringConstraints__Union_bool__NoneType__": {
       "patternProperties": {
         "^[a-z0-9](?:[a-z0-9_.-]*[a-z0-9])?$": {
@@ -920,7 +973,8 @@
             "enum": [
               "qubit_population",
               "readout_occupation",
-              "circulation"
+              "circulation",
+              "reserve"
             ],
             "type": "string"
           },
@@ -1118,6 +1172,17 @@
         "required_for_decision": {
           "title": "Required For Decision",
           "type": "boolean"
+        },
+        "required_reserve_thresholds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrozenMapping_Annotated_str__StringConstraints__Union_Annotated_float__AllowInfNan_allow_inf_nan_False___FieldInfo_annotation_NoneType__required_True__metadata__0__0______NoneType__"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "smallest_stage_margin_w": {
           "anyOf": [
