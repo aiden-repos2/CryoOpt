@@ -53,6 +53,15 @@ def view_table(view: ViewSpec, styles: dict[str, Any], width: float) -> list[Any
             *result,
             paragraph("No entries in this result.", styles["body"]),
         ]
+    if view.view_id.startswith("summary-"):
+        rows = [[paragraph(column.label, styles["small"]) for column in view.columns]]
+        rows.extend(
+            [paragraph(cell.display_text, styles["small"]) for cell in row.cells]
+            for row in view.rows
+        )
+        result.append(_table(rows, [width / len(view.columns)] * len(view.columns)))
+        result.extend(paragraph(notice, styles["body"]) for notice in view.notices)
+        return result
     rows = [
         [paragraph(text, styles["small"]) for text in ("Source item", "Value", "Unit")]
     ]

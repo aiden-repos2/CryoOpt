@@ -13,7 +13,7 @@ def test_selected_view_exports_all_three_formats(
 ) -> None:
     run = analyze_project_bytes(reference_bytes)
     assert isinstance(run, AnalysisRun)
-    view = run_views(run)[1]
+    view = next(view for view in run_views(run) if view.kind == "stage_budget")
     for extension, marker in (
         ("png", b"\x89PNG"),
         ("svg", b"<?xml"),

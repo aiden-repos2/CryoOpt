@@ -26,6 +26,10 @@ from cryoopt.reporting.run_sections import (
 )
 from cryoopt.reporting.source_disclosure import restricted_record_paths
 from cryoopt.reporting.source_tables import field_table, named_fields
+from cryoopt.visualization.result_summary import (
+    diff_summary_views,
+    run_summary_views,
+)
 from cryoopt.visualization.temperature_display import temperature_display
 from cryoopt.visualization.view_cells import source_statuses, view_source
 
@@ -116,6 +120,11 @@ def _compose(
                         ),
                     ),
                 )
+    summaries = ((*diff_summary_views(diff),) if diff is not None else ()) + tuple(
+        view for run in runs for view in run_summary_views(run)
+    )
+    first = parts[0]
+    parts[0] = replace(first, tables=(*summaries, *first.tables))
     parts[8] = ReportSection(
         "9",
         SECTION_TITLES[8],

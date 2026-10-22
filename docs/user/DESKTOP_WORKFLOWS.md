@@ -64,7 +64,13 @@ Choose the scenario in the top selector, then **Analyze selected scenario**.
 **Compare scenarios** requires an explicit selection and baseline. Failed
 scenarios remain visible; an unavailable delta is not zero.
 
-The Results tab provides directed heat flow, stage budgets, cooling data, cable
+The Results tab opens with a compact summary of recorded requirements and checks,
+then offers stage loads, capacity basis, margins and reserve targets/status.
+Capacity-feasible does not mean a declared reserve requirement passed. Unknown
+checks stay unavailable. Known capital totals and their comparable differences
+remain visible when operating or ownership costs cannot be calculated.
+
+The Results tab also provides directed heat flow, stage budgets, cooling data, cable
 contributions and scenario differences where applicable. Each view has an exact source
 table, status text and source details. Cooling plots show authored knots/domain
 and the saved operating point, not a newly evaluated curve.
@@ -99,6 +105,9 @@ does not guarantee that arbitrary names or notes contain no private information.
 
 Run and scenario previews expose twelve sections; optimization reports use four
 compact sections. Exact tables, statuses and source identities remain visible.
+Run and scenario reports put the compact results summaries before identity and
+configuration tables. Full calculations and source-path audit remain available
+in the supporting sections.
 Figure zoom offers
 Fit, 100%, 150% and 200%. Inspect it before **Export current PDF**. Temperature
 display is recorded in the report policy; separately listed authored-unit fields

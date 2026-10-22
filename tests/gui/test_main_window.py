@@ -96,6 +96,13 @@ def test_open_validate_and_analyze_matches_public_api(
     assert window.commands["report"].isEnabled()
     assert window.results.tabs.currentWidget() is window.results.table
     assert not window.results.plot.isVisible()
+    window.results.selector.setCurrentIndex(
+        next(
+            i
+            for i, view in enumerate(window.results.views)
+            if view.kind == "stage_budget"
+        )
+    )
     window.results.tabs.setCurrentWidget(window.results.plot)
     with events.diagnose():
         assert window.results.plot.isVisible()
@@ -116,6 +123,13 @@ def test_chart_readiness_waits_for_actual_delayed_plotly_initialization(
     qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
     assert window.results.tabs.currentWidget() is window.results.table
     assert not window.results.plot.isVisible()
+    window.results.selector.setCurrentIndex(
+        next(
+            i
+            for i, view in enumerate(window.results.views)
+            if view.kind == "stage_budget"
+        )
+    )
     window.results.tabs.setCurrentWidget(window.results.plot)
     with events.diagnose():
         assert window.results.plot.isVisible()
