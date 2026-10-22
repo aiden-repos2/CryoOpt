@@ -70,6 +70,7 @@ def test_every_interactive_cell_and_status_has_an_exact_source(
         "cooling_curve",
         "cable_contributions",
         "cable_trade",
+        "table",
     }
     field = "title"
     with pytest.raises(FrozenInstanceError):
@@ -218,7 +219,7 @@ def test_unavailable_flow_is_retained_beside_genuine_zero(
     assert isinstance(run, AnalysisRun)
     views = run_views(run)
     _assert_mapping(run, views)
-    flow = views[0]
+    flow = next(view for view in views if view.kind == "heat_flow")
     cells = {
         row.cells[1].raw_value: row_cell(flow, row, "heat_current_w")
         for row in flow.rows

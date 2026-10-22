@@ -7,6 +7,7 @@ from cryoopt.contracts.diff_disclosure import (
 )
 from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.visualization.diff_v2_views import study_diff_views
+from cryoopt.visualization.result_summary import diff_summary_views
 from cryoopt.visualization.view_cells import source_cell, source_statuses, view_source
 from cryoopt.visualization.view_types import TableColumn, ViewRow, ViewSpec
 
@@ -165,7 +166,7 @@ def diff_views(diff: ScenarioDiff) -> tuple[ViewSpec, ...]:
         )
     if isinstance(diff, ScenarioDiffV2):
         views.extend(study_diff_views(diff, source))
-    return tuple(views)
+    return (*diff_summary_views(diff), *views)
 
 
 __all__ = ["diff_views"]

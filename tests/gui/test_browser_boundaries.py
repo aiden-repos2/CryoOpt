@@ -44,8 +44,9 @@ def owned_plot(qtbot: QtBot, reference_bytes: bytes) -> Iterator[tuple[PlotView,
     run = analyze_project_bytes(reference_bytes)
     assert isinstance(run, AnalysisRun)
     documents = PlotDocuments()
-    view = next(view for view in run_views(run) if view.kind == "stage_budget")
-    owned_path = documents.render(view)
+    owned_path = documents.render(
+        next(view for view in run_views(run) if view.kind == "stage_budget")
+    )
     plot = PlotView()
     plot.resize(1000, 700)
     try:

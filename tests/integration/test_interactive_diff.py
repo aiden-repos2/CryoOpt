@@ -36,8 +36,10 @@ def test_diff_views_preserve_exact_deltas_and_statuses() -> None:
     assert isinstance(outcome, ScenarioDiff)
     _check(outcome)
     views = diff_views(outcome)
-    assert len(views) == len(outcome.metrics) + 1
-    for metric, view in zip(outcome.metrics, views[1:], strict=True):
+    metrics = tuple(view for view in views if view.kind == "scenario_comparison")
+    assert views[0].view_id == "summary-diff"
+    assert len(metrics) == len(outcome.metrics)
+    for metric, view in zip(outcome.metrics, metrics, strict=True):
         for source_cell, row in zip(metric.cells, view.rows, strict=True):
             assert (
                 row_cell(view, row, "source_value").raw_value
@@ -59,7 +61,7 @@ def test_incompatible_diff_keeps_every_scenario_when_metrics_are_absent() -> Non
     assert not outcome.metrics
     views = diff_views(outcome)
     _check(outcome)
-    assert len(views) == 1
+    assert len(views) == 2
     assert len(views[0].rows) == 4
     assert views[0].statuses[0].value == "failed"
 
@@ -89,7 +91,9 @@ def test_resource_failed_scenario_remains_in_tables_without_fake_zero_deltas() -
     )
     assert isinstance(outcome, ScenarioDiff)
     _check(outcome)
-    overview, *metrics = diff_views(outcome)
+    views = diff_views(outcome)
+    overview = next(view for view in views if view.view_id == "diff-outcomes")
+    metrics = tuple(view for view in views if view.kind == "scenario_comparison")
     assert overview.rows[1].cells[3].display_value == "resource_error"
     for view in metrics:
         assert row_cell(view, view.rows[1], "source_value").display_value is None
