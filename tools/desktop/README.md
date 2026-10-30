@@ -41,7 +41,8 @@ python -m tools.desktop.verify_bundle \
   --output out/desktop-smoke
 ```
 
-On Linux use `dist/CryoOpt`. The verifier copies the complete bundle into a new
+On Linux or Windows use `dist/CryoOpt`; the Windows folder contains
+`CryoOpt.exe`. The verifier copies the complete bundle into a new
 temporary directory, removes Python/Qt search overrides, and runs outside the
 checkout. It exercises the actual shell, background validation and analysis,
 offline Plotly, accessible source tables, report preview/PDF/fonts, save,
@@ -66,7 +67,7 @@ python -m tools.desktop.verify_recovery \
   --output out/desktop-restart-recovery
 ```
 
-Use `dist/CryoOpt` on Linux. This separate verifier copies the bundle to a
+Use `dist/CryoOpt` on Linux or Windows. This separate verifier copies the bundle to a
 temporary installation and uses only newly created synthetic projects and a
 test-owned recovery store. For both valid edits and incomplete numeric text,
 one process edits actual builder controls and exits abruptly after its recovery

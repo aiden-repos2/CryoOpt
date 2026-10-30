@@ -1,4 +1,5 @@
 include CONTRIBUTING.md LICENSE README.md SECURITY.md pyproject.toml
+include Run-Windows-Trial.cmd
 recursive-include docs *.json *.md
 recursive-include examples *.json *.md *.py
 recursive-include model_cards *.md

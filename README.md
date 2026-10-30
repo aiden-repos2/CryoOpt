@@ -33,6 +33,9 @@ cryoopt-desktop examples/first_slice/project.json
 Use **File → Open** to load a project and **Analysis** to validate the inputs
 or calculate the selected scenario. Save a draft to keep incomplete inputs.
 
+On Windows, activate the environment with `.venv\Scripts\Activate.ps1`
+in PowerShell or follow the [Windows setup guide](docs/user/WINDOWS_TRIAL.md).
+
 ## Guides
 
 - [Desktop workflows](docs/user/DESKTOP_WORKFLOWS.md)
