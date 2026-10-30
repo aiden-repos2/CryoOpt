@@ -68,10 +68,11 @@ class WindowLifecycle:
             if not self._unchanged(session, generation):
                 event.ignore()
                 return
-            self.closing = True
+        self.closing = True
+        # A modal dialog can outlast the final worker's idle signal.
+        if window.jobs.runner.pending_count:
             window.jobs.cancel()
         else:
-            self.closing = True
             window.results.plot.shutdown()
         window.setEnabled(False)
         event.ignore()

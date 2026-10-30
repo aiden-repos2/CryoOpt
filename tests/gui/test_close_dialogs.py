@@ -1,3 +1,4 @@
+from pathlib import Path
 from threading import Event
 
 import pytest
@@ -8,6 +9,7 @@ from tests.gui.test_main_window import window as window
 
 from cryoopt.gui.main_window import MainWindow
 from cryoopt.gui.project_session import ProjectSession
+from cryoopt.gui.recovery_store import RecoveryRecord
 
 
 @pytest.mark.parametrize("dialog", ("dirty", "background"))
@@ -115,3 +117,92 @@ def test_unchanged_close_waits_for_a_started_file_write(
     qtbot.waitUntil(lambda: not window.isVisible(), timeout=10000)
     assert delivered == [42]
     assert window.lifecycle.safe_to_close
+
+
+@pytest.mark.parametrize(
+    "choice",
+    (QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.Cancel),
+    ids=("close", "cancel"),
+)
+def test_recovery_write_finishes_during_background_close_question(
+    window: MainWindow,
+    qtbot: QtBot,
+    monkeypatch: pytest.MonkeyPatch,
+    choice: QMessageBox.StandardButton,
+) -> None:
+    started, release = Event(), Event()
+    window.session.mark_recovered(None, None)
+    monkeypatch.setattr(window, "confirm_abandon", window.lifecycle.confirm_abandon)
+    save = window.recovery.store.save
+
+    def delayed_save(record: RecoveryRecord) -> Path:
+        started.set()
+        assert release.wait(5)
+        return save(record)
+
+    monkeypatch.setattr(window.recovery.store, "save", delayed_save)
+    dialogs: list[str] = []
+
+    def answer(*args: object, **kwargs: object) -> QMessageBox.StandardButton:
+        dialogs.append(str(args[1]))
+        if args[1] == "Unsaved draft":
+            return QMessageBox.StandardButton.Discard
+        assert args[1] == "Background work"
+        qtbot.waitUntil(started.is_set)
+        assert window.jobs.runner.pending_count == 1
+        assert not window.lifecycle.closing
+        release.set()
+        qtbot.waitUntil(lambda: window.jobs.settled)
+        assert not window.lifecycle.closing
+        return choice
+
+    monkeypatch.setattr(QMessageBox, "question", answer)
+    try:
+        window.close()
+        assert dialogs == ["Unsaved draft", "Background work"]
+        assert window.jobs.runner.pending_count == 0
+        assert len(window.recovery.store.entries()) == 1
+        if choice == QMessageBox.StandardButton.Yes:
+            qtbot.waitUntil(lambda: not window.isVisible(), timeout=2000)
+            assert window.lifecycle.safe_to_close
+        else:
+            assert window.isVisible() and window.isEnabled()
+            assert not window.lifecycle.closing
+    finally:
+        release.set()
+        qtbot.waitUntil(lambda: window.jobs.settled, timeout=10000)
+        if window.isVisible():
+            window.lifecycle.abort_close()
+        monkeypatch.setattr(window, "confirm_abandon", lambda: True)
+
+
+def test_background_write_failure_aborts_waiting_close(
+    window: MainWindow, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started, release = Event(), Event()
+    errors: list[str] = []
+
+    def write() -> None:
+        started.set()
+        assert release.wait(5)
+        raise OSError("Recovery write failed")
+
+    monkeypatch.setattr(
+        window, "show_error", lambda message, details=None: errors.append(message)
+    )
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes
+    )
+    window.jobs.background(lambda _: write(), lambda *_: None)
+    qtbot.waitUntil(started.is_set)
+    try:
+        window.close()
+        assert window.lifecycle.closing and not window.isEnabled()
+        release.set()
+        qtbot.waitUntil(lambda: window.jobs.settled)
+        assert window.isVisible() and window.isEnabled()
+        assert not window.lifecycle.closing and not window.lifecycle.safe_to_close
+        assert errors == ["Recovery write failed"]
+    finally:
+        release.set()
+        qtbot.waitUntil(lambda: window.jobs.settled, timeout=10000)
