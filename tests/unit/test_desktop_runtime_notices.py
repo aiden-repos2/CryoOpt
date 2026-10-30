@@ -93,6 +93,49 @@ def test_python_313_uses_its_own_text_not_the_312_neighbor(
     ).read_bytes() == b"Distinct Python 3.13.15 notice"
 
 
+def test_windows_python_root_license_is_collected_when_absent_from_stdlib(
+    sources: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stdlib, _ = sources
+    (stdlib / "LICENSE.txt").unlink()
+    source = Path(sys.base_prefix) / "LICENSE.txt"
+    source.write_bytes(b"Exact Windows interpreter-root notice\r\n")
+    monkeypatch.setattr(sys, "platform", "win32")
+
+    output = tmp_path / "runtime"
+    record = _providers(notices.collect_runtime_notices(output))["cpython"]
+
+    assert record["status"] == "collected"
+    assert record["source_path"] == str(source)
+    assert (output / "cpython/LICENSE.txt").read_bytes() == source.read_bytes()
+
+
+@pytest.mark.parametrize("platform", ("darwin", "linux", "win32"))
+def test_existing_stdlib_notice_is_preferred_over_interpreter_root(
+    sources: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    platform: str,
+) -> None:
+    (Path(sys.base_prefix) / "LICENSE.txt").write_bytes(b"Different root notice")
+    monkeypatch.setattr(sys, "platform", platform)
+    inventory = notices.collect_runtime_notices(tmp_path / "runtime")
+    record = _providers(inventory)["cpython"]
+    assert record["source_path"] == str(sources[0] / "LICENSE.txt")
+
+
+def test_windows_does_not_replace_empty_stdlib_notice_with_root_notice(
+    sources: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (sources[0] / "LICENSE.txt").write_bytes(b"")
+    (Path(sys.base_prefix) / "LICENSE.txt").write_bytes(b"Root notice")
+    monkeypatch.setattr(sys, "platform", "win32")
+    inventory = notices.collect_runtime_notices(tmp_path / "runtime")
+    record = _providers(inventory)["cpython"]
+    assert record["status"] == "notice_empty"
+    assert record["files"] == {}
+
+
 @pytest.mark.parametrize("provider", ("cpython", "pyinstaller"))
 def test_missing_notice_is_explicit_without_substitution(
     sources: tuple[Path, Path], tmp_path: Path, provider: str

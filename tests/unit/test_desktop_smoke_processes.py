@@ -1,6 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -8,6 +9,12 @@ from tests.unit.test_desktop_replacement import _bundle
 from tools.desktop import process_groups, verify_bundle, verify_recovery
 from tools.desktop.process_groups import ProcessCleanupError
 from tools.desktop.recovery_records import RecoveryRequest
+
+
+@pytest.fixture(autouse=True)
+def posix_process_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These mock cases assert POSIX startup; Windows has its own unit cases."""
+    monkeypatch.setattr(process_groups, "os", SimpleNamespace(name="posix"))
 
 
 @pytest.mark.parametrize("mode", ("passed", "nonzero", "timeout", "survivor"))

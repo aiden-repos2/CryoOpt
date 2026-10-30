@@ -6,6 +6,8 @@ from unittest.mock import Mock, call
 import pytest
 from tools.desktop import process_groups, verify_recovery
 
+pytestmark = pytest.mark.skipif(os.name != "posix", reason="tests POSIX group signals")
+
 
 def test_exited_leader_does_not_skip_descendant_escalation(
     monkeypatch: pytest.MonkeyPatch,

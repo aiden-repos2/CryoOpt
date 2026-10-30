@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Literal
 from unittest.mock import Mock
 
@@ -165,6 +166,7 @@ def test_existing_or_symlink_outputs_are_not_overwritten(
 def test_phase_command_and_timeout_only_manage_the_owned_child(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, timeout: bool
 ) -> None:
+    monkeypatch.setattr(process_groups, "os", SimpleNamespace(name="posix"))
     request = RecoveryRequest(tmp_path / "case", "valid", "token")
     process = Mock()
     process.pid = 321
