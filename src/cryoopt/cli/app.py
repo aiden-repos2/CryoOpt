@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from io import TextIOWrapper
 
 from cryoopt.application.optimization_bundle import OptimizationBundleError
 from cryoopt.cli.analyze import run_analyze
@@ -107,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    if isinstance(sys.stdout, TextIOWrapper):
+        # Redirected Windows output must preserve Unicode project data as UTF-8.
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = build_parser()
     arguments = parser.parse_args(argv)
     try:

@@ -45,6 +45,7 @@ def test_linux_archive_checks_embedded_revision_before_extraction(
 
 
 @pytest.mark.parametrize("prefix", ("", "sdist-"))
+@pytest.mark.skipif(os.name == "nt", reason="Shell stubs require POSIX executables")
 def test_linux_check_preserves_existing_evidence_before_any_checks(
     tmp_path: Path,
     prefix: str,
