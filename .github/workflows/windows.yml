@@ -1,0 +1,69 @@
+name: Windows trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_bundle:
+        description: Build and check the optional native Windows bundle
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows ${{ matrix.os }} Python ${{ matrix.python }} x64
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+          cache: pip
+      - name: Record and run the Windows source trial
+        shell: pwsh
+        run: |
+          $trialArgs = @('--output', 'windows-evidence', '--offscreen', '--source-revision', '${{ github.sha }}')
+          if ('${{ inputs.build_bundle }}' -eq 'true') { $trialArgs += '--build-bundle' }
+          python -m tools.windows.run_trial @trialArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install declared test dependencies in the trial environment
+        shell: pwsh
+        run: |
+          & .\windows-evidence\environment\Scripts\python.exe -m pip install --editable '.\windows-evidence\source[dev,desktop,desktop-dev]'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run Windows CLI and port regression tests
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONUTF8: "1"
+          MPLCONFIGDIR: ${{ github.workspace }}/windows-evidence/matplotlib
+        run: |
+          & .\windows-evidence\environment\Scripts\python.exe -m pytest -p no:pytest-qt tests/cli tests/unit/physics tests/unit/analysis tests/integration/test_windows_process_job.py tests/unit/test_windows_process_supervision.py tests/unit/test_windows_desktop_packaging.py tests/integration/test_windows_trial.py --junitxml=windows-evidence/windows-targeted-tests.xml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload Windows results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cryoopt-${{ matrix.os }}-py${{ matrix.python }}-x64
+          path: |
+            windows-evidence/*.json
+            windows-evidence/*.xml
+            windows-evidence/*.txt
+            windows-evidence/logs
+            windows-evidence/cli-export
+            windows-evidence/source-desktop
+            windows-evidence/bundle
+            windows-evidence/recovery
+            windows-evidence/build/*.json
+          if-no-files-found: warn
