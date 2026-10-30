@@ -9,6 +9,8 @@ from typing import Any, cast
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 
+from cryoopt.visualization.plotly_traces import plot_traces
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -141,10 +143,11 @@ def smoke_workflow(source: str | None = None) -> SmokeHarness:
         "tools/desktop/smoke_workflow.py",
         "SmokeWorkflow",
         {
+            "_select_chart",
             "_probe_chart",
             "_start_outputs",
         },
-        {"AnalysisRun": Run, "create_outputs": Mock()},
+        {"AnalysisRun": Run, "create_outputs": Mock(), "plot_traces": plot_traces},
         source,
     )
     workflow = cls()
@@ -169,7 +172,12 @@ def smoke_workflow(source: str | None = None) -> SmokeHarness:
     )
     save, start = Mock(return_value=True), Mock()
     workflow.window = SimpleNamespace(
-        results=SimpleNamespace(plot=plot),
+        results=SimpleNamespace(
+            plot=plot,
+            views=(),
+            selector=SimpleNamespace(setCurrentIndex=Mock()),
+            tabs=SimpleNamespace(setCurrentWidget=Mock()),
+        ),
         session=SimpleNamespace(result=Run()),
         grab=lambda: SimpleNamespace(save=save),
         jobs=SimpleNamespace(start=start),

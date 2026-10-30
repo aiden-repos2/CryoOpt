@@ -16,6 +16,7 @@ from cryoopt.gui.main_window import MainWindow
 from cryoopt.gui.project_storage import content_hash
 from cryoopt.gui.session_requests import SessionRequest
 from cryoopt.io.project_json import read_project_bytes
+from cryoopt.visualization.plotly_traces import plot_traces
 from tools.desktop.smoke_outputs import SmokeOutputs, create_outputs
 
 
@@ -178,7 +179,7 @@ class SmokeWorkflow:
             self.window.analysis.analyze()
             self.phase = "analyze"
         elif self.phase == "analyze" and self.window.session.result_current:
-            self.window.results.tabs.setCurrentWidget(self.window.results.plot)
+            self._select_chart()
             self.phase = "chart"
         elif self.phase == "chart" and self.window.jobs.runner.pending_count == 0:
             self._probe_chart()
@@ -198,6 +199,16 @@ class SmokeWorkflow:
             self.window.result_actions.documents.close()
             self.timer.stop()
             self.application.exit(0 if self.report["status"] == "passed" else 1)
+
+    def _select_chart(self) -> None:
+        results = self.window.results
+        for index, view in enumerate(results.views):
+            if view.kind != "table" and view.rows and plot_traces(view, None):
+                results.selector.setCurrentIndex(index)
+                results.tabs.setCurrentWidget(results.plot)
+                self.report["chart_view_id"] = view.view_id
+                return
+        raise ValueError("Desktop smoke requires a nonempty plotted result view")
 
     def _probe_chart(self) -> None:
         if self.phase != "chart":
