@@ -1,10 +1,10 @@
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from tools.desktop.process_groups import run_owned_process
 from tools.desktop.recovery_records import (
     ABRUPT_EXIT,
     CASES,
@@ -16,7 +16,6 @@ from tools.desktop.recovery_records import (
     verify_ready,
 )
 from tools.desktop.recovery_results import dialog_actions, verify_recovered
-from tools.desktop.verify_recovery import _stop_group
 
 from cryoopt.gui.recovery_store import read_recovery
 
@@ -37,20 +36,9 @@ def _run(request: RecoveryRequest, phase: str, log: Path) -> tuple[int, int]:
         "--token",
         request.token,
     ]
-    with log.open("xb") as stream:
-        process = subprocess.Popen(
-            command,
-            cwd=root,
-            env=environment,
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-        try:
-            status = process.wait(timeout=65)
-        finally:
-            _stop_group(process)
-    return status, process.pid
+    result = run_owned_process(command, root, environment, log, timeout=65)
+    assert not result.timed_out and result.group_exited_without_cleanup
+    return result.returncode, result.pid
 
 
 @pytest.mark.parametrize("case", CASES)

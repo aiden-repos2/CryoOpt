@@ -4,6 +4,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from cryoopt.contracts.run import AnalysisRun
@@ -29,7 +30,7 @@ def bundle_executable(bundle: Path) -> Path:
     path = (
         bundle / "Contents/MacOS/CryoOpt"
         if bundle.suffix == ".app"
-        else bundle / "CryoOpt"
+        else bundle / ("CryoOpt.exe" if sys.platform == "win32" else "CryoOpt")
     )
     if not path.is_file() or not os.access(path, os.X_OK):
         raise ValueError("bundle must contain its executable CryoOpt launcher")
@@ -98,8 +99,8 @@ def main() -> int:
         "--qt-platform", help="Use offscreen only for a labeled widget test"
     )
     arguments = parser.parse_args()
-    if os.name != "posix":
-        parser.error("isolated bundle verification currently supports macOS/Linux")
+    if os.name not in {"posix", "nt"}:
+        parser.error("isolated bundle verification requires macOS, Linux or Windows")
     bundle, output = arguments.bundle.resolve(), arguments.output.resolve()
     bundle_executable(bundle)
     inventory = bundle_inventory(bundle)

@@ -87,6 +87,7 @@ def _archive_modules(executable: Path) -> tuple[set[str], set[str], set[str]]:
             "pyimod01_archive",
             "pyimod02_importers",
             "pyimod03_ctypes",
+            "pyimod04_pywin32",
         }
     )
     if not modules or len(modules) > 20_000 or len(scripts) > 100:
@@ -215,7 +216,7 @@ def audit_frozen_python_notices(
         embedded_notices = bundle / "Contents/Resources/cryoopt-notices"
         base_library = bundle / "Contents/Resources/base_library.zip"
     else:
-        executable = bundle / "CryoOpt"
+        executable = bundle / ("CryoOpt.exe" if sys.platform == "win32" else "CryoOpt")
         embedded_notices = bundle / "_internal/cryoopt-notices"
         base_library = bundle / "_internal/base_library.zip"
     if not executable.is_file():

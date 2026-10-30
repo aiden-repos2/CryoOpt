@@ -86,6 +86,8 @@ def _python_notice(planned: list[PlannedNotice]) -> dict[str, object]:
         return record
     record["stdlib_path"] = stdlib
     _prepare(record, "cpython/LICENSE.txt", Path(stdlib) / "LICENSE.txt", root, planned)
+    if record["status"] == "notice_missing" and sys.platform == "win32":
+        _prepare(record, "cpython/LICENSE.txt", root / "LICENSE.txt", root, planned)
     return record
 
 

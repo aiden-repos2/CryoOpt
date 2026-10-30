@@ -74,8 +74,8 @@ def main(argv: list[str] | None = None) -> int:
         "--qt-platform", help="Use offscreen only for labeled widget checks"
     )
     arguments = parser.parse_args(argv)
-    if os.name != "posix":
-        parser.error("isolated recovery verification currently supports macOS/Linux")
+    if os.name not in {"posix", "nt"}:
+        parser.error("isolated recovery verification requires macOS, Linux or Windows")
     if arguments.output.is_symlink():
         parser.error("output must not be a symbolic link")
     bundle, output = arguments.bundle.resolve(), arguments.output.absolute()

@@ -88,7 +88,7 @@ def test_unsupported_process_host_rejects_before_any_write_or_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     create, record = Mock(), Mock()
-    monkeypatch.setattr(process_groups, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(process_groups, "os", SimpleNamespace(name="unsupported"))
     monkeypatch.setattr(subprocess, "Popen", create)
     monkeypatch.setattr(process_groups, "write_json", record)
     with pytest.raises(RuntimeError, match="requires POSIX"):
@@ -104,7 +104,7 @@ def test_bundle_cli_rejects_unsupported_host_before_creating_installation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     create, inspect = Mock(), Mock()
-    monkeypatch.setattr(verify_bundle, "os", SimpleNamespace(name="nt"))
+    monkeypatch.setattr(verify_bundle, "os", SimpleNamespace(name="unsupported"))
     monkeypatch.setattr(verify_bundle, "create_workspace", create)
     monkeypatch.setattr(verify_bundle, "bundle_inventory", inspect)
     monkeypatch.setattr(

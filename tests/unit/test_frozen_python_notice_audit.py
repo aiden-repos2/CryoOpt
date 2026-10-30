@@ -3,6 +3,7 @@
 import json
 import platform
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -22,7 +23,7 @@ def frozen(
 ) -> tuple[Path, Path, dict[str, list[str]], set[str]]:
     bundle = tmp_path / "CryoOpt"
     notices = tmp_path / "notices"
-    executable = bundle / "CryoOpt"
+    executable = bundle / ("CryoOpt.exe" if sys.platform == "win32" else "CryoOpt")
     executable.parent.mkdir()
     executable.write_bytes(b"synthetic executable")
     (bundle / "_internal").mkdir()
@@ -140,7 +141,8 @@ def test_macos_bundle_layout_is_audited(
     (app / "Contents/MacOS").mkdir(parents=True)
     (app / "Contents/Resources").mkdir()
     (app / "Contents/Frameworks/PIL").mkdir(parents=True)
-    shutil.copyfile(bundle / "CryoOpt", app / "Contents/MacOS/CryoOpt")
+    executable = bundle / ("CryoOpt.exe" if sys.platform == "win32" else "CryoOpt")
+    shutil.copyfile(executable, app / "Contents/MacOS/CryoOpt")
     shutil.copyfile(
         bundle / "_internal/base_library.zip",
         app / "Contents/Resources/base_library.zip",
@@ -151,6 +153,30 @@ def test_macos_bundle_layout_is_audited(
     )
     (app / "Contents/Frameworks/PIL/_imaging.abi3.so").write_bytes(b"extension")
     assert audit.audit_frozen_python_notices(app, notices)["status"] == "passed"
+
+
+def test_windows_executable_is_used_for_frozen_notice_audit(
+    frozen: tuple[Path, Path, dict[str, list[str]], set[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle, notices, _, _ = frozen
+    original = bundle / ("CryoOpt.exe" if sys.platform == "win32" else "CryoOpt")
+    executable = bundle / "CryoOpt.exe"
+    if original != executable:
+        original.rename(executable)
+    reader = audit._carchive_reader
+    opened: list[Path] = []
+
+    def read(path: Path) -> object:
+        opened.append(path)
+        archive = reader(path)
+        archive.toc["pyimod04_pywin32"] = (0, 0, 0, 0, "m")
+        return archive
+
+    monkeypatch.setattr(audit, "_carchive_reader", read)
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert audit.audit_frozen_python_notices(bundle, notices)["status"] == "passed"
+    assert opened == [executable]
 
 
 def test_unnoticed_base_library_code_is_rejected(

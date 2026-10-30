@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 from tools.desktop.build import build_command
 from tools.desktop.build_inventory import source_inventory
+from tools.desktop.qt_runtime import _keep_plugin
 
 ROOT = Path(__file__).resolve().parents[2]
 HOOKS = ROOT / "tools/desktop/hooks"
@@ -21,6 +22,25 @@ def test_build_uses_snapshot_owned_qml_hook(tmp_path: Path) -> None:
     )
     assert "PySide6.QtQml" not in command
     assert "PySide6.QtQuick" not in command
+
+
+@pytest.mark.parametrize("separator", ("/", "\\"))
+def test_windows_plugin_selection_retains_platform_and_filters_unused_modules(
+    separator: str,
+) -> None:
+    def binary(category: str, name: str) -> tuple[str, str]:
+        destination = separator.join(("PySide6", "plugins", category))
+        source = f"C:{separator}wheel{separator}{destination}{separator}{name}"
+        return source, destination
+
+    assert _keep_plugin(binary("platforms", "qwindows.dll"))
+    assert _keep_plugin(binary("imageformats", "qjpeg.dll"))
+    assert _keep_plugin(binary("imageformats", "qpdfpreview.dll"))
+    assert not _keep_plugin(binary("imageformats", "qpdf.dll"))
+    assert not _keep_plugin(
+        binary("platforminputcontexts", "qtvirtualkeyboardplugin.dll")
+    )
+    assert not _keep_plugin(binary("qmltooling", "qmldbg_tcp.dll"))
 
 
 @pytest.mark.parametrize(

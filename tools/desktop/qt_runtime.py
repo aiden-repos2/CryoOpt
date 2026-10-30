@@ -21,16 +21,22 @@ def runtime_dependencies(hook_file: str) -> _Dependencies:
 
 def _keep_plugin(binary: _Binary) -> bool:
     source, destination = binary
-    category = PurePath(destination).parts[-2:]
+    category = PurePath(destination.replace("\\", "/")).parts[-2:]
+    name = PurePath(source.replace("\\", "/")).name
     if category == ("plugins", "qmltooling"):
         return False
-    if category == ("plugins", "imageformats") and PurePath(source).name in {
+    if category == ("plugins", "imageformats") and name in {
         "libqpdf.dylib",
         "libqpdf.so",
+        "qpdf.dll",
     }:
         return False
     return not (
         category == ("plugins", "platforminputcontexts")
-        and PurePath(source).name
-        in {"libqtvirtualkeyboardplugin.dylib", "libqtvirtualkeyboardplugin.so"}
+        and name
+        in {
+            "libqtvirtualkeyboardplugin.dylib",
+            "libqtvirtualkeyboardplugin.so",
+            "qtvirtualkeyboardplugin.dll",
+        }
     )

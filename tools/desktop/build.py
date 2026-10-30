@@ -165,10 +165,8 @@ def main() -> int:
         and arguments.webengine_source_archive is None
     ):
         parser.error("--webengine-source-credits requires --webengine-source-archive")
-    if sys.platform not in {"darwin", "linux"}:
-        parser.error(
-            "only native macOS and Linux builds are supported; Windows is deferred"
-        )
+    if sys.platform not in {"darwin", "linux", "win32"}:
+        parser.error("native desktop builds require macOS, Linux or Windows")
     if sys.version_info[:2] not in {(3, 12), (3, 13)}:
         parser.error("build with Python 3.12 or 3.13")
     source, output = arguments.source.resolve(), arguments.output.resolve()
@@ -247,6 +245,7 @@ def main() -> int:
         },
     )
     child_environment = build_environment(snapshot, output, matched)
+    child_environment["PYTHONIOENCODING"] = "utf-8"
     with (output / "build.log").open("x", encoding="utf-8") as log:
         process = subprocess.Popen(
             command,
@@ -255,6 +254,7 @@ def main() -> int:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
+            encoding="utf-8",
         )
         assert process.stdout is not None
         for line in process.stdout:

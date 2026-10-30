@@ -55,9 +55,12 @@ def snapshot_source(root: Path, destination: Path) -> dict[str, int]:
 
 
 def source_revision(root: Path) -> dict[str, object]:
-    revision = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True
-    )
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True
+        )
+    except FileNotFoundError:
+        return {"revision": None, "dirty": None}
     if revision.returncode:
         return {"revision": None, "dirty": None}
     changes = subprocess.run(

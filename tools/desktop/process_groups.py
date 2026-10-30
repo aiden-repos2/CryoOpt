@@ -1,5 +1,6 @@
-"""Bounded supervision of only the process group created for one diagnostic."""
+"""Bounded supervision of the process tree created for one diagnostic."""
 
+import json
 import os
 import signal
 import subprocess
@@ -9,7 +10,25 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from tools.desktop.build_inventory import write_json
+from tools.desktop.windows_job import CREATE_SUSPENDED, WindowsJob
+
+_WINDOWS_JOBS: dict[subprocess.Popen[bytes], WindowsJob] = {}
+
+
+def write_json(path: Path, payload: object) -> None:
+    """Keep bootstrap diagnostics usable before package dependencies exist."""
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(payload, stream, indent=2, sort_keys=True)
+        stream.write("\n")
+
+
+def _windows_job(process: subprocess.Popen[bytes]) -> WindowsJob:
+    try:
+        return _WINDOWS_JOBS[process]
+    except KeyError as error:
+        raise ProcessCleanupError(
+            "Process has no owned Windows diagnostic job"
+        ) from error
 
 
 class ProcessCleanupError(RuntimeError):
@@ -28,10 +47,14 @@ def wait_group_exit(process: subprocess.Popen[bytes], timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while True:
         process.poll()
-        try:
-            os.killpg(process.pid, 0)
-        except ProcessLookupError:
-            return True
+        if os.name == "nt":
+            if _windows_job(process).empty():
+                return True
+        else:
+            try:
+                os.killpg(process.pid, 0)
+            except ProcessLookupError:
+                return True
         if time.monotonic() >= deadline:
             return False
         time.sleep(0.02)
@@ -40,6 +63,11 @@ def wait_group_exit(process: subprocess.Popen[bytes], timeout: float) -> bool:
 def stop_group(process: subprocess.Popen[bytes]) -> None:
     if wait_group_exit(process, timeout=0):
         return
+    if os.name == "nt":
+        _windows_job(process).terminate()
+        if wait_group_exit(process, timeout=5):
+            return
+        raise ProcessCleanupError("Owned Windows diagnostic job did not exit")
     for action in (signal.SIGTERM, signal.SIGKILL):
         with suppress(ProcessLookupError):
             os.killpg(process.pid, action)
@@ -71,8 +99,10 @@ def run_owned_process(
     *,
     timeout: float,
 ) -> ProcessExit:
-    if os.name != "posix":
-        raise RuntimeError("Owned desktop process supervision requires POSIX")
+    if os.name not in {"posix", "nt"}:
+        raise RuntimeError(
+            "Owned desktop process supervision requires POSIX or Windows"
+        )
     record: dict[str, object] = {
         "command": command,
         "cwd": str(workspace),
@@ -81,22 +111,40 @@ def run_owned_process(
         "status": "failed",
     }
     process: subprocess.Popen[bytes] | None = None
+    job: WindowsJob | None = None
     group_exited, cleanup_attempted = True, False
     failure: BaseException | None = None
     try:
         write_json(log_path.with_suffix(".command.json"), command)
         with log_path.open("xb") as log:
+            if os.name == "nt":
+                job = WindowsJob()
             process = subprocess.Popen(
                 command,
                 cwd=workspace,
                 env=environment,
                 stdout=log,
                 stderr=subprocess.STDOUT,
-                start_new_session=True,
+                start_new_session=job is None,
+                **({"creationflags": CREATE_SUSPENDED} if job else {}),
             )
             group_exited = False
             record["pid"] = process.pid
-            write_json(log_path.with_suffix(".process.json"), {"pid": process.pid})
+            if job is not None:
+                _WINDOWS_JOBS[process] = job
+                try:
+                    write_json(
+                        log_path.with_suffix(".process.json"), {"pid": process.pid}
+                    )
+                    job.attach_and_resume(process)
+                except BaseException:
+                    # Our own child is still suspended if assignment failed.
+                    process.kill()
+                    process.wait(timeout=5)
+                    group_exited = job.empty()
+                    raise
+            else:
+                write_json(log_path.with_suffix(".process.json"), {"pid": process.pid})
             timed_out, natural = False, False
             try:
                 status = process.wait(timeout=timeout)
@@ -142,6 +190,18 @@ def run_owned_process(
                 raise cleanup_error from error
         raise
     finally:
+        close_error: BaseException | None = None
+        if job is not None:
+            if process is not None:
+                _WINDOWS_JOBS.pop(process, None)
+            try:
+                job.close()
+            except BaseException as error:
+                record.update(status="failed", handle_close_error=str(error))
+                if failure is None:
+                    close_error = error
+                else:
+                    failure.add_note(f"Could not close diagnostic job: {error}")
         record.update(
             group_exited=group_exited,
             cleanup_attempted=cleanup_attempted,
@@ -150,6 +210,9 @@ def run_owned_process(
         try:
             write_json(log_path.with_suffix(".result.json"), record)
         except Exception as recording_error:
-            if failure is None:
+            original = failure or close_error
+            if original is None:
                 raise
-            failure.add_note(f"Could not record terminal outcome: {recording_error}")
+            original.add_note(f"Could not record terminal outcome: {recording_error}")
+        if close_error is not None:
+            raise close_error
