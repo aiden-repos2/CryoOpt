@@ -9,18 +9,23 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QApplication, QDialogButtonBox
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QPlainTextEdit
 from pytestqt.qtbot import QtBot
+from tests.gui._export_support import choose_bundle
 from tests.gui.test_interface_equivalence import _assert_diagnostics
 from tests.gui.test_main_window import window as window
+from tests.gui.test_workflow_boundaries import wait_idle
 
 from cryoopt.application.compare_project import compare_project_execution_bytes
 from cryoopt.application.diff_execution import DiffExecution
+from cryoopt.application.export_manifest import verify_export_bundle
 from cryoopt.contracts.diff import (
     ReportOutcomeReference,
     RunOutcomeReference,
     ScenarioDiff,
 )
+from cryoopt.contracts.run_v2 import AnalysisRunV2
+from cryoopt.contracts.status import FeasibilityStatus, ReserveStatus
 from cryoopt.gui.analysis_actions import _DiffDialog
 from cryoopt.gui.main_window import MainWindow
 from cryoopt.gui.project_session import draft_bytes
@@ -154,6 +159,62 @@ def _assert_exact_references(execution: DiffExecution) -> None:
             report = reports[item.checksum]
             assert item.report_id == report.report_id
             assert item.status == report.status
+
+
+def test_built_in_wiring_example_compares_and_exports(
+    window: MainWindow,
+    qtbot: QtBot,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    window.commands["example"].trigger()
+    wait_idle(window, qtbot)
+    assert window.session.draft["project_id"] == "first-slice"
+
+    window.commands["wiring_example"].trigger()
+    wait_idle(window, qtbot)
+    assert window.session.draft["project_id"] == "synthetic-wiring-comparison"
+    assert window.session.source_path is None
+    window.scenario.setCurrentText("alternate-wiring")
+    window.commands["analyze"].trigger()
+    wait_idle(window, qtbot)
+    run = window.session.result
+    assert isinstance(run, AnalysisRunV2)
+    assert run.status.feasibility_status is FeasibilityStatus.FEASIBLE
+    chamber = next(stage for stage in run.stage_balances if stage.stage_id == "mxc")
+    assert chamber.cooling_required_w == pytest.approx(3.22e-6)
+    assert chamber.reserve_fraction == pytest.approx(0.08)
+    assert chamber.reserve_status is ReserveStatus.BELOW_RESERVE
+    window.results.reserve_button.click()
+    warning = window.findChild(QDialog, "cooling-reserve-details")
+    assert warning is not None and warning.isVisible()
+    details = warning.findChild(QPlainTextEdit, "cooling-reserve-breakdown")
+    assert details is not None
+    assert "mxc — Required reserve target missed" in details.toPlainText()
+    assert "Actual reserve 8%, target 25%" in details.toPlainText()
+    warning.close()
+
+    execution = _select_and_compare(
+        window, qtbot, "baseline", ("baseline", "alternate-wiring")
+    )
+    assert execution.diff.status.value == "complete"
+    baseline = next(
+        run for run in execution.runs if run.input.scenario_id == "baseline"
+    )
+    baseline_chamber = next(
+        stage for stage in baseline.stage_balances if stage.stage_id == "mxc"
+    )
+    assert baseline_chamber.reserve_fraction == pytest.approx(0.48)
+    assert baseline_chamber.reserve_status is ReserveStatus.MEETS_RESERVE
+
+    output = tmp_path / "wiring-results"
+    output.mkdir()
+    choose_bundle(monkeypatch, output)
+    window.commands["bundle"].trigger()
+    wait_idle(window, qtbot)
+    manifest = verify_export_bundle(output)
+    assert manifest.checksum == execution.diff.checksum
+    assert (output / "comparison_metrics.csv").is_file()
 
 
 @pytest.mark.parametrize(

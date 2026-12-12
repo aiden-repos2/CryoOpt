@@ -24,7 +24,12 @@ def test_distribution_metadata_names_runtime_and_typing_contracts() -> None:
         "cryoopt-desktop": "cryoopt.gui.app:main",
     }
     assert "Typing :: Typed" in project["classifiers"]
-    assert package_data == ["py.typed", "resources/*.json", "resources/*.md"]
+    assert package_data == [
+        "py.typed",
+        "resources/*.json",
+        "resources/*.md",
+        "resources/*.csv",
+    ]
     assert (SOURCE / "py.typed").is_file()
 
 
@@ -41,7 +46,12 @@ def test_declared_dependencies_match_production_imports_and_runtime_capture() ->
         if name != "cryoopt" and name not in sys.stdlib_module_names
     }
 
-    optional = {"PySide6": "pyside6", "plotly": "plotly", "reportlab": "reportlab"}
+    optional = {
+        "PySide6": "pyside6",
+        "shiboken6": "shiboken6",
+        "plotly": "plotly",
+        "reportlab": "reportlab",
+    }
     assert declared == (imported - optional.keys()) | set(ANALYSIS_DEPENDENCIES)
     extras = configuration["project"]["optional-dependencies"]
     desktop = {_requirement_name(item) for item in extras["desktop"]}

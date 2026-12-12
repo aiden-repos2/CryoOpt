@@ -88,10 +88,9 @@ class AnalysisActions:
         self.window.report.clear()
         self.window.report_generation = None
         self.window.session.finish(request, result.outcome)
-        self.window.result_summary = result.status
         self.window.diagnostics.set_diagnostics(result.diagnostics)
         self.window.pages.setCurrentWidget(self.window.results)
-        self.window.results.set_views(result.views)
+        self.window.results.set_result(result)
         self.window.show_message(
             "Analysis returned. Inspect statuses before using results."
         )

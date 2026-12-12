@@ -1,52 +1,63 @@
 # CryoOpt
 
-CryoOpt estimates the steady-state heat that each stage of a dilution
-refrigerator must remove. Supply the stage temperatures, cooling curves and
-heat paths for your configuration. The results are conceptual estimates.
-Use measurements to check whether the assumptions hold for your system.
+**Alpha v0.1.0a4** · Python 3.12 or 3.13 · [BSD 3-Clause](LICENSE)
 
-## Install
+CryoOpt estimates how much heat each stage of a dilution refrigerator must
+remove at a temperature you specify. You can trace the load back to individual
+wires, supports and devices, then check how much cooling power remains.
 
-Run these commands from the repository root with Python 3.12 or 3.13.
+How much does the heat from each microwave line matter? In the
+[wiring example](docs/user/DESKTOP_WORKFLOWS.md#compare-two-wiring-layouts),
+both layouts use eight lines. Changing the heat per line at the mixing chamber
+drops its cooling reserve from 48% to 8%, below the project's 25% target.
+
+The calculations assume steady state. A positive reserve means the loads
+you included fit within the cooling curve you supplied. Check the curve's
+measurement conditions and account for missing heat paths before applying
+the estimate to hardware.
+
+## Run the first example
+
+From the repository root, create a virtual environment.
 
 ```sh
 python -m venv .venv
 source .venv/bin/activate
+```
+
+On Windows, use `.venv\Scripts\Activate.ps1` in PowerShell in place of
+`source`. See the [Windows setup guide](docs/user/WINDOWS_TRIAL.md).
+
+```sh
 python -m pip install .
 cryoopt validate examples/first_slice/project.json --compact
 cryoopt analyze examples/first_slice/project.json --output out/run.json --compact
 cryoopt export out/run.json --output out/tables --figures both
 ```
 
-The [single-stage example](examples/first_slice/README.md) has 4 mW of heat
-and 5 mW of cooling power. Its reserve is 20%. The [model cards](model_cards/)
-describe equations, units and limits. See [scientific sources](docs/science/)
-for the assumptions behind those calculations.
+Open `out/tables/stages.csv`. The support conducts 2.96 mW to the 4 K stage
+and the payload adds 1.04 mW. With 5 mW of cooling power, that leaves
+**1 mW of margin and 20% reserve**. The [worked example](examples/first_slice/DERIVATION.md)
+shows the calculation. Use a new or empty export directory on later runs.
 
-## Desktop
+## Use the desktop app
 
 ```sh
-python -m pip install -e ".[desktop]"
+python -m pip install ".[desktop]"
 cryoopt-desktop examples/first_slice/project.json
 ```
 
-Use **File → Open** to load a project and **Analysis** to validate the inputs
-or calculate the selected scenario. Save a draft to keep incomplete inputs.
-
-On Windows, activate the environment with `.venv\Scripts\Activate.ps1`
-in PowerShell or follow the [Windows setup guide](docs/user/WINDOWS_TRIAL.md).
+Choose **Analysis → Validate**, then **Analyze selected scenario**.
+To work with your own measurements, choose **Measurements → Save sample CSVs…**
+and replace the sample rows with your readings. The [measurement guide](docs/user/MEASUREMENTS.md)
+walks through fitting a heater sweep and checking it against readings
+held out of the fit.
 
 ## Guides
 
-- [Desktop workflows](docs/user/DESKTOP_WORKFLOWS.md)
-- [CLI commands and exports](docs/user/CLI_WORKFLOWS.md)
-- [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
-- [Supported file formats](docs/user/COMPATIBILITY.md)
-- [Custom cables](docs/user/CUSTOM_CABLES.md)
-- [Measured conductor data](docs/user/CABLE_DATA.md)
-- [Device, response and cost studies](docs/user/STUDIES.md)
-- [Optimize cable counts](examples/optimization/README.md)
-- [Run tests and build packages](CONTRIBUTING.md)
-- [Build the desktop app](tools/desktop/README.md)
-- [Data attribution and terms](src/cryoopt/resources/DATA_NOTICES.md)
-- [Report software vulnerabilities](SECURITY.md)
+- [Import wiring and materials](docs/user/WIRING_CSV.md), [define a custom cable](docs/user/CUSTOM_CABLES.md) or [use measured conductor data](docs/user/CABLE_DATA.md)
+- [Explore operating cases and costs](docs/user/STUDIES.md) or [optimize cable counts](examples/optimization/README.md)
+- [Desktop workflows](docs/user/DESKTOP_WORKFLOWS.md), [command line](docs/user/CLI_WORKFLOWS.md) and [Python API](docs/user/PYTHON_API_WORKFLOWS.md)
+- [File formats and compatibility](docs/user/COMPATIBILITY.md)
+- [Model equations and limits](model_cards/), [scientific sources](docs/science/) and [data licenses](src/cryoopt/resources/DATA_NOTICES.md)
+- [Run tests and build packages](CONTRIBUTING.md), [build the desktop app](tools/desktop/README.md) or [report a security issue](SECURITY.md)

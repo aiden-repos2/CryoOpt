@@ -1,6 +1,6 @@
 """Offline-only WebEngine surface for application-owned Plotly documents."""
 
-from PySide6.QtCore import QDir, Qt, QUrl, Signal
+from PySide6.QtCore import QDir, Qt, QTimer, QUrl, Signal
 from PySide6.QtWebEngineCore import (
     QWebEngineLoadingInfo,
     QWebEnginePage,
@@ -79,6 +79,11 @@ class PlotView(QWidget):
         self.requests = _LocalRequests(self.profile)
         self.profile.setUrlRequestInterceptor(self.requests)
         self.browser = QWebEngineView(self)
+        self._clear_timer = QTimer(self)
+        self._clear_timer.setSingleShot(True)
+        self._clear_timer.timeout.connect(
+            lambda: self.browser.load(QUrl("about:blank"))
+        )
         self.browser.setAccessibleName(
             "Interactive chart; exact values are in the Table tab"
         )
@@ -108,6 +113,7 @@ class PlotView(QWidget):
         if self._disposing:
             return
         self._disposing = True
+        self._clear_timer.stop()
         self._invalidate_document()
         self._current_url = QUrl()
         self._loading = False
@@ -143,9 +149,15 @@ class PlotView(QWidget):
         self.retry.setEnabled(False)
         self.page.allowed = QUrl("about:blank")
         self.requests.allowed = QUrl("about:blank")
-        self.browser.load(QUrl("about:blank"))
+        # Hide stale values immediately. Give a replacement chart a chance to
+        # supersede the old page without racing a second, blank navigation.
+        self.browser.hide()
+        self.browser.stop()
+        if self.browser.url().isLocalFile():
+            self._clear_timer.start(250)
 
     def _load_current(self) -> None:
+        self._clear_timer.stop()
         # A superseding navigation can finish without a separate start signal.
         self._invalidate_document()
         self._loading = True
@@ -154,6 +166,7 @@ class PlotView(QWidget):
         )
         self.retry.setEnabled(False)
         self.browser.load(self._current_url)
+        self.browser.show()
 
     def _retry(self) -> None:
         if (

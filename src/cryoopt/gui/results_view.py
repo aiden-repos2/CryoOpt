@@ -1,17 +1,23 @@
-"""Interactive view selection and its equivalent accessible source table."""
+"""Desktop result status, view selection and its accessible source table."""
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QHBoxLayout,
     QLabel,
+    QPlainTextEdit,
+    QPushButton,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from cryoopt.gui.plot_view import PlotView
+from cryoopt.gui.presented_result import PresentedResult
 from cryoopt.gui.result_metadata import ResultMetadata
 from cryoopt.gui.view_table import ViewTable
 from cryoopt.visualization.view_plot_data import available_metrics
@@ -25,7 +31,33 @@ class ResultsView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._views: tuple[ViewSpec, ...] = ()
+        self._result: PresentedResult | None = None
+        self._reserve_dialog: QDialog | None = None
         layout = QVBoxLayout(self)
+        selection = QHBoxLayout()
+        headline_font = QFont()
+        headline_font.setBold(True)
+        self.headline = QLabel("Feasible")
+        self.reserve_button = QPushButton("Feasible *")
+        self.reserve_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.reserve_button.setAccessibleName("Feasible, cooling reserve target missed")
+        reserve_help = "Open the cooling reserve details."
+        self.reserve_button.setAccessibleDescription(reserve_help)
+        self.reserve_button.setToolTip(reserve_help)
+        self.reserve_button.clicked.connect(self._show_reserve_details)
+        for control in (self.headline, self.reserve_button):
+            control.setFont(headline_font)
+            selection.addWidget(control)
+            control.hide()
+        self.selector = QComboBox()
+        self.selector.setAccessibleName("Result view")
+        self.selector.currentIndexChanged.connect(self._selected)
+        selection.addWidget(self.selector, 1)
+        self.details = QCheckBox("Show details")
+        self.details.setAccessibleName("Show complete result status and source details")
+        self.details.setChecked(True)
+        selection.addWidget(self.details)
+        layout.addLayout(selection)
         self.status = QLabel("No analysis result.")
         self.status.setWordWrap(True)
         self.status.setAccessibleDescription("Result status and source identity")
@@ -33,18 +65,8 @@ class ResultsView(QWidget):
         self.notices.setWordWrap(True)
         self.notices.setAccessibleDescription("View limitations and status")
         self.summary = ResultMetadata(self.status, self.notices)
-        layout.addWidget(self.summary)
-        self.selector = QComboBox()
-        self.selector.setAccessibleName("Result view")
-        self.selector.currentIndexChanged.connect(self._selected)
-        selection = QHBoxLayout()
-        selection.addWidget(self.selector, 1)
-        self.details = QCheckBox("Show details")
-        self.details.setAccessibleName("Show complete result status and source details")
-        self.details.setChecked(True)
         self.details.toggled.connect(self.summary.setVisible)
-        selection.addWidget(self.details)
-        layout.addLayout(selection)
+        layout.addWidget(self.summary)
         self.temperature = QComboBox()
         self.temperature.setAccessibleName("Temperature display unit")
         self.temperature.addItems(("K", "mK"))
@@ -71,6 +93,55 @@ class ResultsView(QWidget):
     @property
     def views(self) -> tuple[ViewSpec, ...]:
         return self._views
+
+    def set_result(self, result: PresentedResult | None) -> None:
+        if self._reserve_dialog is not None:
+            self._reserve_dialog.reject()
+        self._result = result
+        self.set_result_current(result is not None)
+        self.set_views(result.views if result is not None else ())
+
+    def set_result_current(self, current: bool) -> None:
+        if not current and self._reserve_dialog is not None:
+            self._reserve_dialog.reject()
+        result = self._result
+        status = result.status if result is not None else "No result."
+        self.status.setText(
+            ("CURRENT\n" if current else "STALE / no current result\n") + status
+        )
+        feasible = current and result is not None and result.capacity_feasible
+        reserve_missed = result is not None and bool(result.reserve_details)
+        self.headline.setVisible(feasible and not reserve_missed)
+        self.reserve_button.setVisible(feasible and reserve_missed)
+
+    def _show_reserve_details(self) -> None:
+        if (
+            self._reserve_dialog is not None
+            or self._result is None
+            or not self._result.reserve_details
+        ):
+            return
+        dialog = QDialog(self)
+        dialog.setObjectName("cooling-reserve-details")
+        dialog.setWindowTitle("Cooling reserve details")
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.resize(500, 260)
+        layout = QVBoxLayout(dialog)
+        breakdown = QPlainTextEdit(self._result.reserve_details)
+        breakdown.setObjectName("cooling-reserve-breakdown")
+        breakdown.setAccessibleName("Cooling reserve breakdown")
+        breakdown.setReadOnly(True)
+        breakdown.setTabChangesFocus(True)
+        layout.addWidget(breakdown)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.finished.connect(self._reserve_details_closed)
+        self._reserve_dialog = dialog
+        dialog.open()
+
+    def _reserve_details_closed(self) -> None:
+        self._reserve_dialog = None
 
     def set_views(
         self, views: tuple[ViewSpec, ...], *, display_ready: bool = False

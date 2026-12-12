@@ -6,6 +6,8 @@ from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.optimization_workflow import OptimizationStudy
 from cryoopt.contracts.diagnostics import Diagnostic
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.contracts.run_v2 import AnalysisRunV2
+from cryoopt.contracts.status import FeasibilityStatus, ReserveStatus
 from cryoopt.contracts.validation import ValidationReport
 from cryoopt.visualization.diff_views import diff_views
 from cryoopt.visualization.optimization_views import optimization_views
@@ -19,6 +21,8 @@ class PresentedResult:
     views: tuple[ViewSpec, ...]
     status: str
     diagnostics: tuple[Diagnostic, ...]
+    capacity_feasible: bool = False
+    reserve_details: str = ""
 
 
 def present_result(
@@ -74,9 +78,51 @@ def present_result(
         f"{name}: {value}"
         for name, value in outcome.status.model_dump(mode="json").items()
     )
+    capacity_feasible = outcome.status.feasibility_status is FeasibilityStatus.FEASIBLE
     return PresentedResult(
         outcome,
         run_views(outcome),
         f"{status}\nChecksum: {outcome.checksum}",
         outcome.diagnostics,
+        capacity_feasible=capacity_feasible,
+        reserve_details=_reserve_details(outcome) if capacity_feasible else "",
     )
+
+
+def _reserve_details(run: AnalysisRun) -> str:
+    misses = tuple(
+        stage
+        for stage in run.stage_balances
+        if stage.reserve_status is ReserveStatus.BELOW_RESERVE
+    )
+    if not misses:
+        return ""
+
+    case = (
+        run.input.calculation_scenario_snapshot.operating_case
+        if isinstance(run, AnalysisRunV2)
+        else None
+    )
+    required_stages = (
+        set(case.required_stage_ids)
+        if case is not None and "reserve" in case.required_study_constraints
+        else set()
+    )
+    sections = ["The cooling load is within capacity at each stage listed."]
+    for stage in misses:
+        kind = "Required" if stage.stage_id in required_stages else "Recommended"
+        section = f"{stage.stage_id} — {kind} reserve target missed"
+        actual, target = stage.reserve_fraction, stage.reserve_threshold
+        if actual is not None and target is not None:
+            actual_percent = f"{actual * 100:.12g}%"
+            target_percent = f"{target * 100:.12g}%"
+            if actual_percent == target_percent:
+                section += f"\nActual reserve fraction {actual!r}, target {target!r}"
+            else:
+                section += f"\nActual reserve {actual_percent}, target {target_percent}"
+        sections.append(section)
+    if any(stage.stage_id in required_stages for stage in misses):
+        sections.append(
+            "Missing a required reserve target fails the operating case requirements."
+        )
+    return "\n\n".join(sections)

@@ -245,9 +245,8 @@ class OptimizeActions:
         self.window.report.clear()
         self.window.report_generation = None
         self.window.session.finish(request, outcome.outcome)
-        self.window.result_summary = outcome.status
         self.window.diagnostics.set_diagnostics(outcome.diagnostics)
-        self.window.results.set_views(outcome.views)
+        self.window.results.set_result(outcome)
         self.window.pages.setCurrentWidget(self.window.results)
         self.window.show_message("Study ready. Inspect candidates before saving.")
 

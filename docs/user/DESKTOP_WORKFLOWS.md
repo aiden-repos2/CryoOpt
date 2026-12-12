@@ -25,10 +25,11 @@ Linux needs Qt system libraries; the [desktop build guide](../../tools/desktop/R
 provides the separate test-image workflow, standalone build commands, dependency
 notices and limitations. An offscreen/Xvfb test is not native desktop evidence.
 
+
 ## Open or build a system
 
-1. Choose **File → Open**, or **Open synthetic example** to explore the analytical
-   example. The example is not a manufacturer refrigerator.
+1. Choose **File → Open** for your own project or **Open synthetic example**
+   for the simple 4 K example.
 2. Choose a scenario, stage, path, cable or load in the System Builder tree.
    **Edit…** opens nested fields; **Up** returns to their parent.
 3. **Add value…** and **Add item** offer explicit types. **Options** can remove a
@@ -41,6 +42,30 @@ notices and limitations. An offscreen/Xvfb test is not native desktop evidence.
 **New** starts an incomplete draft; it does not guess a refrigerator. Defaults
 are not silently substituted while typing. List order does not change stable
 IDs. Undo/redo keeps a bounded history without discarding the current draft.
+
+### Import a cooling-power curve
+
+In the System Builder, choose a refrigerated stage and open **Capacity**, then
+its inline **Record**. Choose **Import CSV…** beside **Capacity model**. Use a
+comma-separated UTF-8 file with two columns. For example, a file with synthetic
+values might look like this:
+
+```csv
+temperature_mK,capacity_uW
+15,10
+20,20
+30,45
+```
+
+Temperature headers accept `temperature_K` or `temperature_mK`. Cooling-power
+headers accept `capacity_W`, `capacity_mW`, or `capacity_uW`. You can also use
+`cooling_power` in place of `capacity`. Provide at least two rows in increasing
+temperature order.
+
+Importing sets the curve in one undoable edit. If a capacity model already
+exists, CryoOpt asks before replacing it. Check that the record's source,
+operating conditions, and total-versus-incremental capacity basis apply to your
+CSV. Then validate the project before analysis.
 
 ### Custom cables and catalogs
 
@@ -57,6 +82,27 @@ checks catalogs relative to the destination; it does not copy them automatically
 An exact bundled manifest pin selects the optional installed conductor seed for
 validation, analysis and scenario checks; it is never enabled as a global default.
 See the [cable-data guide](CABLE_DATA.md) for its record IDs and measured limits.
+
+### Compare two wiring layouts
+
+1. Choose **File → Open synthetic wiring example**. The two scenarios use
+   the same eight microwave lines and 24 DC wires in a five-stage dilution
+   refrigerator. Only the assumed heat per microwave line at the mixing
+   chamber differs.
+2. Select `alternate-wiring` and choose **Analyze selected scenario**. The
+   mixing chamber can handle the alternate layout's 3.22 µW of heat against
+   3.50 µW of cooling, but the 8% reserve falls below its required 25% target.
+3. Choose **Compare scenarios**, select both scenarios, and set `baseline` as
+   the baseline. In the stage summary, look for the drop from 48% to 8% reserve
+   at the mixing chamber. The other stages have the same heat budgets in both
+   scenarios.
+4. Use **Export → CSV and static figure bundle** and choose an empty folder,
+   or use **Report → Compose report** to preview and export a PDF. Use
+   **File → Save project** to keep a separate editable copy of the example.
+
+The temperatures, cooling capacities and heat loads are synthetic practice
+inputs. The line counts are held fixed in both scenarios, and the
+example supplies no measured or assumed electrical performance.
 
 ## Analyze and compare
 
@@ -190,3 +236,8 @@ For a bug report, provide CryoOpt/Python/OS versions, the action, diagnostic cod
 and a minimal shareable project. Remove private paths and data before sharing a
 project, draft, traceback or report. State whether the problem occurred in a
 source installation, standalone bundle or virtual display.
+
+## CSV workflows
+
+- [Stage temperatures, heat loads and heater sweeps](MEASUREMENTS.md)
+- [Wiring and materials CSV](WIRING_CSV.md)
