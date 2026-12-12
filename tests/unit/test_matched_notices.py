@@ -172,11 +172,14 @@ def test_build_copies_notices_before_final_signature_and_inventory(
         events.append("final-signature")
 
     def inventory(*_: Any) -> None:
-        assert events[-1] == ("final-signature" if matched else "collected")
+        assert events[-1] == ("final-signature" if matched else "standard-version")
         events.append("inventory")
 
     monkeypatch.setattr("tools.desktop.build.subprocess.Popen", process)
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", notices)
+    monkeypatch.setattr(
+        build, "version_standard_bundle", lambda *_: events.append("standard-version")
+    )
     monkeypatch.setattr(build, "finalize_matched_bundle", sign)
     monkeypatch.setattr(build, "finalize_bundle", inventory)
     if notice_failure:
@@ -188,7 +191,9 @@ def test_build_copies_notices_before_final_signature_and_inventory(
     assert build.main() == child_status
     expected = ["collected"]
     if child_status == 0:
-        expected.extend(["native-notices", "final-signature"] if matched else [])
+        expected.extend(
+            ["native-notices", "final-signature"] if matched else ["standard-version"]
+        )
         expected.append("inventory")
     assert events == expected
     if not matched or child_status:

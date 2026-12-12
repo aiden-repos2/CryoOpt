@@ -11,6 +11,7 @@ from tools.desktop import verify_bundle
 from tools.desktop.bundle_version import (
     source_bundle_versions,
     verified_bundle_version,
+    version_standard_bundle,
 )
 
 
@@ -105,3 +106,21 @@ def test_verifier_rejects_pyinstaller_default_before_launch(
     report = json.loads((output / "verification.json").read_text())
     assert report["status"] == "failed"
     assert "bundle version does not match" in report["error"]
+
+
+def test_standard_bundle_uses_the_source_version_before_signing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _source(tmp_path, "0.1.0a4", "0.1.0a4")
+    app = _app(tmp_path, "0.0.0", "")
+    commands: list[list[str]] = []
+
+    def run(args: list[str], *, check: bool) -> None:
+        assert check and args[-1] == str(app)
+        assert verified_bundle_version(app) == "0.1.0a4"
+        commands.append(args)
+
+    monkeypatch.setattr("tools.desktop.bundle_version.subprocess.run", run)
+    version_standard_bundle(tmp_path, app)
+    assert len(commands) == 2
+    assert "--sign" in commands[0] and "--verify" in commands[1]

@@ -137,6 +137,9 @@ def test_build_notice_order_and_failure_boundaries(
     monkeypatch.setattr(subprocess, "Popen", process)
     monkeypatch.setattr(matched_notices, "add_native_notices", native)
     monkeypatch.setattr(build, "add_qtbase_notices", copying)
+    monkeypatch.setattr(
+        build, "version_standard_bundle", lambda *_: events.append("standard-version")
+    )
     monkeypatch.setattr(build, "finalize_matched_bundle", sign)
     monkeypatch.setattr(build, "verify_qtbase_notices", checking)
     monkeypatch.setattr(build, "finalize_bundle", lambda *_: events.append("inventory"))
@@ -169,5 +172,5 @@ def test_build_notice_order_and_failure_boundaries(
         record = json.loads((output / "qtbase-notices.json").read_bytes())
         assert record["status"] == "not_supplied"
     else:
-        assert events == ["build", "inventory"]
+        assert events == ["build", "standard-version", "inventory"]
         assert not (output / "qtbase-notices.json").exists()

@@ -18,7 +18,7 @@ from tools.desktop.build_inventory import (
     source_revision,
     write_json,
 )
-from tools.desktop.bundle_version import source_bundle_versions
+from tools.desktop.bundle_version import source_bundle_versions, version_standard_bundle
 from tools.desktop.frozen_python_notice_audit import audit_frozen_python_notices
 from tools.desktop.matched_build import prepare_matched_build, select_build_runtime
 from tools.desktop.matched_packaging import (
@@ -284,6 +284,8 @@ def main() -> int:
         add_qtbase_notices(bundle, qtbase)
         finalize_matched_bundle(bundle, matched)
         verify_qtbase_notices(bundle, qtbase)
+    elif sys.platform == "darwin":
+        version_standard_bundle(snapshot, bundle)
     verify_bundled_pyside_notices(bundle, output / "notices")
     verify_bundled_webengine_notices(bundle, output / "notices")
     finalize_bundle(bundle, output)
