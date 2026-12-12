@@ -2,6 +2,7 @@
 
 import ast
 import plistlib
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -56,3 +57,23 @@ def verified_bundle_version(bundle: Path) -> str | None:
     if finder == "0.0.0" or metadata.get("CFBundleShortVersionString") != finder:
         raise ValueError("macOS bundle version does not match CryoOpt")
     return package_version
+
+
+def version_standard_bundle(snapshot: Path, bundle: Path) -> None:
+    """Set source versions on the default PyInstaller app and renew its signature."""
+    package, finder = source_bundle_versions(snapshot)
+    info = bundle / "Contents/Info.plist"
+    if info.is_symlink() or not info.resolve().is_relative_to(bundle.resolve()):
+        raise ValueError("macOS bundle metadata must be inside the application")
+    metadata = plistlib.loads(info.read_bytes())
+    if not isinstance(metadata, dict):
+        raise ValueError("macOS bundle metadata must be a dictionary")
+    metadata.update(CFBundleShortVersionString=finder, CryoOptPackageVersion=package)
+    info.write_bytes(plistlib.dumps(metadata))
+    subprocess.run(
+        ["/usr/bin/codesign", "--force", "--sign", "-", str(bundle)], check=True
+    )
+    subprocess.run(
+        ["/usr/bin/codesign", "--verify", "--deep", "--strict", str(bundle)],
+        check=True,
+    )
