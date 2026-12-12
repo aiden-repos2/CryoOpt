@@ -9,6 +9,7 @@ from cryoopt.contracts.heat_sources import OriginKind
 from cryoopt.contracts.identifiers import Identifier, ModelId, Version
 from cryoopt.contracts.immutable_mapping import FrozenMapping
 from cryoopt.contracts.study_cost import CostLineItem
+from cryoopt.contracts.study_fit import FitFamily
 
 ReserveThreshold = Annotated[FiniteFloat, Field(ge=0.0, lt=1.0)]
 
@@ -72,6 +73,7 @@ class FitStudyResult(FrozenContract):
     load_zero_reference: str = Field(min_length=1, max_length=1000)
     declared_domain_si: FrozenMapping[str, FiniteFloat] = Field(default_factory=dict)
     candidates: tuple[CandidateFitResult, ...] = ()
+    accepted_family: FitFamily | None = None
     intended_use: str | None = Field(default=None, max_length=1000)
     predeclared_holdout_threshold_status: (
         Literal["met", "not_met", "indeterminate"] | None

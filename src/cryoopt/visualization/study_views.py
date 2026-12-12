@@ -84,6 +84,15 @@ _FIT_SUMMARY: tuple[Field, ...] = (
     ),
 )
 
+_LOAD_LIMITS = {
+    "power_min_w": "Minimum added power",
+    "power_max_w": "Maximum added power",
+    "q50_min_w": "Minimum 50 K load",
+    "q50_max_w": "Maximum 50 K load",
+    "q4_min_w": "Minimum 4 K load",
+    "q4_max_w": "Maximum 4 K load",
+}
+
 _FIT_CANDIDATE: tuple[Field, ...] = (
     ("/family", "Family", None),
     ("/outcome/state", "State", None),
@@ -115,7 +124,21 @@ def study_views(run: AnalysisRunV2, source: ViewSource) -> tuple[ViewSpec, ...]:
             )
         )
     if run.study_results.fit is not None:
-        views.append(_table(run, source, "fit", _FIT_SUMMARY, ("/study_results/fit",)))
+        fit = run.study_results.fit
+        summary = _FIT_SUMMARY
+        if fit.accepted_family is not None:
+            summary += (
+                ("/accepted_family", "Accepted response", None),
+                ("/installation_id", "Installation", None),
+                ("/operating_configuration_id", "Configuration", None),
+                ("/operating_state_id", "Operating state", None),
+                *(
+                    (f"/declared_domain_si/{key}", f"{label} (W)", "W")
+                    for key, label in _LOAD_LIMITS.items()
+                    if key in fit.declared_domain_si
+                ),
+            )
+        views.append(_table(run, source, "fit", summary, ("/study_results/fit",)))
         if run.study_results.fit.candidates:
             bases = tuple(
                 f"/study_results/fit/candidates/{index}"

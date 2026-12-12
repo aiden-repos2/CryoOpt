@@ -5,8 +5,10 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from cryoopt.contracts.base import FrozenContract
-from cryoopt.contracts.identifiers import Identifier, Version
+from cryoopt.contracts.identifiers import Identifier, Sha256Digest, Version
 from cryoopt.contracts.quantities import QuantityValue
+from cryoopt.contracts.response_datasets import ResponseDataset
+from cryoopt.fingerprint_encoding import canonical_json_fingerprint
 
 FitFamily = Literal[
     "plate_isolated_50",
@@ -40,9 +42,33 @@ class ResponseFitRequest(FrozenContract):
     candidate_families: tuple[FitFamily, ...] = Field(min_length=1)
     loss: Literal["temperature_squared_error"] = "temperature_squared_error"
     criterion: FitCriterion | None = None
+    accepted_input_hash: Sha256Digest | None = None
 
     @model_validator(mode="after")
     def unique_families(self) -> "ResponseFitRequest":
         if len(set(self.candidate_families)) != len(self.candidate_families):
             raise ValueError("fit candidate families must be unique")
+        if self.accepted_input_hash is not None and len(self.candidate_families) != 1:
+            raise ValueError("an accepted response must select one fitted family")
         return self
+
+    def input_hash(self, dataset: ResponseDataset) -> str:
+        """Bind the selected method to its data, context, source and held-out split."""
+        return canonical_json_fingerprint(
+            {
+                "request": self.model_dump(
+                    mode="json", exclude={"accepted_input_hash"}
+                ),
+                "dataset": dataset.model_dump(mode="json"),
+            }
+        )
+
+    def check_acceptance(self, dataset: ResponseDataset) -> None:
+        if (
+            self.accepted_input_hash is not None
+            and self.accepted_input_hash != self.input_hash(dataset)
+        ):
+            raise ValueError(
+                "The accepted fit or its measurements have changed. "
+                "Review the updated data and accept a new fit."
+            )

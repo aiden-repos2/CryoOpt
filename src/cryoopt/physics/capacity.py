@@ -5,6 +5,7 @@ from itertools import pairwise
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.optimize import brentq
 
 from cryoopt.domain.curves import CapacityCurve, ConstantCapacity, TabulatedCapacity
 from cryoopt.physics.errors import ModelInputError
@@ -89,3 +90,32 @@ def _evaluate_table(curve: TabulatedCapacity, temperature_k: float) -> float:
                 "failure": type(error).__name__,
             },
         ) from error
+
+
+def invert_incremental_table_k(
+    curve: TabulatedCapacity, loads_w: tuple[float, ...]
+) -> tuple[float, ...]:
+    """Invert the forward PCHIP only where it is strictly increasing."""
+    temperatures = tuple(knot.temperature_k for knot in curve.knots)
+    powers = tuple(knot.capacity_w for knot in curve.knots)
+    if any(b <= a for a, b in pairwise(powers)):
+        raise ValueError("The original curve has no unique increasing inverse.")
+    if any(not powers[0] <= load <= powers[-1] for load in loads_w):
+        raise ValueError("The original curve does not cover every held-out load.")
+    with np.errstate(over="raise", divide="raise", invalid="raise"):
+        forward = PchipInterpolator(temperatures, powers, extrapolate=False)
+
+        def inverse(load: float) -> float:
+            if load == powers[0]:
+                return temperatures[0]
+            if load == powers[-1]:
+                return temperatures[-1]
+            return float(
+                brentq(
+                    lambda t: float(forward(t)) - load,
+                    temperatures[0],
+                    temperatures[-1],
+                )
+            )
+
+        return tuple(inverse(load) for load in loads_w)

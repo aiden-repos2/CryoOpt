@@ -110,6 +110,7 @@ class SystemProjectV2(SystemProject):
             dataset = datasets.get(fit.dataset_id)
             if dataset is None:
                 raise ValueError("fit request references an unknown response dataset")
+            fit.check_acceptance(dataset)
             source_context = (
                 dataset.installation_id,
                 dataset.operating_configuration_id,

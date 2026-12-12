@@ -46,6 +46,7 @@ def evaluate_fit_study(
     """Fit calibration points once per family; score holdouts without refitting."""
     if request.dataset_id != dataset.dataset_id:
         raise ValueError("fit request and supplied dataset IDs differ")
+    request.check_acceptance(dataset)
     context = ResponseContext(
         dataset_id=dataset.dataset_id,
         dataset_version=dataset.dataset_version,
@@ -99,6 +100,9 @@ def evaluate_fit_study(
         load_zero_reference=dataset.load_zero_reference,
         declared_domain_si=domain_si,
         candidates=candidates,
+        accepted_family=(
+            request.candidate_families[0] if request.accepted_input_hash else None
+        ),
         intended_use=request.criterion.intended_use if request.criterion else None,
         predeclared_holdout_threshold_status=_holdout_threshold_status(
             request.criterion, candidates

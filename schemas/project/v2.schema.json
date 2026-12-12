@@ -3044,6 +3044,19 @@
     "ResponseFitRequest": {
       "additionalProperties": false,
       "properties": {
+        "accepted_input_hash": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accepted Input Hash"
+        },
         "candidate_families": {
           "items": {
             "enum": [

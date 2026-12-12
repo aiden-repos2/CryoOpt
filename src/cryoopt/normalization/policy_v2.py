@@ -81,7 +81,10 @@ V2_POLICIES: dict[type[FrozenContract], FieldPolicy] = {
         _fields("source_note"),
     ),
     ResponseFitRequest: FieldPolicy(
-        _fields("model_id model_version dataset_id candidate_families loss criterion")
+        _fields("model_id model_version dataset_id candidate_families loss criterion"),
+        # Acceptance pins the inputs above and their provenance. It does not
+        # change the scientific model, or the identity of pre-existing runs.
+        _fields("accepted_input_hash"),
     ),
     CirculationRequest: FieldPolicy(
         _fields(
