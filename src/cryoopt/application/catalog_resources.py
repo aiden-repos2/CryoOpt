@@ -29,9 +29,25 @@ def load_project_catalogs(
     catalog_ids: frozenset[str] | None = None,
 ) -> CatalogRegistry:
     """Load selected declared resources and verify their exact manifest pins."""
+    return load_catalog_manifests(
+        project_path,
+        project.catalog_manifests,
+        bundled_registry=bundled_registry,
+        catalog_ids=catalog_ids,
+    )
+
+
+def load_catalog_manifests(
+    project_path: str | Path,
+    manifests: tuple[CatalogManifestReference, ...],
+    *,
+    bundled_registry: CatalogRegistry | None = None,
+    catalog_ids: frozenset[str] | None = None,
+) -> CatalogRegistry:
+    """Verify pins independently of whether the entire project is complete."""
     project_directory = _project_directory(project_path)
     registry = bundled_registry or CatalogRegistry()
-    for index, manifest in enumerate(project.catalog_manifests):
+    for index, manifest in enumerate(manifests):
         if catalog_ids is not None and manifest.catalog_id not in catalog_ids:
             continue
         manifest_path = f"/catalog_manifests/{index}"
@@ -198,4 +214,4 @@ def _at_manifest(error: CatalogResolutionError, path: str) -> CatalogResolutionE
     return CatalogResolutionError(error.code, str(error), context=context)
 
 
-__all__ = ["load_project_catalogs"]
+__all__ = ["load_catalog_manifests", "load_project_catalogs"]

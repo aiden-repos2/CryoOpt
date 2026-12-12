@@ -1,0 +1,7 @@
+cable_id,stage_id,distance_m
+spare-pairs,ambient,0
+spare-pairs,50k,0.4
+spare-pairs,4k,0.8
+spare-pairs,still,1.2
+spare-pairs,cold-plate,1.45
+spare-pairs,mxc,1.7

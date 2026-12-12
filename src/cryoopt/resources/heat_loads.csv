@@ -1,0 +1,7 @@
+source_id,kind,stage_id,power,unit,count,source,conditions,origin_kind,current,current_unit,voltage,voltage_unit,resistance,resistance_unit,duty_factor
+sample-fixed,fixed,mxc,0.05,uW,,Synthetic budget,Nominal,engineering_assumption,,,,,,,
+sample-measured,measured,mxc,20,nW,,Synthetic thermometer,Steady state,measured,,,,,,,
+sample-lines,per_line,mxc,2,nW,8,Synthetic wiring,Identical lines,sourced_estimate,,,,,,,
+sample-meter,electrical,4k:0.75|mxc:0.25,0.1,uW,,Synthetic meter,Average over full cycle,measured,,,,,,,
+sample-resistor,dc_i2r,4k,,,,Synthetic circuit,50 percent duty,engineering_assumption,2,mA,,,10,ohm,0.5
+sample-bias,dc_vi,4k,,,,Synthetic supply,Continuous bias,engineering_assumption,1,mA,1,V,,,1

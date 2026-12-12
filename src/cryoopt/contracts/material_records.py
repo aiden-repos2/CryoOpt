@@ -85,7 +85,13 @@ MaterialRecord = Annotated[
 def conductivity_domain_contains(
     record: InlineMaterialRecord, minimum_k: float, maximum_k: float
 ) -> bool:
-    model = record.conductivity_model
+    return conductivity_curve_contains(record.conductivity_model, minimum_k, maximum_k)
+
+
+def conductivity_curve_contains(
+    model: ConductivityModel, minimum_k: float, maximum_k: float
+) -> bool:
+    """Check a curve even when its material record is still being edited."""
     if isinstance(model, ConstantConductivity):
         return model.temperature_domain.contains_k(minimum_k) and (
             model.temperature_domain.contains_k(maximum_k)

@@ -1,0 +1,7 @@
+point_id,role,power_uW,temperature_mK,dataset_id,stage_id,installation_id,operating_configuration_id,operating_state_id,conditions,zero_reference,source
+off,calibration,0,10,heater-mxc,mxc,synthetic-five-stage,synthetic-wiring,nominal,Wiring and circulation held constant,Heater off with the background load still present,Synthetic mixing chamber sweep
+low,calibration,1,12,,,,,,,,
+middle,calibration,2,14,,,,,,,,
+high,calibration,4,18,,,,,,,,
+check-a,holdout,1.5,13.2,,,,,,,,
+check-b,holdout,3,15.9,,,,,,,,

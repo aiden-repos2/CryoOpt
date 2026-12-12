@@ -1,0 +1,6 @@
+stage_id,name,role,temperature_K
+ambient,Room temperature,boundary_reservoir,300
+50k,Radiation shield,refrigerated_stage,50
+4k,Second plate,refrigerated_stage,4
+still,Still,refrigerated_stage,0.8
+cold-plate,Cold plate,refrigerated_stage,0.1

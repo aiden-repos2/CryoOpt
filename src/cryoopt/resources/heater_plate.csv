@@ -1,0 +1,7 @@
+point_id,role,q50_W,q4_W,temperature_K,dataset_id,stage_id,installation_id,operating_configuration_id,operating_state_id,conditions,zero_reference,source
+off,calibration,0,0,4,heater-plate,4k,synthetic-five-stage,synthetic-wiring,nominal,Wiring and circulation held constant,Both plate heaters off with background loads still present,Synthetic two-load plate sweep
+shield,calibration,10,0,4.1,,,,,,,,
+plate,calibration,0,1,4.2,,,,,,,,
+both,calibration,10,1,4.35,,,,,,,,
+check-a,holdout,5,0.5,4.16,,,,,,,,
+check-b,holdout,8,0.75,4.27,,,,,,,,
