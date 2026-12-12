@@ -1,0 +1,780 @@
+{
+  "schema_version": 2,
+  "project_id": "synthetic-wiring-comparison",
+  "metadata": {
+    "title": "Two wiring layouts for a five-stage dilution refrigerator",
+    "description": "Practice comparing two wiring layouts with the same eight microwave lines and 24 DC wires. The temperatures, capacities, and loads are synthetic planning inputs, with no hardware measurements or supplier specifications.",
+    "authors": [],
+    "tags": [
+      "synthetic",
+      "wiring",
+      "worked-example"
+    ]
+  },
+  "catalog_manifests": [],
+  "scenarios": [
+    {
+      "scenario_id": "baseline",
+      "name": "Baseline wiring",
+      "description": "Eight microwave lines at 0.125 uW per line into the mixing chamber.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Room-temperature boundary",
+            "role": "boundary_reservoir",
+            "temperature": {
+              "value": 300.0,
+              "unit": "K"
+            }
+          },
+          {
+            "node_id": "50k",
+            "name": "50 K shield",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 50.0,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-50k",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 40.0,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 49.5,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 50.5,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "4k",
+            "name": "4 K plate",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 4.0,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-4k",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 1.0,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 3.96,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 4.04,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "still",
+            "name": "Still",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.8,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-still",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 0.01,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.792,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.808,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "cold-plate",
+            "name": "Cold plate",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.1,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-cold-plate",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 0.0002,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.099,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.101,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "mxc",
+            "name": "Mixing chamber",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.02,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-mxc",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 3.5e-06,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.0198,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.0202,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "budget-50k",
+            "receiving_stage_id": "50k",
+            "power": {
+              "value": 20.0,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-4k",
+            "receiving_stage_id": "4k",
+            "power": {
+              "value": 0.5,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-still",
+            "receiving_stage_id": "still",
+            "power": {
+              "value": 0.004,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-cold-plate",
+            "receiving_stage_id": "cold-plate",
+            "power": {
+              "value": 5e-05,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-mxc",
+            "receiving_stage_id": "mxc",
+            "power": {
+              "value": 0.58,
+              "unit": "uW"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic 0.4 uW experiment and 0.18 uW combined support and radiation load."
+          },
+          {
+            "kind": "counted_empirical",
+            "source_id": "microwave",
+            "receiving_stage_id": "mxc",
+            "power_per_line": {
+              "value": 0.125,
+              "unit": "uW"
+            },
+            "count": 8,
+            "category": "wiring",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "validity_conditions": [
+              "20 mK mixing chamber with eight microwave lines and 24 DC wires"
+            ]
+          },
+          {
+            "kind": "counted_empirical",
+            "source_id": "dc",
+            "receiving_stage_id": "mxc",
+            "power_per_line": {
+              "value": 0.01,
+              "unit": "uW"
+            },
+            "count": 24,
+            "category": "wiring",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "validity_conditions": [
+              "20 mK mixing chamber with eight microwave lines and 24 DC wires"
+            ]
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.25,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": [
+        "Temperatures are prescribed at one operating point for each stage.",
+        "Both layouts have the same line counts and DC heat load. Electrical performance is outside the example.",
+        "The first four cold-stage budgets include wiring there. At the mixing chamber, line heat is entered separately to avoid counting it twice."
+      ],
+      "extensions": {},
+      "installation_id": "synthetic-five-stage",
+      "operating_configuration_id": "synthetic-wiring",
+      "operating_state_id": "nominal",
+      "operating_case": {
+        "case_id": "nominal",
+        "workload_id": "eight-rf-24-dc",
+        "kind": "nominal",
+        "required_for_design": true,
+        "required_stage_ids": [
+          "50k",
+          "4k",
+          "still",
+          "cold-plate",
+          "mxc"
+        ],
+        "required_study_constraints": [
+          "reserve"
+        ]
+      }
+    },
+    {
+      "scenario_id": "alternate-wiring",
+      "name": "Alternate wiring",
+      "description": "Eight microwave lines at 0.3 uW per line into the mixing chamber.",
+      "system": {
+        "nodes": [
+          {
+            "node_id": "ambient",
+            "name": "Room-temperature boundary",
+            "role": "boundary_reservoir",
+            "temperature": {
+              "value": 300.0,
+              "unit": "K"
+            }
+          },
+          {
+            "node_id": "50k",
+            "name": "50 K shield",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 50.0,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-50k",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 40.0,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 49.5,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 50.5,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "4k",
+            "name": "4 K plate",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 4.0,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-4k",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 1.0,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 3.96,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 4.04,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "still",
+            "name": "Still",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.8,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-still",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 0.01,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.792,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.808,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "cold-plate",
+            "name": "Cold plate",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.1,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-cold-plate",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 0.0002,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.099,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.101,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          },
+          {
+            "node_id": "mxc",
+            "name": "Mixing chamber",
+            "role": "refrigerated_stage",
+            "temperature": {
+              "value": 0.02,
+              "unit": "K"
+            },
+            "capacity": {
+              "model_id": "SM-CAP-001",
+              "model_version": "1.0.0",
+              "operating_configuration_id": "synthetic-wiring",
+              "record": {
+                "source_kind": "inline",
+                "record_id": "capacity-mxc",
+                "record_version": "1.0.0",
+                "origin_note": "Synthetic total heat lift for this example near the stated stage temperature.",
+                "source_conditions": [
+                  "Fictional five-stage dilution refrigerator at the stated operating temperatures"
+                ],
+                "capacity_basis": "total_heat_lift",
+                "baseline_configuration_id": "synthetic-wiring",
+                "held_constant_conditions": [
+                  "Same stage temperatures and nominal cooling capacities for both wiring layouts"
+                ],
+                "capacity_model": {
+                  "model_kind": "constant",
+                  "capacity": {
+                    "value": 3.5e-06,
+                    "unit": "W"
+                  },
+                  "temperature_domain": {
+                    "minimum": {
+                      "value": 0.0198,
+                      "unit": "K"
+                    },
+                    "maximum": {
+                      "value": 0.0202,
+                      "unit": "K"
+                    }
+                  }
+                }
+              },
+              "contribution_accounting": {}
+            }
+          }
+        ],
+        "thermal_paths": [],
+        "cable_assemblies": [],
+        "heat_sources": [
+          {
+            "kind": "fixed",
+            "source_id": "budget-50k",
+            "receiving_stage_id": "50k",
+            "power": {
+              "value": 20.0,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-4k",
+            "receiving_stage_id": "4k",
+            "power": {
+              "value": 0.5,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-still",
+            "receiving_stage_id": "still",
+            "power": {
+              "value": 0.004,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-cold-plate",
+            "receiving_stage_id": "cold-plate",
+            "power": {
+              "value": 5e-05,
+              "unit": "W"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic total stage heat load including wiring, held fixed in both scenarios."
+          },
+          {
+            "kind": "fixed",
+            "source_id": "budget-mxc",
+            "receiving_stage_id": "mxc",
+            "power": {
+              "value": 0.58,
+              "unit": "uW"
+            },
+            "category": "payload",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic 0.4 uW experiment and 0.18 uW combined support and radiation load."
+          },
+          {
+            "kind": "counted_empirical",
+            "source_id": "microwave",
+            "receiving_stage_id": "mxc",
+            "power_per_line": {
+              "value": 0.3,
+              "unit": "uW"
+            },
+            "count": 8,
+            "category": "wiring",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "validity_conditions": [
+              "20 mK mixing chamber with eight microwave lines and 24 DC wires"
+            ]
+          },
+          {
+            "kind": "counted_empirical",
+            "source_id": "dc",
+            "receiving_stage_id": "mxc",
+            "power_per_line": {
+              "value": 0.01,
+              "unit": "uW"
+            },
+            "count": 24,
+            "category": "wiring",
+            "origin_kind": "engineering_assumption",
+            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "validity_conditions": [
+              "20 mK mixing chamber with eight microwave lines and 24 DC wires"
+            ]
+          }
+        ]
+      },
+      "analysis_settings": {
+        "reserve_threshold": 0.25,
+        "stage_reserve_overrides": {}
+      },
+      "assumption_notes": [
+        "Temperatures are prescribed at one operating point for each stage.",
+        "Both layouts have the same line counts and DC heat load. Electrical performance is outside the example.",
+        "The first four cold-stage budgets include wiring there. At the mixing chamber, line heat is entered separately to avoid counting it twice."
+      ],
+      "extensions": {},
+      "installation_id": "synthetic-five-stage",
+      "operating_configuration_id": "synthetic-wiring",
+      "operating_state_id": "nominal",
+      "operating_case": {
+        "case_id": "nominal",
+        "workload_id": "eight-rf-24-dc",
+        "kind": "nominal",
+        "required_for_design": true,
+        "required_stage_ids": [
+          "50k",
+          "4k",
+          "still",
+          "cold-plate",
+          "mxc"
+        ],
+        "required_study_constraints": [
+          "reserve"
+        ]
+      }
+    }
+  ],
+  "model_policy": {
+    "numerical_policy": {
+      "policy_id": "NUM-001",
+      "version": 1
+    },
+    "physical_constants_version": "0.2.0-draft.1",
+    "model_versions": {
+      "SM-BAL-001": "1.0.0",
+      "SM-CAP-001": "1.0.0",
+      "SM-FIX-001": "1.0.0",
+      "SM-NET-001": "1.0.0",
+      "SM-CNT-001": "1.0.0"
+    }
+  },
+  "migration_history": [],
+  "display_preferences": {},
+  "extensions": {}
+}

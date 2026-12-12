@@ -1,19 +1,23 @@
 """Complete guided property inspection for one authored project object."""
 
 from copy import deepcopy
+from pathlib import Path
 from typing import cast
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
     QMenu,
+    QMessageBox,
     QPushButton,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from cryoopt.gui.editors.collection_fields import CollectionForm
 from cryoopt.gui.editors.draft_values import (
@@ -33,6 +37,7 @@ from cryoopt.gui.editors.schema import (
     field_hint,
 )
 from cryoopt.gui.editors.type_choices import TypeChooser, choose_initial_value
+from cryoopt.io.capacity_csv import CAPACITY_CSV_COLUMNS, read_capacity_csv
 from cryoopt.json_types import JsonValue
 
 
@@ -100,6 +105,17 @@ class ObjectForm(QWidget):
             control = self._control(path, field_schema, field_value, label)
             row_layout.addWidget(control, 1)
             self.fields.setdefault(path, control.focusProxy() or control)
+            if (
+                schema.get("title") == "InlineCapacityRecord"
+                and key == "capacity_model"
+            ):
+                import_button = QPushButton("Import CSV…")
+                import_button.setAccessibleName("Import cooling curve CSV")
+                import_button.setToolTip(CAPACITY_CSV_COLUMNS)
+                import_button.clicked.connect(
+                    lambda checked=False, field=path: self._import_capacity_csv(field)
+                )
+                row_layout.addWidget(import_button)
             row_layout.addWidget(self._actions(path, field_schema, field_value))
             field_label = QLabel(label + (" *" if required else ""))
             field_label.setBuddy(self.fields[path])
@@ -120,6 +136,41 @@ class ObjectForm(QWidget):
                 "* Required by the project schema. Validation remains authoritative."
             )
         )
+
+    def _import_capacity_csv(self, path: DraftPath) -> None:
+        parent = self.parentWidget()
+        selected, _ = QFileDialog.getOpenFileName(
+            self, "Import cooling curve CSV", "", "CSV files (*.csv)"
+        )
+        if not selected or not isValid(self) or self.parentWidget() is not parent:
+            return
+        try:
+            curve = read_capacity_csv(Path(selected))
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Cannot import cooling curve", str(exc))
+            return
+        existing_curve = value_at(self.document, path)
+        basis = value_at(self.document, (*path[:-1], "capacity_basis"))
+        if existing_curve is not MISSING and existing_curve is not None:
+            check = (
+                "Confirm the source establishes total cooling power at these "
+                "temperatures. Added heater power alone is insufficient."
+                if basis == "total_heat_lift"
+                else "Confirm the measurement source and capacity basis match."
+            )
+            replace = QMessageBox.question(
+                self,
+                "Replace cooling curve?",
+                f"Replace the current model with {len(curve.knots)} CSV points? "
+                f"{check}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if replace != QMessageBox.StandardButton.Yes:
+                return
+        if isValid(self) and self.parentWidget() is parent:
+            value = cast(JsonValue, curve.model_dump(mode="json"))
+            self.edit_requested.emit(DraftEdit(path, value, refresh=True))
 
     def _control(
         self, path: DraftPath, schema: Schema, value: object, label: str
