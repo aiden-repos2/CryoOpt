@@ -126,3 +126,18 @@ The [optional Qt accessibility patches](qt_patches/README.md) are separate from 
 See [Rebuild with modified Qt libraries](RECIPIENT_REBUILD.md) to select a custom runtime.
 
 For optional PySide and WebEngine attribution files use `--pyside-source-archive` and `--webengine-source-archive` with the matching upstream packages. `--webengine-source-credits` additionally takes a directory of generated credits. See the [notice index](notices/INDEX.md).
+
+## Check installed measurement workflows
+
+Use a new output folder. On macOS, run the installed executable directly
+to test both heater sweep imports and export the differences between two
+wiring layouts.
+
+```sh
+out/desktop-build/dist/CryoOpt.app/Contents/MacOS/CryoOpt \
+  --measurement-check --output out/measurement-check
+```
+
+On Linux use `dist/CryoOpt/CryoOpt`, or `dist/CryoOpt/CryoOpt.exe` on
+Windows, under the chosen build folder. Inspect `measurement-check.json`
+and the saved results after the process exits.
