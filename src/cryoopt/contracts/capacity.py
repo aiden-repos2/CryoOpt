@@ -111,7 +111,11 @@ class CapacitySelection(FrozenContract):
 def capacity_domain_contains(
     record: InlineCapacityRecord, temperature_k: float
 ) -> bool:
-    model = record.capacity_model
+    return capacity_curve_contains(record.capacity_model, temperature_k)
+
+
+def capacity_curve_contains(model: CapacityModel, temperature_k: float) -> bool:
+    """Check the domain even when other details of the record are incomplete."""
     if isinstance(model, ConstantCapacity):
         return model.temperature_domain.contains_k(temperature_k)
     lower = model.knots[0].temperature.to_temperature_k()
