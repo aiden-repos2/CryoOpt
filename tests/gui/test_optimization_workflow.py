@@ -197,7 +197,7 @@ def test_desktop_saves_and_reopens_unverified_study(
     assert isinstance(study, OptimizationStudy)
     assert study.result.completion_status == "complete_unverified"
     assert study.result.selected_candidate_id is None
-    assert "Selection withheld" in window.result_summary
+    assert "Selection withheld" in window.results.status.text()
     assert window.commands["save_study"].isEnabled()
     assert "Selection withheld" in " ".join(window.results.views[1].notices)
 
@@ -221,7 +221,7 @@ def test_desktop_saves_and_reopens_unverified_study(
     reopened = window.session.result
     assert isinstance(reopened, OptimizationStudy)
     assert reopened.result.checksum == study.result.checksum
-    assert "Selection withheld" in window.result_summary
+    assert "Selection withheld" in window.results.status.text()
 
 
 def test_authored_study_opens_without_using_bundle_input_as_project_path(

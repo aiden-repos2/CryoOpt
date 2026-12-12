@@ -18,11 +18,16 @@ from PySide6.QtWidgets import (
 
 from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.application.optimization_workflow import OptimizationStudy
+from cryoopt.application.reference_projects import (
+    ReferenceProjectId,
+    reference_project_bytes,
+)
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.gui.analysis_actions import AnalysisActions, scenario_ids
 from cryoopt.gui.diagnostics_view import DiagnosticsDock, DiagnosticsView
 from cryoopt.gui.export_actions import ExportActions
 from cryoopt.gui.job_controller import JobController
+from cryoopt.gui.measurement_actions import MeasurementActions
 from cryoopt.gui.optimization_actions import OptimizeActions
 from cryoopt.gui.project_actions import ProjectActions
 from cryoopt.gui.project_session import ProjectSession
@@ -47,7 +52,6 @@ class MainWindow(QMainWindow):
         self.resize(1280, 900)
         self.setMinimumSize(800, 600)
         self.session = ProjectSession({"schema_version": 1})
-        self.result_summary = "No result."
         self.report_generation: int | None = None
         self._write_locked = False
         self.lifecycle = WindowLifecycle(self)
@@ -95,6 +99,7 @@ class MainWindow(QMainWindow):
         self.jobs = JobController(self)
         self.recovery = RecoveryActions(self, recovery_directory)
         self.project_actions = ProjectActions(self)
+        self.measurements = MeasurementActions(self)
         self.analysis = AnalysisActions(self)
         self.optimization = OptimizeActions(self)
         self.result_actions = ResultActions(self)
@@ -116,10 +121,9 @@ class MainWindow(QMainWindow):
         self.recovery.reset_session()
         self.session = session
         self.builder.set_draft(session.draft)
-        self.results.set_views(())
+        self.results.set_result(None)
         self.report.clear()
         self.report_generation = None
-        self.result_summary = "No result."
         self.diagnostics.set_diagnostics(())
         self.pages.setCurrentWidget(self.builder)
         self._refresh_scenarios()
@@ -181,10 +185,7 @@ class MainWindow(QMainWindow):
             f"CryoOpt - {self.session.source_path or 'Untitled'}"
             f"{' *' if self.session.dirty else ''}"
         )
-        self.results.status.setText(
-            ("CURRENT\n" if current else "STALE / no current result\n")
-            + self.result_summary
-        )
+        self.results.set_result_current(current)
         for key, action in self.commands.items():
             action.setEnabled(not self._write_locked or key in {"close", "notices"})
         version = self.session.draft.get("schema_version")
@@ -275,16 +276,16 @@ class MainWindow(QMainWindow):
                 "Showing the nearest input; the exact diagnostic field is unavailable."
             )
 
-    def open_example(self) -> None:
+    def open_example(self, reference_id: ReferenceProjectId = "first-slice") -> None:
         session, generation = self.session, self.session.generation
         if not self.confirm_abandon() or not self.project_actions._unchanged(
             session, generation
         ):
             return
-        from cryoopt.application.reference_projects import reference_project_bytes
-
         self.jobs.start(
-            "open", lambda _: reference_project_bytes(), self._example_loaded
+            "open",
+            lambda _: reference_project_bytes(reference_id),
+            self._example_loaded,
         )
 
     def _example_loaded(self, request: SessionRequest, outcome: object) -> None:
@@ -293,6 +294,4 @@ class MainWindow(QMainWindow):
         session = ProjectSession(load_project_json(outcome))
         session.mark_recovered(None, None)
         self.bind_session(session)
-        self.show_message(
-            "Synthetic analytical example loaded; not a manufacturer refrigerator."
-        )
+        self.show_message("Synthetic example loaded. Values are for practice.")

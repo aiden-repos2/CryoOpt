@@ -115,6 +115,7 @@ def plot_view() -> Any:
         plot.retry.isEnabled, "return_value", value
     )
     plot.browser = Mock()
+    plot._clear_timer = Mock()
     plot.page = Mock(allowed=Url())
     plot.page.url.side_effect = lambda: plot._current_url
     plot.page.requestedUrl.side_effect = lambda: plot._current_url

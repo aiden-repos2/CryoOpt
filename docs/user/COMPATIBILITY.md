@@ -2,7 +2,17 @@
 
 Use Python 3.12 or 3.13. Results are conceptual estimates.
 
+## Python names in the alpha
+
+Use `ScenarioDiff` for the result of comparing scenarios and `export_result_file`
+to export a saved run or diff. The earlier imports and keyword arguments
+still work. The JSON field names and CSV filenames stay the same, so existing
+scripts can read both versions. The [Python guide](PYTHON_API_WORKFLOWS.md)
+shows how to inspect the result and check an export.
+
 ## Saved files
+
+The [measurement workflow](MEASUREMENTS.md) adds optional version 2 fields for the selected response and the identity of its source data. Older readers may reject a calibrated copy. Keep the original project when exchanging files with older installations. A stage-only draft uses the local draft format until the complete project validates.
 
 | File | Versions read | Version written or produced | Change rule |
 |---|---|---|---|
@@ -84,3 +94,7 @@ missing manufacturer properties or extrapolate beyond a supplied domain.
 Report suspected software security issues through the reporting channel
 in [`SECURITY.md`](../../SECURITY.md). External scientific accuracy feedback is
 welcome but is distinct from a software security report.
+
+## CSV workflows
+
+- [Wiring and materials CSV](WIRING_CSV.md)

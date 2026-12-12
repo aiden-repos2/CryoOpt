@@ -10,6 +10,8 @@ Start with a version 1 project if you already have one. In the desktop app, use
 `write_system_project`. Conversion adds no study automatically and leaves the
 original file unchanged.
 
+Use the [measurement workflow](MEASUREMENTS.md) to import heater readings, compare held-out predictions and apply a fit to a scenario copy.
+
 Add study requests under a version 2 scenario's `study` field. The guided
 builder groups the requests and response datasets. Validate the project before
 analysis; the published version 2 JSON schema lists every field and unit.
@@ -71,3 +73,7 @@ whole refrigerator. Device equilibrium calculations do not estimate coherence,
 and the current thermal model does not solve new equilibrium stage temperatures
 after a design change. The deferred interval-map research extension is not a
 required study feature.
+
+## CSV workflows
+
+- [Wiring and materials CSV](WIRING_CSV.md)

@@ -20,8 +20,25 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
             "&File",
             (
                 ("new", "&New", "Ctrl+N", window.project_actions.new),
+                (
+                    "start_measurements",
+                    "Start from measurements…",
+                    "",
+                    lambda: window.measurements.import_table("start"),
+                ),
                 ("open", "&Open...", "Ctrl+O", window.project_actions.open),
-                ("example", "Open &synthetic example", "", window.open_example),
+                (
+                    "example",
+                    "Open &synthetic example",
+                    "",
+                    lambda: window.open_example(),
+                ),
+                (
+                    "wiring_example",
+                    "Open synthetic &wiring example",
+                    "",
+                    lambda: window.open_example("wiring"),
+                ),
                 ("save", "&Save project", "Ctrl+S", window.project_actions.save),
                 (
                     "save_as",
@@ -62,6 +79,54 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
             (
                 ("undo", "&Undo", "Ctrl+Z", window.undo),
                 ("redo", "&Redo", "Ctrl+Shift+Z", window.redo),
+            ),
+        ),
+        (
+            "&Measurements",
+            (
+                (
+                    "temperatures",
+                    "Update stage temperatures from CSV…",
+                    "",
+                    lambda: window.measurements.import_table("temperatures"),
+                ),
+                (
+                    "add_stages",
+                    "Add stages from CSV…",
+                    "",
+                    lambda: window.measurements.import_table("add"),
+                ),
+                (
+                    "wiring",
+                    "Import wiring and materials…",
+                    "",
+                    window.measurements.wiring,
+                ),
+                (
+                    "loads",
+                    "Add heat loads from CSV…",
+                    "",
+                    lambda: window.measurements.import_table("loads"),
+                ),
+                (
+                    "baseline",
+                    "Classify unassigned baseline loads…",
+                    "",
+                    window.measurements.baseline,
+                ),
+                (
+                    "sweep",
+                    "Attach heater sweep from CSV…",
+                    "",
+                    lambda: window.measurements.import_table("sweep"),
+                ),
+                (
+                    "response",
+                    "Review fit or estimate temperature…",
+                    "",
+                    window.measurements.response,
+                ),
+                ("samples", "Save sample CSVs…", "", window.measurements.samples),
             ),
         ),
         (
