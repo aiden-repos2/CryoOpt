@@ -1,0 +1,7 @@
+material_id,subject,temperature_K,conductivity_W_per_m_K,source,conditions
+example-alloy,Illustrative alloy,0.01,0.001,Synthetic data,For this example only
+example-alloy,Illustrative alloy,0.02,0.002,Synthetic data,For this example only
+example-alloy,Illustrative alloy,0.1,0.012,Synthetic data,For this example only
+example-alloy,Illustrative alloy,4,0.45,Synthetic data,For this example only
+example-alloy,Illustrative alloy,50,3.1,Synthetic data,For this example only
+example-alloy,Illustrative alloy,300,17,Synthetic data,For this example only

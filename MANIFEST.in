@@ -12,3 +12,4 @@ recursive-include tools/desktop Dockerfile *.md
 recursive-include tools/desktop/notices *.json *.txt *.md *.h
 recursive-include tools/linux Dockerfile *.sh *.md
 recursive-include tools/desktop/qt_patches CMakeLists.txt *.md *.mm *.cpp *.h *.patch
+recursive-include src/cryoopt/resources *.csv
