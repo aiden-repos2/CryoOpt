@@ -14,7 +14,10 @@ ROOT = Path(__file__).parents[2]
 def test_packaged_reference_is_the_published_first_slice() -> None:
     expected = (ROOT / "examples/first_slice/project.json").read_bytes()
 
-    assert REFERENCE_PROJECT_IDS == ("first-slice",)
+    assert REFERENCE_PROJECT_IDS == ("first-slice", "wiring-comparison")
+    assert reference_project_bytes("wiring") == reference_project_bytes(
+        "wiring-comparison"
+    )
     assert reference_project_bytes() == expected
     assert load_reference_project().project_id == "first-slice"
 
