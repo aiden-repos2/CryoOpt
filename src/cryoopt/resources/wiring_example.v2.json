@@ -333,7 +333,7 @@
             "count": 8,
             "category": "wiring",
             "origin_kind": "engineering_assumption",
-            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "source_note": "Assumed heat delivered to the mixing chamber by one microwave line in this layout.",
             "validity_conditions": [
               "20 mK mixing chamber with eight microwave lines and 24 DC wires"
             ]
@@ -349,7 +349,7 @@
             "count": 24,
             "category": "wiring",
             "origin_kind": "engineering_assumption",
-            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "source_note": "Assumed heat per DC wire, held fixed in both layouts.",
             "validity_conditions": [
               "20 mK mixing chamber with eight microwave lines and 24 DC wires"
             ]
@@ -706,7 +706,7 @@
             "count": 8,
             "category": "wiring",
             "origin_kind": "engineering_assumption",
-            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "source_note": "Assumed heat delivered to the mixing chamber by one microwave line in this layout.",
             "validity_conditions": [
               "20 mK mixing chamber with eight microwave lines and 24 DC wires"
             ]
@@ -722,7 +722,7 @@
             "count": 24,
             "category": "wiring",
             "origin_kind": "engineering_assumption",
-            "source_note": "Synthetic heat per line assumed for both layouts.",
+            "source_note": "Assumed heat per DC wire, held fixed in both layouts.",
             "validity_conditions": [
               "20 mK mixing chamber with eight microwave lines and 24 DC wires"
             ]
