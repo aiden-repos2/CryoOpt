@@ -38,7 +38,7 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 "$cryoopt_python" -m build --outdir dist
 "$cryoopt_python" tools/record_distribution_inventory.py dist/*.whl \
   --kind wheel --output "$cryoopt_evidence/wheel-inventory.json" \
-  --require cryoopt/resources/DATA_NOTICES.md \
+  --require cryoopt/resources/DATA_NOTICES.md --require cryoopt/resources/THIRD_PARTY_NOTICES.md \
   --require cryoopt/resources/raicu_sc086_conductors.v1.json
 "$cryoopt_python" tools/record_distribution_inventory.py dist/*.tar.gz \
   --kind sdist --output "$cryoopt_sdist_evidence/sdist-inventory.json" \

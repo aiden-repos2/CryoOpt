@@ -35,6 +35,22 @@ def test_notice_index_resolves_source_and_frozen_roots(
     assert notices.notice_index() is None
 
 
+def test_wheel_reads_its_own_notices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    package = tmp_path / "site-packages/cryoopt"
+    index = package / "resources/THIRD_PARTY_NOTICES.md"
+    index.parent.mkdir(parents=True)
+    index.write_text("Installed notices", encoding="utf-8")
+    monkeypatch.setattr(
+        notices, "__file__", str(package / "gui/third_party_notices.py")
+    )
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    assert notices.notice_index() == index
+    index.unlink()
+    assert notices.notice_index() is None
+
+
 def test_notice_dialog_shows_index_and_opens_notices_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qtbot: QtBot
 ) -> None:

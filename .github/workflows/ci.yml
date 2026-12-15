@@ -64,7 +64,7 @@ jobs:
         run: python -m build --wheel
       - name: Inventory wheel contents
         run: >-
-          python tools/record_distribution_inventory.py dist/*.whl --kind wheel --output ci-evidence/wheel-inventory.json --require cryoopt/resources/DATA_NOTICES.md --require cryoopt/resources/raicu_sc086_conductors.v1.json --require cryoopt/resources/reference_project.v1.json
+          python tools/record_distribution_inventory.py dist/*.whl --kind wheel --output ci-evidence/wheel-inventory.json --require cryoopt/resources/DATA_NOTICES.md --require cryoopt/resources/THIRD_PARTY_NOTICES.md --require cryoopt/resources/raicu_sc086_conductors.v1.json --require cryoopt/resources/reference_project.v1.json
       - name: Verify wheel in a clean environment
         run: >-
           python tools/verify_distribution.py --kind wheel --smoke-report ci-evidence/smoke.json --cell-id ${{ matrix.os.cell }}-py${{ matrix.python }} --source-revision ${{ github.sha }} --run-file ci-evidence/sealed-run.json --export-bundle ci-evidence/export --distribution-copy-directory ci-evidence/distribution --dependency-report ci-evidence/dependency-inventory.json --benchmark-project examples/performance/reference_10_stage_200_paths/project.json --benchmark-report ci-evidence/benchmark.json
