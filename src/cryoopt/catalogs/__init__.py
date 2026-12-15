@@ -1,4 +1,4 @@
-"""Construction templates and the optional measured-material seed."""
+"""Cable construction templates and measured conductor properties."""
 
 from cryoopt.catalogs.cable_templates import (
     BUILTIN_CABLE_TEMPLATES,

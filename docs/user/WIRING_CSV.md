@@ -28,9 +28,9 @@ temperature range. A part number alone cannot supply those values.
 
 The example treats the new pairs as additional wiring. If your measured loads
 already cover these cables, remove the duplicate heat sources before analyzing.
-For a stage with cooling measured above a baseline, the preview asks which
-loads the baseline already included. Only loads added above that baseline
-consume the remaining cooling power. Check each affected stage separately.
+If cooling was measured above a baseline, **Review measurement import** asks
+which loads were present during that measurement. Only loads added above
+the baseline consume the remaining cooling power. Check each stage separately.
 
 ## Enter your own cables
 

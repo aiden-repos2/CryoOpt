@@ -82,8 +82,8 @@ References and manifests are editable; there is no online vendor browser.
 Local resources resolve beneath the project folder. An unsaved draft can use
 the opened project's folder without writing a temporary project. **Save As**
 checks catalogs relative to the destination; it does not copy them automatically.
-An exact bundled manifest pin selects the optional installed conductor seed for
-validation, analysis and scenario checks; it is never enabled as a global default.
+To use the bundled conductor measurements in validation, analysis and scenario
+checks, include the matching catalog manifest and material references.
 See the [cable-data guide](CABLE_DATA.md) for its record IDs and measured limits.
 
 ### Compare two wiring layouts
@@ -100,7 +100,7 @@ See the [cable-data guide](CABLE_DATA.md) for its record IDs and measured limits
    at the mixing chamber. The other stages have the same heat budgets in both
    scenarios.
 4. Use **Export → CSV and static figure bundle** and choose an empty folder,
-   or use **Report → Compose report** to preview and export a PDF. Use
+   or use **Report → Compose report** to review and export a PDF. Use
    **File → Save project** to keep a separate editable copy of the example.
 
 The temperatures, cooling capacities and heat loads are synthetic practice
@@ -146,28 +146,30 @@ be exported as current. File publication cannot be cancelled once it starts.
 
 ## Reports and exports
 
-**Report → Compose report** uses the current immutable run, scenario diff or
-optimization study. Choose
-whether to include researcher-authored prose; No is the default. Raw catalog
-payloads, local paths and diagnostic context dumps remain excluded. This filter
-does not guarantee that arbitrary names or notes contain no private information.
+Choose **Report → Compose report** after analyzing a scenario, comparing
+scenarios or optimizing a design. CryoOpt leaves researcher-authored text out
+unless you choose **Yes**. It also omits raw catalogs, local paths and detailed
+diagnostic context. Check names and notes for private information before sharing.
 
-Run and scenario previews expose twelve sections; optimization reports use four
-compact sections. Exact tables, statuses and source identities remain visible.
-Run and scenario reports put the compact results summaries before identity and
-configuration tables. Full calculations and source-path audit remain available
-in the supporting sections.
-Figure zoom offers
-Fit, 100%, 150% and 200%. Inspect it before **Export current PDF**. Temperature
-display is recorded in the report policy; separately listed authored-unit fields
-still describe original input units.
+Run and scenario reports have twelve sections. Optimization reports have four.
+The header shows the number of sources, temperature units, figure settings and
+whether you included authored text. Input tables keep the original units.
 
-The Export menu offers sealed result JSON; full-precision CSV bundles (optionally
-with run PNG/SVG figures); and the selected chart as PNG, SVG or offline HTML.
-Version 1 of the scenario export remains CSV-only; selected-chart export also supports
-scenario views. Choose an empty bundle directory. File replacement needs
-confirmation, and exports cannot replace the open project. If a project/result
-changes during a destination dialog, choose the command again.
+- In **Identity and status**, open **Tables** for a summary of the results.
+- Choose **Reference figures** to inspect a chart at Fit, 100%, 150% or 200%.
+  **Exact values** shows the numbers behind the chart.
+- Open **Sources** for the report checksum, export limits and source records.
+  **Source audit** links reported values to their locations in the source files.
+
+Use **Report → Export current PDF** to save the report. The **Export** menu
+also saves results as JSON, full-precision CSV tables or a selected chart as
+PNG, SVG or offline HTML. Run exports can include PNG and SVG figures.
+Scenario exports contain CSV files only. You can export a scenario chart
+separately.
+
+Choose an empty directory for a set of tables. CryoOpt asks before replacing
+a file and protects the open project. If the project or result changes while
+you choose a destination, start the export again.
 
 ## Optimize bounded choices
 

@@ -110,9 +110,9 @@ Metadata is preserved through project and catalog exchange, including nested
 custom materials; it does not change nominal cable calculations or propagate
 uncertainty into results.
 
-The [cable data guide](CABLE_DATA.md) identifies the optional Raicu
-measured-conductor seed, its narrow temperature ranges, and a working synthetic
-custom-cable project. The seed is two material records, not a complete cable.
+The [cable data guide](CABLE_DATA.md) lists the temperature ranges for the two
+Raicu conductor measurements and walks through a synthetic custom cable.
+Supply the cable geometry and dielectric properties separately.
 
 ## Measured heat leak per cable or wire
 
