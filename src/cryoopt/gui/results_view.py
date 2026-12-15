@@ -31,6 +31,7 @@ class ResultsView(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._views: tuple[ViewSpec, ...] = ()
+        self._chart_pending = False
         self._result: PresentedResult | None = None
         self._reserve_dialog: QDialog | None = None
         layout = QVBoxLayout(self)
@@ -83,6 +84,7 @@ class ResultsView(QWidget):
         self.plot = PlotView()
         self.tabs.addTab(self.table, "&Table")
         self.tabs.addTab(self.plot, "&Chart")
+        self.tabs.currentChanged.connect(self._request_visible_chart)
         layout.addWidget(self.tabs, 1)
 
     @property
@@ -156,9 +158,7 @@ class ResultsView(QWidget):
         self.selector.addItems([view.title for view in views])
         self.selector.setCurrentIndex(selected if selected < len(views) else 0)
         self.selector.blockSignals(False)
-        self._selected(self.selector.currentIndex())
-        if metric is not None:
-            self.metrics.setCurrentIndex(self.metrics.findData(metric))
+        self._selected(self.selector.currentIndex(), metric=metric)
         if not display_ready and self.temperature.currentText() != "K":
             self._temperature_selected(self.temperature.currentIndex())
 
@@ -166,17 +166,20 @@ class ResultsView(QWidget):
         if self._views:
             self.temperature_requested.emit(self._views, self.temperature.currentText())
 
-    def _selected(self, index: int) -> None:
+    def _selected(self, index: int, *, metric: str | None = None) -> None:
         view = self.selected_view
         self.table.set_view(view)
         self.metrics.blockSignals(True)
         self.metrics.clear()
         self.metrics.addItem("Default chart metrics", None)
         if view is not None:
-            for metric in available_metrics(view):
-                self.metrics.addItem(metric, metric)
+            for name in available_metrics(view):
+                self.metrics.addItem(name, name)
+            if metric is not None:
+                self.metrics.setCurrentIndex(max(0, self.metrics.findData(metric)))
         self.metrics.blockSignals(False)
         if view is None:
+            self._chart_pending = False
             self.plot.clear()
             self.notices.clear()
             return
@@ -191,7 +194,14 @@ class ResultsView(QWidget):
         self._metric_selected(0)
 
     def _metric_selected(self, index: int) -> None:
+        self.plot.clear()
+        self._chart_pending = True
+        self._request_visible_chart()
+
+    def _request_visible_chart(self) -> None:
+        if not self._chart_pending or self.tabs.currentWidget() is not self.plot:
+            return
+        self._chart_pending = False
         view = self.selected_view
         if view is not None:
-            self.plot.clear()
             self.view_requested.emit(view, self.metrics.currentData())

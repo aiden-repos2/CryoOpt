@@ -191,6 +191,7 @@ def test_chart_load_failure_preserves_result_and_exact_table(
     window.results.tabs.setCurrentWidget(plot)
     missing = QUrl.fromLocalFile(str(tmp_path / "missing-chart.html"))
     with events.diagnose():
+        qtbot.waitUntil(lambda: plot.loaded_document is not None, timeout=20000)
         with qtbot.waitSignal(
             plot.page.loadingChanged,
             timeout=20000,

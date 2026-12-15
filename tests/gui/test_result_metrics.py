@@ -115,12 +115,41 @@ def test_metric_change_clears_loaded_chart_before_undelivered_render(
             assert model.data(model.index(row_index, column_index)) == cell.display_text
 
 
+def test_chart_tab_requests_only_the_latest_table_selection(
+    result_panel: tuple[ResultsView, PlotDocuments],
+    views: tuple[ViewSpec, ...],
+) -> None:
+    panel, _ = result_panel
+    stage = next(view for view in views if view.kind == "stage_budget")
+    requests: list[tuple[object, object]] = []
+    panel.view_requested.connect(lambda view, metric: requests.append((view, metric)))
+    panel.set_views(views)
+    panel.selector.setCurrentIndex(views.index(stage))
+    panel.metrics.setCurrentIndex(1)
+    metric = panel.metrics.currentData()
+    assert isinstance(metric, str)
+    assert requests == []
+    panel.tabs.setCurrentWidget(panel.plot)
+    assert requests == [(stage, metric)]
+    panel.tabs.setCurrentWidget(panel.table)
+    panel.tabs.setCurrentWidget(panel.plot)
+    assert requests == [(stage, metric)]
+    panel.set_views(views, display_ready=True)
+    assert requests == [(stage, metric), (stage, metric)]
+    panel.tabs.setCurrentWidget(panel.table)
+    panel.metrics.setCurrentIndex(2)
+    panel.set_views(())
+    panel.tabs.setCurrentWidget(panel.plot)
+    assert len(requests) == 2
+
+
 def test_view_selection_clears_once_and_empty_view_still_clears(
     result_panel: tuple[ResultsView, PlotDocuments],
     views: tuple[ViewSpec, ...],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     panel, _ = result_panel
+    panel.tabs.setCurrentWidget(panel.plot)
     calls: list[str] = []
     clear = panel.plot.clear
 
