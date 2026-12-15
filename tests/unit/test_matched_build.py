@@ -115,11 +115,18 @@ def test_failed_copy_and_reused_destination_are_preserved(
         prepare_matched_build(runtime.path, tmp_path / "build")
 
 
+@pytest.fixture
+def fresh_driver() -> None:
+    if any(name.partition(".")[0] in {"PySide6", "shiboken6"} for name in sys.modules):
+        pytest.skip(
+            "Run the build driver tests with -p no:pytest-qt --ignore=tests/gui"
+        )
+
+
+@pytest.mark.usefixtures("fresh_driver")
 def test_build_selection_precedes_metadata_without_importing_bindings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    if any(name.split(".", 1)[0] in {"PySide6", "shiboken6"} for name in sys.modules):
-        pytest.skip("Requires a Qt-free build driver")
     runtime = make_runtime(tmp_path / "selected")
     competing = make_runtime(tmp_path / "installed")
     monkeypatch.setattr(sys, "path", [str(competing.root / "python"), *sys.path])
@@ -149,6 +156,7 @@ def test_build_selection_rejects_preloaded_bindings(
     assert sys.path == original
 
 
+@pytest.mark.usefixtures("fresh_driver")
 def test_shadowed_spec_restores_build_import_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -200,6 +208,7 @@ def test_selected_metadata_must_be_complete_and_exact(tmp_path: Path, bad: str) 
 @pytest.mark.parametrize(
     ("system", "machine"), (("linux", "aarch64"), ("darwin", "x86_64"))
 )
+@pytest.mark.usefixtures("fresh_driver")
 def test_non_native_host_cannot_prepare_select_or_load(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, system: str, machine: str
 ) -> None:
@@ -225,6 +234,7 @@ def test_frozen_input_cannot_be_reused_as_a_source_build(tmp_path: Path) -> None
     assert not (tmp_path / "build").exists()
 
 
+@pytest.mark.usefixtures("fresh_driver")
 def test_shadowed_metadata_restores_build_import_path(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

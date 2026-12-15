@@ -159,15 +159,17 @@ def test_diagnostics_toggle_and_complete_metadata_keyboard_scrolling(
     window = desktop.window
     dock = window.findChild(QDockWidget, "diagnostics")
     assert dock is not None and not dock.isVisible()
+    window.activateWindow()
     window.results.selector.setFocus()
+    qtbot.waitUntil(window.results.selector.hasFocus)
     QTest.keyClick(
         window.results.selector, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier
     )
-    assert dock.isVisible()
+    qtbot.waitUntil(dock.isVisible)
     QTest.keyClick(
         window.results.selector, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier
     )
-    assert not dock.isVisible()
+    qtbot.waitUntil(lambda: not dock.isVisible())
     summary = window.results.summary
     text = (window.results.status.text(), window.results.notices.text())
     summary.setFocus()
