@@ -5,7 +5,6 @@ from math import isclose
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -20,6 +19,7 @@ from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.gui.analysis_actions import _DiffDialog
 from cryoopt.gui.measurement_dialogs import EditPreview, FitDialog, WiringFiles
 from cryoopt.io.run_json import load_analysis_run
+from tools.desktop.dialog_watcher import DialogWatcher
 from tools.desktop.smoke_workflow import SmokeWindow
 
 
@@ -33,8 +33,7 @@ class _Exercise:
         self.app, self.output = app, output
         self.window = SmokeWindow(output)
         self.samples = output / "CryoOpt CSV samples"
-        self.dialog_timer = QTimer(self.window)
-        self.dialog_timer.timeout.connect(self._answer)
+        self.dialogs = DialogWatcher(self.window, self._answer)
         self.seen: list[str] = []
         self.results: dict[str, object] = {"qt_platform": app.platformName()}
 
@@ -218,7 +217,7 @@ class _Exercise:
 
     def run(self) -> dict[str, object]:
         self.window.show()
-        self.dialog_timer.start(25)
+        self.dialogs.start()
         with (
             patch.object(self.window, "confirm_abandon", return_value=True),
             patch.object(
@@ -232,7 +231,7 @@ class _Exercise:
                 self.fit(True)
                 return self.results
             finally:
-                self.dialog_timer.stop()
+                self.dialogs.stop()
                 self.window.recovery.timer.stop()
                 self.window.close()
                 deadline = time.monotonic() + 10

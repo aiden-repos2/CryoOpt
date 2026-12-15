@@ -2,8 +2,9 @@
 
 from collections import deque
 from dataclasses import dataclass
+from pathlib import Path
 
-from PySide6.QtCore import QObject, QTimer
+from PySide6.QtCore import QObject
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
@@ -13,6 +14,8 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
 )
+
+from tools.desktop.dialog_watcher import DialogWatcher
 
 
 @dataclass(frozen=True)
@@ -28,10 +31,8 @@ class RecoveryDialogs(QObject):
         self.choices: deque[DialogChoice] = deque()
         self.clicked: list[str] = []
         self.selected_file: tuple[QFileDialog, str] | None = None
-        self.timer = QTimer(self)
-        self.timer.setInterval(25)
-        self.timer.timeout.connect(self.advance)
-        self.timer.start()
+        self.watcher = DialogWatcher(self, self.advance)
+        self.watcher.start()
 
     def expect(self, *choices: DialogChoice) -> None:
         self.choices.extend(choices)
@@ -75,7 +76,10 @@ class RecoveryDialogs(QObject):
                     editor.selectAll()
                     editor.insert(choice.value)
                     return
-                if dialog.selectedFiles() != [choice.value]:
+                # Qt may return forward slashes even for a Windows filename.
+                if [Path(name) for name in dialog.selectedFiles()] != [
+                    Path(choice.value)
+                ]:
                     return
             box = dialog.findChild(QDialogButtonBox)
             button = box.button(QDialogButtonBox.StandardButton.Save) if box else None
@@ -96,5 +100,5 @@ class RecoveryDialogs(QObject):
             button.click()
 
     def stop(self) -> None:
-        self.timer.stop()
+        self.watcher.stop()
         self.choices.clear()
