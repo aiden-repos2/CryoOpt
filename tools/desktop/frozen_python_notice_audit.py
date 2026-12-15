@@ -7,11 +7,18 @@ import importlib.metadata as metadata
 import json
 import platform
 import sys
+import sysconfig
 import zipfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from packaging.utils import canonicalize_name
+
+# CPython includes the platform triplet in this module name, including hyphens.
+_SYSCONFIG_MODULE = (
+    f"_sysconfigdata_{getattr(sys, 'abiflags', '')}_{sys.platform}_"
+    f"{sysconfig.get_config_var('MULTIARCH')}"
+)
 
 
 def _carchive_reader(executable: Path) -> Any:
@@ -95,7 +102,10 @@ def _archive_modules(executable: Path) -> tuple[set[str], set[str], set[str]]:
     if any(
         not isinstance(name, str)
         or len(name) > 512
-        or not all(part.isidentifier() for part in name.split("."))
+        or (
+            name != _SYSCONFIG_MODULE
+            and not all(part.isidentifier() for part in name.split("."))
+        )
         for name in modules
     ):
         raise ValueError("Frozen archive contains an invalid Python module name")
@@ -255,7 +265,7 @@ def audit_frozen_python_notices(
     versions_changed: set[str] = set()
     third_party: set[str] = set()
     for root in roots:
-        if root in sys.stdlib_module_names or root.startswith("_sysconfigdata_"):
+        if root in sys.stdlib_module_names or root == _SYSCONFIG_MODULE:
             continue
         if root in {"cryoopt", "tools"}:
             if "cryoopt" not in versions:

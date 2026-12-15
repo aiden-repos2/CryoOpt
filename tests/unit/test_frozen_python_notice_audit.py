@@ -190,6 +190,26 @@ def test_unnoticed_base_library_code_is_rejected(
         audit.audit_frozen_python_notices(bundle, notices)
 
 
+def test_only_the_build_interpreter_config_can_have_a_hyphenated_name(
+    frozen: tuple[Path, Path, dict[str, list[str]], set[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle, notices, _, modules = frozen
+    config = "_sysconfigdata__linux_aarch64-linux-gnu"
+    monkeypatch.setattr(audit, "_SYSCONFIG_MODULE", config)
+    modules.add(config)
+    assert audit.audit_frozen_python_notices(bundle, notices)["status"] == "passed"
+
+    for name in ("_sysconfigdata__linux_other-gnu", "invalid-name", "../module"):
+        modules.add(name)
+        with pytest.raises(ValueError, match="invalid Python module name"):
+            audit.audit_frozen_python_notices(bundle, notices)
+        modules.remove(name)
+    modules.add("_sysconfigdata_unknown")
+    with pytest.raises(ValueError, match="unknown Python owners"):
+        audit.audit_frozen_python_notices(bundle, notices)
+
+
 def test_unknown_module_and_analysis_drift_fail_closed(
     frozen: tuple[Path, Path, dict[str, list[str]], set[str]],
 ) -> None:
