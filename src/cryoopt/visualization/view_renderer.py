@@ -11,6 +11,7 @@ from matplotlib.axes import Axes
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
+from cryoopt.version import RELEASE_NAME
 from cryoopt.visualization.view_plot_data import (
     category_label,
     numeric_value,
@@ -65,12 +66,12 @@ def _render_image(
         figure.text(
             0.02,
             0.025,
-            f"Experimental conceptual estimate | Source: {view.source_checksum}",
+            f"{RELEASE_NAME} | Model estimate | Source: {view.source_checksum}",
             fontsize=7,
         )
         metadata = {
             "Title": view.title,
-            "Software": "CryoOpt",
+            "Software": RELEASE_NAME,
             "Description": json.dumps(
                 {
                     "view_id": view.view_id,
@@ -100,7 +101,7 @@ def _render_image(
                 metadata={
                     "Title": metadata["Title"],
                     "Description": metadata["Description"],
-                    "Creator": "CryoOpt",
+                    "Creator": RELEASE_NAME,
                     "Date": None,
                 },
             )

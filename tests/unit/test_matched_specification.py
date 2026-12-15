@@ -142,6 +142,9 @@ def test_spec_selects_before_hooks_and_audits_before_output_collection(
     class Bundle:
         def __init__(self, *_: Any, **options: Any) -> None:
             assert options["bundle_identifier"] == "org.cryoopt.desktop"
+            assert options["icon"] == str(
+                snapshot / "src/cryoopt/resources/cryoopt.png"
+            )
             assert options["version"] == "0.1.0"
             assert options["info_plist"] == {"CryoOptPackageVersion": "0.1.0a1"}
             result = self._process_bundle_toc([("original", "native-input", "BINARY")])

@@ -1,6 +1,8 @@
 """Package and schema version identities."""
 
 __version__ = "0.1.0a4"
+RELEASE_NAME = f"CryoOpt Alpha v{__version__}"
+
 PROJECT_SCHEMA_VERSION = 1
 PROJECT_SCHEMA_VERSION_V2 = 2
 SUPPORTED_PROJECT_SCHEMA_VERSIONS = (1, 2)

@@ -89,7 +89,7 @@ class WiringFiles(QDialog):
             row.addWidget(browse)
             form.addRow(label, row)
         layout.addLayout(form)
-        self.ok = _buttons(self, layout, "Preview")
+        self.ok = _buttons(self, layout, "Review")
         self._changed()
 
     def _browse(self, target: QLineEdit) -> None:
@@ -124,7 +124,7 @@ class EditPreview(QDialog):
         start: bool = False,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Preview measurement import")
+        self.setWindowTitle("Review measurement import")
         self.resize(690, 490)
         self.preview = preview
         layout = QVBoxLayout(self)

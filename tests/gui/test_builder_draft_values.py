@@ -7,6 +7,7 @@ from cryoopt.gui.editors.draft_values import (
     Draft,
     DraftEdit,
     apply_edit,
+    display_value,
     numeric_text,
     pointer,
     pointer_parts,
@@ -14,6 +15,14 @@ from cryoopt.gui.editors.draft_values import (
 )
 from cryoopt.gui.editors.schema import ProjectSchema, initial_value
 from cryoopt.gui.editors.type_choices import replacement_value
+
+
+def test_builder_counts_and_named_objects() -> None:
+    assert display_value([{}]) == "1 item"
+    assert display_value([{}, {}]) == "2 items"
+    assert display_value({"id": 1}) == "1 field"
+    assert display_value({}) == "0 fields"
+    assert display_value({"name": "Mixing chamber"}) == "Mixing chamber"
 
 
 @pytest.mark.parametrize(

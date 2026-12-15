@@ -3,6 +3,7 @@
 import csv
 import json
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ from cryoopt.contracts.optimization_problem import (
 from cryoopt.reporting.document import ReportPolicy
 from cryoopt.reporting.optimization_report import compose_optimization_report
 from cryoopt.reporting.pdf_backend import render_report_pdf
+from cryoopt.version import RELEASE_NAME
 from cryoopt.visualization.optimization_figure import render_pareto_figure
 from cryoopt.visualization.optimization_views import optimization_views
 
@@ -77,7 +79,12 @@ def test_compact_report_and_pdf_preserve_v1_report_contract() -> None:
     assert all(
         section.section_id in {"1", "2", "3", "4"} for section in report.sections
     )
-    assert render_report_pdf(report, {}).startswith(b"%PDF")
+    pdf = render_report_pdf(report, {})
+    assert pdf.startswith(b"%PDF")
+    reader = pytest.importorskip("pypdf").PdfReader(BytesIO(pdf))
+    title = reader.pages[0].extract_text()
+    assert RELEASE_NAME in title
+    assert "Optimization report" in title
 
 
 def test_pareto_report_figure_matches_saved_frontier() -> None:

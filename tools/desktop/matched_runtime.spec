@@ -97,7 +97,7 @@ class MatchedBundle(BUNDLE):
 app = MatchedBundle(
     coll,
     name="CryoOpt.app",
-    icon=None,
+    icon=str(snapshot / "src/cryoopt/resources/cryoopt.png"),
     bundle_identifier="org.cryoopt.desktop",
     version=finder_version,
     info_plist={"CryoOptPackageVersion": package_version},

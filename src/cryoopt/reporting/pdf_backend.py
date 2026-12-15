@@ -11,6 +11,7 @@ from reportlab.platypus import Image, KeepTogether, PageBreak, SimpleDocTemplate
 from cryoopt.reporting.document import ReportDocument, ReportError
 from cryoopt.reporting.pdf_styles import paragraph, report_styles
 from cryoopt.reporting.pdf_tables import audit_table, view_table
+from cryoopt.version import RELEASE_NAME
 
 
 class _PageLimitError(RuntimeError):
@@ -39,7 +40,7 @@ def render_report_pdf(document: ReportDocument, figures: Mapping[str, bytes]) ->
             title="CryoOpt engineering report",
             author="CryoOpt",
             subject=semantic_hash,
-            creator="CryoOpt report backend",
+            creator=RELEASE_NAME,
             invariant=1,
         )
         story: list[Any] = []
@@ -51,10 +52,10 @@ def render_report_pdf(document: ReportDocument, figures: Mapping[str, bytes]) ->
                     else Spacer(1, 14)
                 )
             else:
-                story.append(paragraph("CryoOpt", styles["title"]))
+                story.append(paragraph(RELEASE_NAME, styles["title"]))
                 story.append(
                     paragraph(
-                        "Experimental optimization report"
+                        "Optimization report"
                         if document.report_schema_version == 2
                         else "Conceptual engineering report",
                         styles["subheading"],
@@ -62,7 +63,8 @@ def render_report_pdf(document: ReportDocument, figures: Mapping[str, bytes]) ->
                 )
                 story.append(
                     paragraph(
-                        "Not certified performance. Not scientific validation.",
+                        "Model estimates only. This report does not validate the "
+                        "model or certify hardware performance.",
                         styles["status"],
                     )
                 )

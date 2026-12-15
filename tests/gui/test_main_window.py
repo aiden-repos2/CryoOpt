@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtGui import QAction
 from PySide6.QtWebEngineCore import QWebEngineLoadingInfo
+from PySide6.QtWidgets import QLabel, QMessageBox, QWidget
 from pytestqt.qtbot import QtBot
 from tests.gui.browser_events import BrowserEvents
 
@@ -13,6 +15,7 @@ from cryoopt.gui.main_window import MainWindow
 from cryoopt.gui.project_session import ProjectSession
 from cryoopt.gui.project_storage import content_hash
 from cryoopt.io.project_json import load_project_json
+from cryoopt.version import RELEASE_NAME
 
 
 @pytest.fixture
@@ -35,6 +38,29 @@ def window(
     instance.result_actions.documents.close()
     instance.deleteLater()
     assert not errors
+
+
+def test_release_is_visible_on_launch_and_in_about(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    header = window.findChild(QLabel, "release-name")
+    assert header is not None and header.isVisible()
+    assert header.text() == RELEASE_NAME
+    assert not window.windowIcon().pixmap(32, 32).isNull()
+    assert window.scenario.placeholderText() == "No scenarios yet"
+    assert window.state_label.text() == "New project"
+    assert window.windowTitle() == f"{RELEASE_NAME} · Untitled"
+    dialogs = []
+
+    def record(parent: QWidget, title: str, text: str) -> None:
+        assert parent is window and title == "About CryoOpt"
+        dialogs.append(text)
+
+    monkeypatch.setattr(QMessageBox, "about", record)
+    about = window.commands["about"]
+    assert about.menuRole() == QAction.MenuRole.AboutRole
+    about.trigger()
+    assert len(dialogs) == 1 and RELEASE_NAME in dialogs[0]
 
 
 def _wait_for_plotly(window: MainWindow, qtbot: QtBot) -> tuple[bool, ...]:
@@ -79,6 +105,8 @@ def test_open_validate_and_analyze_matches_public_api(
     events = BrowserEvents(window.results.plot)
     window.project_actions.open_path(str(path))
     qtbot.waitUntil(lambda: window.session.source_path == str(path), timeout=10000)
+    assert window.windowTitle() == f"{RELEASE_NAME} · {path}"
+    assert window.state_label.text() == "Saved"
     assert not window.session.dirty
     window.analysis.validate()
     qtbot.waitUntil(lambda: window.session.validation_current, timeout=10000)

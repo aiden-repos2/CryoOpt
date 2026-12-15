@@ -12,6 +12,7 @@ from cryoopt.application.report_export import export_report_pdf
 from cryoopt.contracts.run import AnalysisRun
 from cryoopt.reporting import ReportError, ReportPolicy, compose_report
 from cryoopt.reporting.document import SECTION_TITLES, ReportDocument
+from cryoopt.version import RELEASE_NAME
 
 
 @pytest.fixture
@@ -33,7 +34,11 @@ def test_pdf_contains_every_section_and_source_identity(
     text = "\n".join(page.extract_text() for page in reader.pages)
     for title in SECTION_TITLES:
         assert title in text
-    assert "Not certified performance" in text
+    assert RELEASE_NAME in text
+    assert reader.metadata.creator == RELEASE_NAME
+    assert "does not validate the model or certify hardware performance" in " ".join(
+        text.split()
+    )
     evidence = next(
         tag.value
         for tag in pdf_document.sections[0].statuses

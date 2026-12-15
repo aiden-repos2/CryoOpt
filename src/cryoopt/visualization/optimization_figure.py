@@ -10,6 +10,7 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.backends.backend_svg import FigureCanvasSVG
 from matplotlib.figure import Figure
 
+from cryoopt.version import RELEASE_NAME
 from cryoopt.visualization.matplotlib_renderer import FigureFormat, RenderedFigure
 from cryoopt.visualization.svg_clip_ids import normalize_svg_clip_ids
 from cryoopt.visualization.view_plot_data import numeric_value, row_cell
@@ -70,7 +71,7 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
             cast(Callable[..., None], canvas.print_png)(
                 buffer,
                 metadata={
-                    "Software": "CryoOpt",
+                    "Software": RELEASE_NAME,
                     "Title": title,
                     "Description": description,
                 },
@@ -80,7 +81,7 @@ def render_pareto_figure(view: ViewSpec, output_format: FigureFormat) -> Rendere
             cast(Callable[..., None], canvas_svg.print_svg)(
                 buffer,
                 metadata={
-                    "Creator": "CryoOpt",
+                    "Creator": RELEASE_NAME,
                     "Date": "1970-01-01T00:00:00Z",
                     "Title": title,
                     "Description": description,
@@ -147,6 +148,7 @@ def _figure(
                     fontsize=7,
                 )
     axes.grid(linestyle=":", linewidth=0.6, alpha=0.7)
+    figure.text(0.98, 0.01, RELEASE_NAME, ha="right", fontsize=7)
     if selection_withheld:
         figure.text(0.02, 0.01, "No Pareto front is asserted.", fontsize=7)
     elif any(column.column_id == "objective_2" for column in view.columns):

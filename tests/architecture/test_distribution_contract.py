@@ -29,6 +29,7 @@ def test_distribution_metadata_names_runtime_and_typing_contracts() -> None:
         "resources/*.json",
         "resources/*.md",
         "resources/*.csv",
+        "resources/cryoopt.png",
     ]
     assert (SOURCE / "py.typed").is_file()
 
@@ -67,8 +68,7 @@ def test_source_distribution_manifest_carries_developer_and_test_inputs() -> Non
     }
 
     metadata_entry = (
-        "include CONTRIBUTING.md LICENSE README.md SECURITY.md "
-        "pyproject.toml"
+        "include CONTRIBUTING.md LICENSE README.md SECURITY.md pyproject.toml"
     )
     assert metadata_entry in entries
     assert "recursive-include docs *.json *.md" in entries
@@ -114,6 +114,8 @@ def test_built_source_distribution_contains_rebuild_inputs(tmp_path: Path) -> No
     assert {
         "tools/desktop/Dockerfile",
         "tools/desktop/README.md",
+        "tools/desktop/cryoopt.svg",
+        "src/cryoopt/resources/cryoopt.png",
     } <= files
     assert not {".gitattributes", ".gitignore", ".github/workflows/ci.yml"} & files
 

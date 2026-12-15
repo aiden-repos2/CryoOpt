@@ -1,5 +1,6 @@
 include CONTRIBUTING.md LICENSE README.md SECURITY.md pyproject.toml
 include Run-Windows-Trial.cmd
+include src/cryoopt/resources/cryoopt.png tools/desktop/cryoopt.svg
 recursive-include docs *.json *.md
 recursive-include examples *.json *.md *.py
 recursive-include model_cards *.md
