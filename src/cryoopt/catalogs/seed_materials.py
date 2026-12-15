@@ -1,4 +1,4 @@
-"""Explicitly load the measured, domain-bounded preview material seed."""
+"""Load the bundled Raicu SC-086 conductor measurements on request."""
 
 import hashlib
 from importlib.resources import files
@@ -15,10 +15,10 @@ _CATALOG_ID = "raicu-2025-sc086-conductor-materials"
 
 
 def load_raicu_sc086_materials() -> CatalogRegistry:
-    """Return an opt-in registry with the pinned Raicu conductor measurements."""
+    """Check the packaged measurements before adding them to a new registry."""
     payload = files("cryoopt").joinpath(_RESOURCE).read_bytes()
     if hashlib.sha256(payload).hexdigest() != _RESOURCE_SHA256:
-        raise ValueError("Packaged material seed differs from its pinned revision")
+        raise ValueError("The bundled conductor data has an incorrect checksum")
     catalog = CatalogFile.model_validate_json(payload, strict=True)
     snapshot = CatalogSnapshot(
         catalog.manifest,
@@ -33,7 +33,7 @@ def load_raicu_sc086_materials() -> CatalogRegistry:
 def include_pinned_raicu_materials(
     registry: CatalogRegistry, manifest: CatalogManifestReference
 ) -> CatalogRegistry:
-    """Install the seed only for an explicit matching bundled project pin."""
+    """Use the bundled data only when the project requests this exact revision."""
     if (
         manifest.source_kind is not SourceKind.BUNDLED
         or manifest.catalog_id != _CATALOG_ID
@@ -47,13 +47,13 @@ def include_pinned_raicu_materials(
     else:
         return registry
     try:
-        seed = load_raicu_sc086_materials()
+        materials = load_raicu_sc086_materials()
     except (OSError, ValueError) as exc:
         raise CatalogResolutionError(
-            "CAT_BUNDLED_RESOURCE_INVALID", "packaged material seed is unavailable"
+            "CAT_BUNDLED_RESOURCE_INVALID", "bundled conductor data is unavailable"
         ) from exc
-    seed.verify_manifest(manifest)
-    return registry.register(seed.snapshots[0])
+    materials.verify_manifest(manifest)
+    return registry.register(materials.snapshots[0])
 
 
 __all__ = ["include_pinned_raicu_materials", "load_raicu_sc086_materials"]

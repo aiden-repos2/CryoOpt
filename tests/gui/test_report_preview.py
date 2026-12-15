@@ -145,9 +145,63 @@ def test_preview_preserves_complete_sections_statuses_tables_and_sources(
             sources.data(sources.index(row, column)) for column in range(3)
         ) == (source.source_kind, source.checksum, source.result_fingerprint)
     identity = preview.identity.text()
-    for value in (document.semantic_hash, "True", "100000", "500", "104857600"):
+    for value in (
+        "2 sources",
+        "Temperatures in K",
+        "Figures enabled",
+        "Authored text included",
+    ):
         assert value in identity
+    assert document.semantic_hash not in identity
+    preview.tabs.setCurrentIndex(4)
+    assert preview.source_details.isVisible()
+    for value in (document.semantic_hash, "Schema 1", "100,000", "500", "104,857,600"):
+        assert value in preview.source_details.text()
+    assert (
+        preview.source_details.textInteractionFlags()
+        & Qt.TextInteractionFlag.TextSelectableByKeyboard
+    )
     assert document.to_json() == before
+
+
+def test_report_only_opens_populated_tabs(
+    preview: ReportPreview, document: ReportDocument
+) -> None:
+    assert preview.tabs.isHidden() and preview.sections.isHidden()
+    assert "Compose report" in preview.identity.text()
+    first = replace(document.sections[0], notes=())
+    remaining = tuple(replace(item, figures=()) for item in document.sections[2:])
+    tables = replace(document.sections[1], tables=first.tables)
+    report = replace(
+        document,
+        sections=(first, tables, *remaining),
+        sources=document.sources[:1],
+        policy=ReportPolicy(temperature_unit="mK", include_figures=False),
+        audit=(),
+    )
+    preview.set_document(report, report.semantic_hash)
+    assert "1 source " in preview.identity.text()
+    assert "Temperatures in mK" in preview.identity.text()
+    assert "Figures disabled" in preview.identity.text()
+    assert "Authored text excluded" in preview.identity.text()
+    assert preview.statuses.isVisible() and preview.notes.isHidden()
+    assert not preview.tabs.isTabEnabled(5)
+    preview.sections.setCurrentIndex(1)
+    assert preview.table.isVisible()
+    assert not preview.tabs.isTabEnabled(0)
+    preview.sections.setCurrentIndex(2)
+    assert preview.sources.isVisible()
+    preview.set_document(document, document.semantic_hash)
+    assert preview.notes.isVisible() and preview.statuses.isVisible()
+    assert preview.tabs.isTabEnabled(5)
+    preview.sections.setCurrentIndex(8)
+    assert preview.figures.isVisible()
+    assert not preview.tabs.isTabEnabled(1)
+    preview.sections.setCurrentIndex(10)
+    assert preview.citations.isVisible()
+    assert not preview.tabs.isTabEnabled(3)
+    preview.sections.setCurrentIndex(0)
+    assert preview.notes.isVisible() and preview.tabs.isTabEnabled(1)
 
 
 def test_citation_preview_keeps_deduplicated_entry_and_all_original_bindings(
@@ -227,6 +281,9 @@ def test_large_audit_is_lazy_complete_and_does_not_create_entry_widgets(
         for index in range(100_000)
     )
     large = replace(document, audit=audit)
+    # The first report creates Qt's drop-down lists. Compare one row with 100,000.
+    preview.set_document(document, document.semantic_hash)
+    preview.sections.setCurrentIndex(11)
     widget_count = len(preview.findChildren(QWidget))
     preview.set_document(large, "already-composed-hash")
     preview.sections.setCurrentIndex(11)
@@ -252,6 +309,8 @@ def test_clear_removes_all_report_content_and_ignores_late_png(
     preview.sections.setCurrentIndex(8)
     preview.set_figure_png(_png())
     preview.clear()
+    assert not preview.source_details.text()
+    assert preview.tabs.isHidden() and preview.sections.isHidden()
     assert preview.document is None and preview.selected_figure is None
     for selector in (
         preview.sections,

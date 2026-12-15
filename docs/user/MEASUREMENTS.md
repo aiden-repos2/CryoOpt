@@ -44,7 +44,8 @@ baseline decisions. An unfinished system can accept measurements. Choose
 Open a version 2 project or **File → Open synthetic wiring example**. For a
 version 1 project, use **File → Convert v1 project to v2…** to save a copy.
 Select `baseline` in the wiring example and choose **Measurements → Attach
-heater sweep from CSV…**. Open `heater_mxc.csv` and apply the preview.
+heater sweep from CSV…**. Open `heater_mxc.csv`, check the proposed changes
+in **Review measurement import**, then choose **Apply**.
 The stage must exist. Installation, configuration and operating state IDs
 must match any IDs already set on the scenario. When a study already has a
 fit, a new sweep creates a working copy and keeps the prior response.

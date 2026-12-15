@@ -1,6 +1,6 @@
-"""Browse the exact report document without composition, calculation or file reads."""
+"""Display a composed report and the sources behind each value."""
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QLabel,
@@ -17,6 +17,11 @@ from cryoopt.gui.view_table import ViewTable
 from cryoopt.reporting.document import ReportDocument, ReportFigure, ReportSection
 from cryoopt.visualization.view_types import ViewSpec
 
+_EMPTY_REPORT = (
+    "Run an analysis, compare scenarios or optimize a design. "
+    "Then choose Report → Compose report."
+)
+
 
 class ReportPreview(QWidget):
     figure_requested = Signal(object)
@@ -25,25 +30,34 @@ class ReportPreview(QWidget):
         super().__init__(parent)
         self.document: ReportDocument | None = None
         layout = QVBoxLayout(self)
-        self.identity = QLabel("No report composed. A current result is required.")
+        self.identity = QLabel(_EMPTY_REPORT)
         self.identity.setWordWrap(True)
-        self.identity.setAccessibleDescription("Report source and disclosure policy")
+        self.identity.setAccessibleDescription("Report settings")
+        self.identity.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop
+        )
         layout.addWidget(self.identity)
         self.sections = _selector("Report section")
         self.sections.currentIndexChanged.connect(self._section_selected)
         layout.addWidget(self.sections)
+        self.sections.hide()
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs, 1)
+        self.tabs.hide()
 
         self.notes = _text("Report section notes")
         self.statuses = ReportMetadataTable("Report section statuses and source paths")
-        self.tabs.addTab(_panel(self.notes, self.statuses), "&Notes and status")
+        self._notes_tab = self.tabs.addTab(
+            _panel(self.notes, self.statuses), "&Notes and status"
+        )
 
         self.tables = _selector("Report section table")
         self.tables.currentIndexChanged.connect(self._table_selected)
         self.table = ViewTable()
         self.table_details = _text("Selected report table identity and notices")
-        self.tabs.addTab(_panel(self.tables, self.table_details, self.table), "&Tables")
+        self._tables_tab = self.tabs.addTab(
+            _panel(self.tables, self.table_details, self.table), "&Tables"
+        )
 
         self.citations = _selector("Deduplicated report citation")
         self.citations.currentIndexChanged.connect(self._citation_selected)
@@ -53,7 +67,7 @@ class ReportPreview(QWidget):
         )
         self.citation_details = _text("Citation identity and notices")
         self.bindings = ReportMetadataTable("Every original citation binding")
-        self.tabs.addTab(
+        self._citations_tab = self.tabs.addTab(
             _panel(
                 self.citations,
                 self.citation_details,
@@ -86,12 +100,21 @@ class ReportPreview(QWidget):
         figure_tabs = QTabWidget()
         figure_tabs.addTab(_panel(self.figure_zoom, self.figure_scroll), "&Image")
         figure_tabs.addTab(self.figure_table, "Exact &values")
-        self.tabs.addTab(
+        self._figures_tab = self.tabs.addTab(
             _panel(self.figures, self.figure_details, figure_tabs), "&Figures"
         )
 
+        self.source_details = QLabel()
+        self.source_details.setTextFormat(Qt.TextFormat.PlainText)
+        self.source_details.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.TextSelectableByKeyboard
+        )
+        self.source_details.setWordWrap(True)
         self.sources = ReportMetadataTable("Report sources and checksums")
-        self.tabs.addTab(self.sources, "&Sources")
+        self._sources_tab = self.tabs.addTab(
+            _panel(self.source_details, self.sources), "&Sources"
+        )
         self.audit = ReportMetadataTable("Complete report source-path audit appendix")
         self.tabs.addTab(self.audit, "Source &audit")
 
@@ -108,19 +131,26 @@ class ReportPreview(QWidget):
     def set_document(self, document: ReportDocument, semantic_hash: str) -> None:
         self.document = document
         policy = document.policy
+        count = len(document.sources)
+        disclosure = "included" if policy.include_authored_text else "excluded"
         self.identity.setText(
-            f"Report identity: {semantic_hash}\n"
-            f"Schema: {document.report_schema_version}; "
-            f"sources: {len(document.sources)}\n"
-            f"Authored text disclosure: {policy.include_authored_text}; "
-            f"temperature display: {policy.temperature_unit}; "
-            f"figures: {policy.include_figures}; maximum cells: {policy.max_cells}; "
-            f"pages: {policy.max_pages}; PDF bytes: {policy.max_pdf_bytes}"
+            f"{count} {'source' if count == 1 else 'sources'}   ·   "
+            f"Temperatures in {policy.temperature_unit}   ·   "
+            f"Figures {'enabled' if policy.include_figures else 'disabled'}   ·   "
+            f"Authored text {disclosure}"
+        )
+        self.source_details.setText(
+            f"Report checksum   {semantic_hash}\n"
+            f"Schema {document.report_schema_version}   ·   "
+            f"Limits of {policy.max_cells:,} cells, {policy.max_pages:,} pages "
+            f"and {policy.max_pdf_bytes:,} bytes per PDF"
         )
         _items(self.sections, tuple(section.title for section in document.sections))
         self.sources.source_model.set_sources(document.sources)
         self.audit.source_model.set_audit(document.audit)
         self._section_selected(0)
+        self.sections.show()
+        self.tabs.show()
 
     def set_figure_png(self, data: bytes) -> None:
         if self.selected_figure is not None:
@@ -128,13 +158,14 @@ class ReportPreview(QWidget):
 
     def clear(self) -> None:
         self.document = None
+        self.sections.hide()
+        self.tabs.hide()
+        self.source_details.clear()
         _items(self.sections, ())
         self.sources.source_model.set_sources(())
         self.audit.source_model.set_audit(())
         self._section_selected(-1)
-        self.identity.setText(
-            "No current report. Compose a report from a current result."
-        )
+        self.identity.setText(_EMPTY_REPORT)
 
     def _section(self) -> ReportSection | None:
         index = self.sections.currentIndex()
@@ -146,6 +177,8 @@ class ReportPreview(QWidget):
 
     def _section_selected(self, index: int) -> None:
         section = self._section()
+        self.notes.setVisible(bool(section and section.notes))
+        self.statuses.setVisible(bool(section and section.statuses))
         self.notes.setPlainText("\n".join(section.notes) if section else "")
         self.statuses.source_model.set_statuses(section.statuses if section else ())
         _items(
@@ -164,8 +197,25 @@ class ReportPreview(QWidget):
         self._table_selected(self.tables.currentIndex())
         self._citation_selected(self.citations.currentIndex())
         self._figure_selected(self.figures.currentIndex())
-        if section is not None and section.section_id == "12":
+        if section is not None:
+            self._show_section(section)
+
+    def _show_section(self, section: ReportSection) -> None:
+        choices = (
+            (self._figures_tab, bool(section.figures)),
+            (self._citations_tab, bool(section.citations)),
+            (self._notes_tab, bool(section.notes or section.statuses)),
+            (self._tables_tab, bool(section.tables)),
+        )
+        for tab, populated in choices:
+            self.tabs.setTabEnabled(tab, populated)
+        has_audit = bool(self.document and self.document.audit)
+        self.tabs.setTabEnabled(self.tabs.indexOf(self.audit), has_audit)
+        if section.section_id == "12" and has_audit:
             self.tabs.setCurrentWidget(self.audit)
+        else:
+            first = next((tab for tab, active in choices if active), self._sources_tab)
+            self.tabs.setCurrentIndex(first)
 
     def _table_selected(self, index: int) -> None:
         section = self._section()
