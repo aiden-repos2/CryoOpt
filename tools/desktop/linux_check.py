@@ -28,7 +28,9 @@ def desktop_command(*args: str) -> list[str]:
     ]
 
 
-def pytest_command(python: str, output: Path, *, gui: bool) -> list[str]:
+def pytest_command(
+    python: str, output: Path, workspace: Path, *, gui: bool
+) -> list[str]:
     # Build and startup tests need an interpreter that has never loaded Qt.
     suite = ("tests/gui",) if gui else ("-p", "no:pytest-qt", "--ignore=tests/gui")
     command = [
@@ -40,7 +42,7 @@ def pytest_command(python: str, output: Path, *, gui: bool) -> list[str]:
         "--junitxml",
         str(output / ("gui-tests.xml" if gui else "source-tests.xml")),
         "--basetemp",
-        str(output / ("pytest-gui" if gui else "pytest")),
+        str(workspace / ("pytest-gui" if gui else "pytest")),
     ]
     return desktop_command(*command) if gui else command
 
@@ -92,8 +94,9 @@ def main() -> int:
                 "--output",
                 str(output / "source-smoke"),
             ),
-            pytest_command(python, output, gui=False),
-            pytest_command(python, output, gui=True),
+            # A host mount can briefly return stale listings after a directory rename.
+            pytest_command(python, output, workspace, gui=False),
+            pytest_command(python, output, workspace, gui=True),
             [python, "-m", "build", "--outdir", str(output / "distributions")],
             [
                 python,

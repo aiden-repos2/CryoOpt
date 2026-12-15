@@ -274,12 +274,11 @@ def test_native_notice_publication_rejects_an_escaping_bundle_link(
 
 
 @pytest.mark.parametrize("version", ("3.12", "3.13"))
-def test_linux_test_scratch_stays_inside_the_fresh_cell(
-    tmp_path: Path, version: str
-) -> None:
-    output = tmp_path / f"desktop-py{version}"
+def test_linux_test_files_stay_off_the_host_mount(tmp_path: Path, version: str) -> None:
+    output = tmp_path / "output" / f"desktop-py{version}"
+    workspace = tmp_path / "workspace"
     python = f"/opt/py{version}/bin/python"
-    core = pytest_command(python, output, gui=False)
+    core = pytest_command(python, output, workspace, gui=False)
     assert core == [
         python,
         "-m",
@@ -291,9 +290,9 @@ def test_linux_test_scratch_stays_inside_the_fresh_cell(
         "--junitxml",
         str(output / "source-tests.xml"),
         "--basetemp",
-        str(output / "pytest"),
+        str(workspace / "pytest"),
     ]
-    assert pytest_command(python, output, gui=True) == [
+    assert pytest_command(python, output, workspace, gui=True) == [
         "xvfb-run",
         "-a",
         "dbus-run-session",
@@ -310,6 +309,7 @@ def test_linux_test_scratch_stays_inside_the_fresh_cell(
         "--junitxml",
         str(output / "gui-tests.xml"),
         "--basetemp",
-        str(output / "pytest-gui"),
+        str(workspace / "pytest-gui"),
     ]
     assert not output.exists()
+    assert not workspace.exists()
