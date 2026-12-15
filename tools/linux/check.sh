@@ -29,13 +29,8 @@ exec > >(tee "$cryoopt_evidence/check.log") 2>&1
 # This Qt-free cell omits the GUI adapter; hosted CI checks it.
 "$cryoopt_python" -m mypy src --exclude '^src/cryoopt/gui/'
 "$cryoopt_python" -m coverage erase
-# Matched-runtime audits require native macOS ARM64 and run in macOS cells.
 "$cryoopt_python" -m coverage run -m pytest -p no:pytest-qt \
   --ignore=tests/gui \
-  --ignore=tests/unit/test_frozen_runtime_aliases.py \
-  --ignore=tests/unit/test_frozen_runtime_audit.py \
-  --ignore=tests/unit/test_frozen_runtime_inventory.py \
-  --ignore=tests/unit/test_frozen_runtime_manifest.py \
   --junitxml="$cryoopt_evidence/tests.xml"
 "$cryoopt_python" -m coverage report --omit='src/cryoopt/gui/*'
 "$cryoopt_python" -m coverage json --omit='src/cryoopt/gui/*' \

@@ -3,7 +3,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
 from tests.unit._qt_runtime_manifest_fixture import RuntimeFixture, digest
+from tools.desktop import matched_build
 from tools.desktop.build_inventory import write_json
 from tools.desktop.frozen_runtime_audit import audit_bundle_collection
 from tools.desktop.matched_build import MatchedBuildInput
@@ -38,7 +40,11 @@ class FrozenFixture:
         path.write_text(json.dumps(audit_bundle_collection(self.context, self.toc)))
 
 
-def make_frozen(root: Path) -> FrozenFixture:
+@pytest.fixture
+def frozen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FrozenFixture:
+    # The native files are stand-ins. Exercise the audit on every CI host.
+    monkeypatch.setattr(matched_build, "_require_native_host", lambda: None)
+    root = tmp_path
     source = RuntimeFixture(root / "build/runtime")
     added = {
         "PySide6/assets/data.txt": b"unchanged asset",

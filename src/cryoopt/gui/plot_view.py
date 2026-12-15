@@ -142,6 +142,7 @@ class PlotView(QWidget):
     def clear(self) -> None:
         if self._disposing:
             return
+        had_chart = self._current_url.isLocalFile()
         self._invalidate_document()
         self._current_url = QUrl()
         self._loading = False
@@ -149,11 +150,10 @@ class PlotView(QWidget):
         self.retry.setEnabled(False)
         self.page.allowed = QUrl("about:blank")
         self.requests.allowed = QUrl("about:blank")
-        # Hide stale values immediately. Give a replacement chart a chance to
-        # supersede the old page without racing a second, blank navigation.
+        # Hide the stale chart now. Let the replacement or blank navigation
+        # supersede the old load, so a queued stop cannot cancel the new chart.
         self.browser.hide()
-        self.browser.stop()
-        if self.browser.url().isLocalFile():
+        if had_chart:
             self._clear_timer.start(250)
 
     def _load_current(self) -> None:

@@ -2,7 +2,8 @@ import json
 from pathlib import Path
 
 import pytest
-from tests.unit._frozen_runtime_fixture import FrozenFixture, make_frozen
+from tests.unit._frozen_runtime_fixture import FrozenFixture
+from tests.unit._frozen_runtime_fixture import frozen as frozen
 from tools.desktop.frozen_runtime_audit import (
     audit_bundle_collection,
     read_bundle_audit,
@@ -10,11 +11,6 @@ from tools.desktop.frozen_runtime_audit import (
 from tools.desktop.frozen_runtime_manifest import emit_frozen_manifest
 
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
-
-
-@pytest.fixture
-def frozen(tmp_path: Path) -> FrozenFixture:
-    return make_frozen(tmp_path)
 
 
 def test_final_audit_retains_source_hashes_and_generated_links(
