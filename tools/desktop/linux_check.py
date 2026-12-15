@@ -14,10 +14,12 @@ from tools.linux.run_archive import unpack_source
 
 
 def desktop_command(*args: str) -> list[str]:
-    # Xvfb supplies a display. Openbox handles focus and dialog activation.
+    # Keep dbus-launch outside the process group checked for a clean exit.
     return [
         "xvfb-run",
         "-a",
+        "dbus-run-session",
+        "--",
         "sh",
         "-ec",
         'openbox --sm-disable & exec "$@"',
