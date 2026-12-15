@@ -6,10 +6,10 @@ CryoOpt estimates how much heat each stage of a dilution refrigerator must
 remove at a temperature you specify. You can trace the load back to individual
 wires, supports and devices, then check how much cooling power remains.
 
-How much does the heat from each microwave line matter? In the
-[wiring example](docs/user/DESKTOP_WORKFLOWS.md#compare-two-wiring-layouts),
-both layouts use eight lines. Changing the heat per line at the mixing chamber
-drops its cooling reserve from 48% to 8%, below the project's 25% target.
+The [wiring example](docs/user/DESKTOP_WORKFLOWS.md#compare-two-wiring-layouts)
+keeps eight microwave lines and 24 DC wires in both layouts. Raising the
+assumed load per microwave line from 0.125 to 0.30 µW drops the mixing
+chamber's cooling reserve from 48% to 8%, below the project's 25% target.
 
 The calculations assume steady state. A positive reserve means the loads
 you included fit within the cooling curve you supplied. Check the curve's
