@@ -282,6 +282,10 @@ def test_linux_test_scratch_stays_inside_the_fresh_cell(
     assert pytest_command(python, output) == [
         "xvfb-run",
         "-a",
+        "sh",
+        "-ec",
+        'openbox --sm-disable & exec "$@"',
+        "cryoopt-desktop",
         python,
         "-m",
         "pytest",

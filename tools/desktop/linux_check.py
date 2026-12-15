@@ -13,11 +13,22 @@ from pathlib import Path
 from tools.linux.run_archive import unpack_source
 
 
-def pytest_command(python: str, output: Path) -> list[str]:
-    """Keep test scratch and failure screenshots in the fresh verification cell."""
+def desktop_command(*args: str) -> list[str]:
+    # Xvfb supplies a display. Openbox handles focus and dialog activation.
     return [
         "xvfb-run",
         "-a",
+        "sh",
+        "-ec",
+        'openbox --sm-disable & exec "$@"',
+        "cryoopt-desktop",
+        *args,
+    ]
+
+
+def pytest_command(python: str, output: Path) -> list[str]:
+    """Keep test scratch and failure screenshots in the fresh verification cell."""
+    return desktop_command(
         python,
         "-m",
         "pytest",
@@ -26,7 +37,7 @@ def pytest_command(python: str, output: Path) -> list[str]:
         str(output / "source-tests.xml"),
         "--basetemp",
         str(output / "pytest"),
-    ]
+    )
 
 
 def main() -> int:
@@ -69,15 +80,13 @@ def main() -> int:
             [python, "-m", "pip", "check"],
             [python, "-m", "ruff", "check", "src", "tests", "tools"],
             [python, "-m", "mypy", "src", "tests", "tools"],
-            [
-                "xvfb-run",
-                "-a",
+            desktop_command(
                 python,
                 "-m",
                 "tools.desktop.smoke_runtime",
                 "--output",
                 str(output / "source-smoke"),
-            ],
+            ),
             pytest_command(python, output),
             [python, "-m", "build", "--outdir", str(output / "distributions")],
             [
@@ -91,9 +100,7 @@ def main() -> int:
                 "--output",
                 str(output / "build"),
             ],
-            [
-                "xvfb-run",
-                "-a",
+            desktop_command(
                 python,
                 "-m",
                 "tools.desktop.verify_bundle",
@@ -101,7 +108,7 @@ def main() -> int:
                 str(output / "build/dist/CryoOpt"),
                 "--output",
                 str(output / "installed"),
-            ],
+            ),
         )
         for index, command in enumerate(commands):
             print(json.dumps({"command": command}), flush=True)

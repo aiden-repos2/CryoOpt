@@ -3,7 +3,7 @@ FROM ghcr.io/astral-sh/uv@sha256:2bb3ebca0a796a155094a27773d290c4b074572e6107f17
 FROM ubuntu:24.04@sha256:33ceb71981b602c1a7443a53469e4dba065f7503eab3078a2d7a57a2ab987517
 COPY --from=uv /uv /usr/local/bin/uv
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates git binutils patchelf xvfb xauth dbus-x11 fonts-dejavu-core \
+    ca-certificates git binutils patchelf xvfb xauth openbox tini dbus-x11 fonts-dejavu-core \
     libnss3 libxcomposite1 libxdamage1 libxrandr2 libxkbcommon0 libxkbcommon-x11-0 \
     libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
     libx11-xcb1 libxss1 libasound2t64 libegl1 libopengl0 libgl1 libdbus-1-3 \
@@ -21,4 +21,5 @@ ENV PYTHONPATH=/opt/check-tools
 ENV MPLBACKEND=Agg
 USER cryoopt-check
 WORKDIR /opt/cryoopt-check
-ENTRYPOINT ["/opt/py3.12/bin/python", "-m", "tools.desktop.linux_check"]
+# Reap orphaned WebEngine helpers after each diagnostic exits.
+ENTRYPOINT ["/usr/bin/tini", "--", "/opt/py3.12/bin/python", "-m", "tools.desktop.linux_check"]

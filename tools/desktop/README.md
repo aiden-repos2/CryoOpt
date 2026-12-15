@@ -101,7 +101,8 @@ git archive HEAD | docker run --rm -i \
   cryoopt-ubuntu-desktop 3.12 "$(git rev-parse HEAD)"
 ```
 
-Repeat with 3.13. The container runs as a non-root user, uses Xvfb, records the
+Repeat with 3.13. The container runs as a non-root user. Xvfb and Openbox handle windows and
+keyboard focus. Tini reaps child processes after each test. The runner records the
 archive identity, installs the archived package, runs lint/type checks, a source
 desktop smoke and the full test suite, builds distributions, then builds and
 smokes an isolated Linux bundle. Use a writable, task-specific output directory.
