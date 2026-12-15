@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from decimal import Context, Decimal, localcontext
+from functools import lru_cache
 from math import isfinite
 
 from pint import DimensionalityError, UndefinedUnitError, UnitRegistry
@@ -43,20 +44,30 @@ class UnitConversionError(ValueError):
         )
 
 
+@lru_cache(maxsize=512)
+def _affine_points(unit: str, target_unit: str) -> tuple[float, float] | None:
+    """Reuse the unit conversion across paths without caching project values."""
+    origin = UNIT_REGISTRY.Quantity(0.0, unit)
+    if origin._is_logarithmic:
+        return None
+    return (
+        origin.to(target_unit).magnitude,
+        UNIT_REGISTRY.Quantity(1.0, unit).to(target_unit).magnitude,
+    )
+
+
 def to_si(value: float, unit: str, target_unit: str) -> float:
     """Convert a finite input to its required SI unit."""
     if not isfinite(value):
         raise UnitConversionError(value, unit, target_unit, "value is not finite")
     try:
-        quantity = UNIT_REGISTRY.Quantity(value, unit)
-        # Pint distinguishes logarithmic converters on quantities; their
-        # exponential conversion cannot be reconstructed from zero and one.
-        if quantity._is_logarithmic:
-            result = float(quantity.to(target_unit).magnitude)
+        points = _affine_points(unit, target_unit)
+        if points is None:
+            result = float(
+                UNIT_REGISTRY.Quantity(value, unit).to(target_unit).magnitude
+            )
         else:
-            zero = UNIT_REGISTRY.Quantity(0.0, unit).to(target_unit).magnitude
-            one = UNIT_REGISTRY.Quantity(1.0, unit).to(target_unit).magnitude
-            result = _affine_conversion(value, zero, one)
+            result = _affine_conversion(value, *points)
     except (
         ArithmeticError,
         AssertionError,
@@ -80,11 +91,16 @@ def _affine_conversion(value: float, zero: float, one: float) -> float:
         return float(offset + Decimal(str(value)) * scale)
 
 
+@lru_cache(maxsize=64)
+def _is_temperature_difference(unit: str) -> bool:
+    canonical_unit = str(UNIT_REGISTRY.Unit(unit))
+    return any(part.startswith("delta_") for part in canonical_unit.split())
+
+
 def absolute_temperature_k(value: float, unit: str) -> float:
     """Convert an absolute temperature to kelvin and require T > 0."""
     temperature_k = to_si(value, unit, "K")
-    canonical_unit = str(UNIT_REGISTRY.Unit(unit))
-    if any(part.startswith("delta_") for part in canonical_unit.split()):
+    if _is_temperature_difference(unit):
         raise UnitConversionError(
             value, unit, "K", "temperature difference is not absolute"
         )
@@ -95,15 +111,27 @@ def absolute_temperature_k(value: float, unit: str) -> float:
     return temperature_k
 
 
+@lru_cache(maxsize=256)
+def _canonical_target(unit: str) -> str | None:
+    for target_unit in CANONICAL_TARGET_UNITS:
+        try:
+            to_si(1.0, unit, target_unit)
+        except UnitConversionError:
+            continue
+        return target_unit
+    return None
+
+
 def normalize_to_supported_si(value: float, unit: str) -> tuple[float, str]:
     """Normalize a supported dimension to its declared canonical unit."""
     if unit.strip() == "dB/m":
         return to_si(value, unit, "dB/m"), "dB/m"
-    for target_unit in CANONICAL_TARGET_UNITS:
+    target = _canonical_target(unit)
+    if target is not None:
         try:
-            return to_si(value, unit, target_unit), target_unit
+            return to_si(value, unit, target), target
         except UnitConversionError:
-            continue
+            pass
     raise UnitConversionError(value, unit, "supported SI unit", "unsupported dimension")
 
 
