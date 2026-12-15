@@ -12,8 +12,14 @@ from tools.desktop.build_inventory import bundle_inventory, file_hash
 
 from cryoopt.contracts.provenance import EvidenceStatus
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.io.model_evidence import _snapshots
 from cryoopt.io.project_json import canonical_project_json
-from cryoopt.io.run_integrity import seal_analysis_run
+from cryoopt.io.run_integrity import (
+    identities_match,
+    result_fingerprint,
+    run_checksum,
+    seal_analysis_run,
+)
 from cryoopt.io.run_json import analysis_run_json, load_analysis_run
 
 
@@ -164,3 +170,34 @@ def test_same_version_replacement_requires_original_result_fingerprint(
     assert not replacement_results.scientific_results_match(
         baseline, _changed_result(baseline, "numeric")
     )
+
+
+def test_upgrade_accepts_only_the_registered_card_change() -> None:
+    baseline = sealed_run(0)
+    versions = {s.model_id: s.model_version for s in baseline.evidence_snapshot}
+    original = _snapshots(versions, 1, None, original=True)
+    prior = seal_analysis_run(
+        baseline.model_copy(update={"evidence_snapshot": original})
+    )
+    current = _new_version(baseline)
+    saved = analysis_run_json(prior)
+    assert prior.evidence_snapshot != current.evidence_snapshot
+    assert load_analysis_run(saved) == prior
+    assert replacement_results.scientific_results_match(prior, current)
+    assert analysis_run_json(prior) == saved
+    assert not replacement_results.scientific_results_match(prior, baseline)
+    assert not replacement_results.scientific_results_match(current, prior)
+    for change in ("numeric", "status"):
+        assert not replacement_results.scientific_results_match(
+            prior, _changed_result(current, change)
+        )
+    mixed = (original[0], *current.evidence_snapshot[1:])
+    assert mixed != current.evidence_snapshot and mixed != original
+    edited = prior.model_copy(update={"evidence_snapshot": mixed})
+    assert not replacement_results.scientific_results_match(edited, current)
+    edited = edited.model_copy(
+        update={"result_fingerprint": result_fingerprint(edited)}
+    )
+    edited = edited.model_copy(update={"artifact_hash": run_checksum(edited)})
+    assert identities_match(edited)
+    assert not replacement_results.scientific_results_match(edited, current)

@@ -82,6 +82,13 @@ def replacement_label(same_bundle: bool, previous: str, current: str) -> str:
 def reopened_report(
     same_bundle: bool, previous: AnalysisRun, current: AnalysisRun
 ) -> dict[str, object]:
+    updated = [
+        new.model_id
+        for old, new in zip(
+            previous.evidence_snapshot, current.evidence_snapshot, strict=True
+        )
+        if old.model_card.checksum != new.model_card.checksum
+    ]
     return {
         "previous_project_reopened": True,
         "scientific_result_preserved": True,
@@ -91,9 +98,12 @@ def reopened_report(
         "current_result_fingerprint": current.result_fingerprint,
         "previous_package_version": previous.engine.package_version,
         "current_package_version": current.engine.package_version,
+        "updated_model_cards": updated,
         "scientific_result_diff": (
             "exact result fingerprint"
             if previous.engine.package_version == current.engine.package_version
+            else "exact outputs and statuses with verified v1 model card updates"
+            if updated
             else "exact saved-output projections; engine version excluded"
         ),
         "upgrade": replacement_label(

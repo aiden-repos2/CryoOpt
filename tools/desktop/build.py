@@ -84,6 +84,21 @@ def prepare_notices(
     return packages
 
 
+def native_icon(output: Path) -> Path | None:
+    extension = {"darwin": "icns", "win32": "ico"}.get(sys.platform)
+    return output / f"CryoOpt.{extension}" if extension else None
+
+
+def prepare_icon(snapshot: Path, output: Path) -> None:
+    """Give the native icon a stable filename across build directories."""
+    target = native_icon(output)
+    if target is not None:
+        from PIL import Image
+
+        with Image.open(snapshot / "src/cryoopt/resources/cryoopt.png") as icon:
+            icon.save(target)
+
+
 def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> list[str]:
     command = [
         sys.executable,
@@ -123,8 +138,8 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
     )
     for package in packages:
         command.extend(("--copy-metadata", package))
-    if sys.platform in {"darwin", "win32"}:
-        command.extend(("--icon", str(snapshot / "src/cryoopt/resources/cryoopt.png")))
+    if icon := native_icon(output):
+        command.extend(("--icon", str(icon)))
     if sys.platform == "darwin":
         command.extend(("--windowed", "--osx-bundle-identifier", "org.cryoopt.desktop"))
     command.append(str(snapshot / "tools/desktop/launcher.py"))
@@ -206,6 +221,7 @@ def main() -> int:
         arguments.webengine_source_archive,
         arguments.webengine_source_credits,
     )
+    prepare_icon(snapshot, output)
     command = (
         matched_command(snapshot, output, packages, matched)
         if matched is not None

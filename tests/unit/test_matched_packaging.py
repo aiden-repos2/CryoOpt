@@ -191,6 +191,7 @@ def test_matched_driver_selects_before_metadata_and_finalizes_before_inventory(
         build, "source_revision", lambda _: {"dirty": False, "revision": "test"}
     )
     monkeypatch.setattr(build, "snapshot_source", lambda *_: {})
+    monkeypatch.setattr(build, "prepare_icon", lambda *_: None)
     monkeypatch.setattr(build, "prepare_matched_build", lambda *_: context)
 
     def selected(_: MatchedBuildInput) -> dict[str, object]:
