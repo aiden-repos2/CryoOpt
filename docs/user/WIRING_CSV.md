@@ -11,7 +11,7 @@ temperature range. A part number alone cannot supply those values.
    The app creates a **CryoOpt CSV samples** folder there.
 2. Choose **File → Open synthetic wiring example** and select `baseline`.
 3. Choose **Measurements → Import wiring and materials…**. Select each file
-   in the matching row below and choose **Preview**.
+   in the matching row below and choose **Review**.
 
    | File | What it describes |
    | --- | --- |

@@ -4,15 +4,16 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QToolBar
+from PySide6.QtWidgets import QMessageBox, QToolBar
 
 from cryoopt.gui.third_party_notices import show_third_party_notices
+from cryoopt.version import RELEASE_NAME
 
 if TYPE_CHECKING:
     from cryoopt.gui.main_window import MainWindow
 
 
-def install_menus(window: "MainWindow") -> dict[str, QAction]:
+def install_menus(window: "MainWindow", diagnostics: QAction) -> dict[str, QAction]:
     groups: tuple[
         tuple[str, tuple[tuple[str, str, str, Callable[[], object]], ...]], ...
     ] = (
@@ -26,7 +27,7 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                     "",
                     lambda: window.measurements.import_table("start"),
                 ),
-                ("open", "&Open...", "Ctrl+O", window.project_actions.open),
+                ("open", "&Open…", "Ctrl+O", window.project_actions.open),
                 (
                     "example",
                     "Open &synthetic example",
@@ -42,35 +43,35 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                 ("save", "&Save project", "Ctrl+S", window.project_actions.save),
                 (
                     "save_as",
-                    "Save project &as...",
+                    "Save project &as…",
                     "Ctrl+Shift+S",
                     window.project_actions.save_as,
                 ),
                 (
                     "convert_v2",
-                    "Convert v1 project to v2...",
+                    "Convert v1 project to v2…",
                     "",
                     window.project_actions.convert_to_v2,
                 ),
                 (
                     "draft",
-                    "Save local &draft...",
+                    "Save local &draft…",
                     "",
                     window.project_actions.save_draft,
                 ),
                 (
                     "open_study",
-                    "Open saved optimization...",
+                    "Open saved optimization…",
                     "",
                     window.optimization.open_study,
                 ),
                 (
                     "save_study",
-                    "Save optimization study...",
+                    "Save optimization study…",
                     "",
                     window.optimization.save_study,
                 ),
-                ("recover", "Inspect &recovery copies...", "", window.recovery.inspect),
+                ("recover", "Inspect &recovery copies…", "", window.recovery.inspect),
                 ("close", "&Close", "Ctrl+W", window.close),
             ),
         ),
@@ -81,6 +82,7 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                 ("redo", "&Redo", "Ctrl+Shift+Z", window.redo),
             ),
         ),
+        ("&View", ()),
         (
             "&Measurements",
             (
@@ -141,13 +143,13 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
                 ),
                 (
                     "compare",
-                    "&Compare scenarios...",
+                    "&Compare scenarios…",
                     "Ctrl+Shift+R",
                     window.analysis.compare,
                 ),
                 (
                     "optimize",
-                    "Optimize cable choices...",
+                    "Optimize cable choices…",
                     "",
                     window.optimization.optimize,
                 ),
@@ -159,13 +161,13 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
             (
                 (
                     "report",
-                    "&Compose report...",
+                    "&Compose report…",
                     "Ctrl+P",
                     window.result_actions.compose_report,
                 ),
                 (
                     "pdf",
-                    "&Export current PDF...",
+                    "&Export current PDF…",
                     "Ctrl+Shift+P",
                     window.result_actions.export_pdf,
                 ),
@@ -174,22 +176,22 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
         (
             "E&xport",
             (
-                ("json", "Sealed result &JSON...", "", window.exports.result_json),
+                ("json", "Sealed result &JSON…", "", window.exports.result_json),
                 (
                     "bundle",
-                    "&CSV and static figure bundle...",
+                    "&CSV and static figure bundle…",
                     "",
                     window.exports.bundle,
                 ),
                 (
                     "chart",
-                    "Selected &chart (PNG/SVG/HTML)...",
+                    "Selected &chart (PNG/SVG/HTML)…",
                     "",
                     window.exports.selected_chart,
                 ),
                 (
                     "export_study",
-                    "Optimization tables and report...",
+                    "Optimization tables and report…",
                     "",
                     window.exports.optimization_bundle,
                 ),
@@ -199,8 +201,23 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
             "&Help",
             (
                 (
+                    "about",
+                    "&About CryoOpt",
+                    "",
+                    lambda: QMessageBox.about(
+                        window,
+                        "About CryoOpt",
+                        f"<b>{RELEASE_NAME}</b>"
+                        "<p>Estimate the heat load and cooling margin at each "
+                        "stage of a dilution refrigerator.</p>"
+                        "<p>These steady-state estimates depend on the supplied "
+                        "loads and cooling curves. They do not certify hardware "
+                        "performance.</p>",
+                    ),
+                ),
+                (
                     "notices",
-                    "Third-Party &Notices...",
+                    "Third-Party &Notices…",
                     "",
                     lambda: show_third_party_notices(window),
                 ),
@@ -210,9 +227,13 @@ def install_menus(window: "MainWindow") -> dict[str, QAction]:
     actions: dict[str, QAction] = {}
     for title, entries in groups:
         menu = window.menuBar().addMenu(title)
+        if title == "&View":
+            menu.addAction(diagnostics)
         for identifier, label, shortcut, callback in entries:
             action = QAction(label, window)
             action.setObjectName(identifier)
+            if identifier == "about":
+                action.setMenuRole(QAction.MenuRole.AboutRole)
             if shortcut:
                 action.setShortcut(QKeySequence(shortcut))
             action.triggered.connect(callback)

@@ -1,6 +1,9 @@
 # Desktop workflows
 
-CryoOpt uses the same calculations in the desktop app, CLI and Python package.
+CryoOpt Alpha v0.1.0a4 uses the same calculations in the desktop app, CLI and
+Python package. The window title shows the release and the open project.
+Choose **About CryoOpt** in the Help menu or the CryoOpt menu on macOS
+to check your version.
 
 ## Install and launch
 

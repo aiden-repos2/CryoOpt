@@ -45,8 +45,8 @@ class SystemBuilder(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         notice = QLabel(
-            "Authored inputs: enter values, units and sources explicitly. "
-            "Validate before analysis."
+            "Enter the values, units and sources for each stage. "
+            "Choose Validate to check the project before analysis."
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)

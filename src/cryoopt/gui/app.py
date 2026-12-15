@@ -7,13 +7,15 @@ from pathlib import Path
 from cryoopt.gui.qt_runtime_bootstrap import verify_runtime
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
 from cryoopt.gui.qt_runtime_startup import select_runtime
-from cryoopt.version import __version__
+from cryoopt.version import RELEASE_NAME, __version__
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="CryoOpt experimental desktop")
+    parser = argparse.ArgumentParser(
+        description=f"Open a project or a local draft in {RELEASE_NAME}."
+    )
     parser.add_argument("project", nargs="?", help="Project JSON or local .cryodraft")
-    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--version", action="version", version=RELEASE_NAME)
     runtime_options = parser.add_mutually_exclusive_group()
     runtime_options.add_argument(
         "--cocoa-plugin-manifest",

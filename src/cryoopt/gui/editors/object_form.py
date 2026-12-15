@@ -1,5 +1,6 @@
 """Complete guided property inspection for one authored project object."""
 
+import json
 from copy import deepcopy
 from pathlib import Path
 from typing import cast
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -98,6 +100,10 @@ class ObjectForm(QWidget):
             field_value = value.get(key, MISSING)
             path = (*self.path, key)
             label = key.replace("_", " ").capitalize()
+            if key.endswith("_id"):
+                label = label.removesuffix(" id") + " ID"
+            elif key == "id":
+                label = "ID"
             required = key in schema.get("required", ())
             row = QWidget()
             row_layout = QHBoxLayout(row)
@@ -124,18 +130,12 @@ class ObjectForm(QWidget):
             control.setToolTip(hint)
             form.addRow(field_label, row)
             if field_value is MISSING and "default" in field_schema:
-                default = QLabel(
-                    f"Not provided. Schema default: {field_schema['default']!r}; "
-                    "use Options to apply it explicitly."
-                )
+                value_text = _default_label(field_schema["default"])
+                default = QLabel(f"Use Options to apply the default ({value_text}).")
                 default.setWordWrap(True)
                 form.addRow("", default)
         layout.addLayout(form)
-        layout.addWidget(
-            QLabel(
-                "* Required by the project schema. Validation remains authoritative."
-            )
-        )
+        layout.addWidget(QLabel("* Required field"))
 
     def _import_capacity_csv(self, path: DraftPath) -> None:
         parent = self.parentWidget()
@@ -179,7 +179,7 @@ class ObjectForm(QWidget):
             return self._add_button(
                 path,
                 schema,
-                "Add value…" if value is MISSING else "Explicit null — enter value…",
+                "Add value…" if value is MISSING else "Replace null…",
             )
         resolved = self.schemas.resolve(schema, value)
         if isinstance(value, dict) and resolved.get("title") == "QuantityValue":
@@ -188,7 +188,7 @@ class ObjectForm(QWidget):
             self.fields.update(quantity.fields)
             return quantity
         if isinstance(value, (dict, list)):
-            button = QPushButton(display_value(value) + " — Edit…")
+            button = QPushButton(f"Edit ({display_value(value)})…")
             button.setAccessibleName("Edit " + label)
             button.setObjectName("field:" + pointer(path))
             button.clicked.connect(lambda: self.navigate_requested.emit(path))
@@ -202,6 +202,8 @@ class ObjectForm(QWidget):
         button = QToolButton()
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         button.setText(text)
+        button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        button.setMinimumWidth(button.fontMetrics().horizontalAdvance(text) + 32)
         button.setAccessibleName(text + " " + pointer(path))
         button.setObjectName("field:" + pointer(path))
         menu = QMenu(button)
@@ -223,11 +225,12 @@ class ObjectForm(QWidget):
         button = QToolButton()
         button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         button.setText("Options")
+        button.setMinimumWidth(button.fontMetrics().horizontalAdvance("Options") + 32)
         button.setAccessibleName("Options for " + pointer(path))
         menu = QMenu(button)
         resolved = self.schemas.resolve(schema, value)
         if value is not MISSING:
-            remove = menu.addAction("Remove field (leave not provided)")
+            remove = menu.addAction("Remove field")
             remove.triggered.connect(
                 lambda: self.edit_requested.emit(
                     DraftEdit(path, operation="remove", refresh=True)
@@ -236,7 +239,8 @@ class ObjectForm(QWidget):
             details = menu.addAction("Inspect all nested fields…")
             details.triggered.connect(lambda: self.navigate_requested.emit(path))
         if "default" in resolved:
-            default = menu.addAction(f"Apply schema default: {resolved['default']!r}")
+            value_text = _default_label(resolved["default"])
+            default = menu.addAction(f"Apply default ({value_text})")
             default.triggered.connect(
                 lambda: self.edit_requested.emit(
                     DraftEdit(path, deepcopy(resolved["default"]), refresh=True)
@@ -250,6 +254,7 @@ class ObjectForm(QWidget):
             )
         button.setMenu(menu)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        button.setEnabled(not menu.isEmpty())
         return button
 
     def focus_path(self, path: DraftPath) -> bool:
@@ -257,3 +262,11 @@ class ObjectForm(QWidget):
             self.fields[path].setFocus()
             return True
         return self.collection is not None and self.collection.focus_path(path)
+
+
+def _default_label(value: JsonValue) -> str:
+    if value == []:
+        return "empty list"
+    if value == {}:
+        return "empty object"
+    return json.dumps(value, ensure_ascii=False)

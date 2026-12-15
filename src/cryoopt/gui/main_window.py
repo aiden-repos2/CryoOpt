@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -36,18 +36,26 @@ from cryoopt.gui.report_preview import ReportPreview
 from cryoopt.gui.result_actions import ResultActions
 from cryoopt.gui.results_view import ResultsView
 from cryoopt.gui.session_requests import SessionRequest
-from cryoopt.gui.session_status import SessionStatusBar, StatusText
+from cryoopt.gui.session_status import (
+    SessionStatusBar,
+    StatusText,
+    project_state,
+    release_header,
+)
 from cryoopt.gui.system_builder import SystemBuilder
 from cryoopt.gui.theme import readable_selection
 from cryoopt.gui.window_lifecycle import WindowLifecycle
 from cryoopt.gui.window_menus import install_menus
 from cryoopt.io.project_json import load_project_json
 from cryoopt.json_types import JsonValue
+from cryoopt.version import RELEASE_NAME
 
 
 class MainWindow(QMainWindow):
     def __init__(self, recovery_directory: Path) -> None:
         super().__init__()
+        icon = Path(__file__).parents[1] / "resources/cryoopt.png"
+        self.setWindowIcon(QIcon(str(icon)))
         self.setPalette(readable_selection(self.palette()))
         self.resize(1280, 900)
         self.setMinimumSize(800, 600)
@@ -57,18 +65,14 @@ class MainWindow(QMainWindow):
         self.lifecycle = WindowLifecycle(self)
         panel = QWidget()
         layout = QVBoxLayout(panel)
-        notice = QLabel(
-            "CryoOpt - experimental conceptual design. "
-            "Estimates are not certified refrigerator performance."
-        )
-        notice.setWordWrap(True)
-        layout.addWidget(notice)
+        layout.addLayout(release_header())
         selection = QHBoxLayout()
         self.state_label = QLabel()
         self.state_label.setAccessibleDescription("Project session state")
         selection.addWidget(self.state_label, 1)
         label = QLabel("Scenario:")
         self.scenario = QComboBox()
+        self.scenario.setPlaceholderText("No scenarios yet")
         self.scenario.setAccessibleName("Scenario to analyze")
         label.setBuddy(self.scenario)
         selection.addWidget(label)
@@ -80,7 +84,7 @@ class MainWindow(QMainWindow):
         self.report = ReportPreview()
         self.pages.addTab(self.builder, "&System Builder")
         self.pages.addTab(self.results, "&Results")
-        self.pages.addTab(self.report, "Report &Preview")
+        self.pages.addTab(self.report, "Re&port")
         layout.addWidget(self.pages, 1)
         self.setCentralWidget(panel)
         self.diagnostics = DiagnosticsView()
@@ -104,8 +108,7 @@ class MainWindow(QMainWindow):
         self.optimization = OptimizeActions(self)
         self.result_actions = ResultActions(self)
         self.exports = ExportActions(self)
-        self.commands = install_menus(self)
-        self.menuBar().addMenu("&View").addAction(dock.toggleViewAction())
+        self.commands = install_menus(self, dock.toggleViewAction())
         self.builder.draft_changed.connect(self._edited)
         self.diagnostics.focus_requested.connect(self._focus_diagnostic)
         self.results.view_requested.connect(self.result_actions.render_view)
@@ -115,6 +118,7 @@ class MainWindow(QMainWindow):
         self.report.figure_requested.connect(self.result_actions.render_report_figure)
         self.results.plot.disposed.connect(self.lifecycle.browser_closed)
         self.bind_session(self.session)
+        self.show_message("Try File → Open synthetic example to explore a project.")
 
     def bind_session(self, session: ProjectSession) -> None:
         self.jobs.cancel()
@@ -170,24 +174,23 @@ class MainWindow(QMainWindow):
         previous = self.scenario.currentText()
         self.scenario.clear()
         self.scenario.addItems(scenario_ids(self.session.draft))
+        if self.scenario.count():
+            self.scenario.setCurrentIndex(0)
         if previous:
             self.scenario.setCurrentText(previous)
 
     def refresh_state(self) -> None:
-        state = "Edited / needs validation" if self.session.dirty else "Unchanged"
-        if self.session.validation_current and self.session.validation is not None:
-            state += f" | validation: {self.session.validation.status.value}"
         current = self.session.result_current
-        if self.session.result is not None:
-            state += " | result current" if current else " | result STALE"
-        self.state_label.setText(state)
+        self.state_label.setText(project_state(self.session))
         self.setWindowTitle(
-            f"CryoOpt - {self.session.source_path or 'Untitled'}"
+            f"{RELEASE_NAME} · {self.session.source_path or 'Untitled'}"
             f"{' *' if self.session.dirty else ''}"
         )
         self.results.set_result_current(current)
         for key, action in self.commands.items():
-            action.setEnabled(not self._write_locked or key in {"close", "notices"})
+            action.setEnabled(
+                not self._write_locked or key in {"close", "about", "notices"}
+            )
         version = self.session.draft.get("schema_version")
         self.commands["convert_v2"].setEnabled(
             type(version) is int and version == 1 and not self._write_locked

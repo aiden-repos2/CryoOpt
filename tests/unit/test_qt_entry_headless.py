@@ -5,6 +5,8 @@ import sys
 
 import pytest
 
+from cryoopt.version import RELEASE_NAME, __version__
+
 
 @pytest.mark.parametrize(
     ("entry", "mode"),
@@ -12,6 +14,8 @@ import pytest
         ("cryoopt.gui.app", "import"),
         ("cryoopt.gui.app", "--version"),
         ("cryoopt.gui.app", "--help"),
+        ("cryoopt.cli.app", "--version"),
+        ("cryoopt.cli.app", "--help"),
         ("tools.desktop.smoke_runtime", "import"),
         ("tools.desktop.smoke_runtime", "--help"),
         ("tools.desktop.recovery_runtime", "import"),
@@ -60,3 +64,7 @@ assert 'tools.desktop.recovery_workflow' not in sys.modules
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
+    if mode == "--version":
+        assert result.stdout.strip() == f"CryoOpt Alpha v{__version__}"
+    elif mode == "--help" and entry.startswith("cryoopt."):
+        assert RELEASE_NAME in result.stdout

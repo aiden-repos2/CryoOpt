@@ -12,6 +12,7 @@ from matplotlib.backends.backend_svg import FigureCanvasSVG
 from matplotlib.figure import Figure
 
 from cryoopt.contracts.run import AnalysisRun
+from cryoopt.version import RELEASE_NAME, __version__
 from cryoopt.visualization.specifications import FigureSpec, run_figure_specs
 from cryoopt.visualization.svg_clip_ids import normalize_svg_clip_ids
 
@@ -65,7 +66,7 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
             print_png(
                 buffer,
                 metadata={
-                    "Software": f"CryoOpt {spec.context.package_version}",
+                    "Software": RELEASE_NAME,
                     "Title": spec.title,
                     "Description": description,
                 },
@@ -76,7 +77,7 @@ def _render(spec: FigureSpec, output_format: FigureFormat) -> RenderedFigure:
             print_svg(
                 buffer,
                 metadata={
-                    "Creator": "CryoOpt",
+                    "Creator": RELEASE_NAME,
                     "Date": "1970-01-01T00:00:00Z",
                     "Title": spec.title,
                     "Description": description,
@@ -209,12 +210,17 @@ def _status_line(spec: FigureSpec) -> str:
 def _add_context_footer(figure: Figure, spec: FigureSpec) -> None:
     context = spec.context
     result = context.result_fingerprint.removeprefix("sha256:")[:12]
+    engine = (
+        RELEASE_NAME
+        if context.package_version == __version__
+        else f"CryoOpt {context.package_version}"
+    )
     figure.text(
         0.01,
         0.012,
         (
             f"Project {context.project_id} | Scenario {context.scenario_id} | "
-            f"Run {context.run_id}\nCryoOpt {context.package_version} | "
+            f"Run {context.run_id}\n{engine} | "
             f"Result {result}"
         ),
         fontsize=6,

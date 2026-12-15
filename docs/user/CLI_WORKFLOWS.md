@@ -1,12 +1,14 @@
 # Command-line guide
 
-CryoOpt's headless interface validates projects, analyzes one explicit scenario,
-compares named scenarios, evaluates bounded design choices, and exports frozen
-results. Install the package from the repository root:
+Use the command line to validate projects, analyze scenarios, compare designs
+and export saved results. Install the package from the repository root.
 
 ```console
 python -m pip install .
+cryoopt --version
 ```
+
+This release prints `CryoOpt Alpha v0.1.0a4`.
 
 If you want PDF optimization reports, install the declared `pdf` extra instead:
 

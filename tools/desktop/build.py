@@ -123,6 +123,8 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
     )
     for package in packages:
         command.extend(("--copy-metadata", package))
+    if sys.platform in {"darwin", "win32"}:
+        command.extend(("--icon", str(snapshot / "src/cryoopt/resources/cryoopt.png")))
     if sys.platform == "darwin":
         command.extend(("--windowed", "--osx-bundle-identifier", "org.cryoopt.desktop"))
     command.append(str(snapshot / "tools/desktop/launcher.py"))

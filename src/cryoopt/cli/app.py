@@ -17,10 +17,15 @@ from cryoopt.io.diff_json import DiffJsonError
 from cryoopt.io.optimization_json import OptimizationJsonError
 from cryoopt.io.run_json import RunJsonError
 from cryoopt.io.validation_json import ValidationJsonError
+from cryoopt.version import RELEASE_NAME
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="cryoopt")
+    parser = argparse.ArgumentParser(
+        prog="cryoopt",
+        description=f"{RELEASE_NAME} estimates heat loads and cooling margins.",
+    )
+    parser.add_argument("--version", action="version", version=RELEASE_NAME)
     subcommands = parser.add_subparsers(dest="command", required=True)
     validate = subcommands.add_parser(
         "validate", help="validate a project without analysis"

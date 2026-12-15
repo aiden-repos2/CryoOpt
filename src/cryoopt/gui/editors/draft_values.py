@@ -159,9 +159,10 @@ def display_value(value: JsonValue | object) -> str:
     if value is MISSING:
         return "Not provided"
     if isinstance(value, dict):
-        return str(value.get("name") or value.get("subject") or f"{len(value)} fields")
+        count = "1 field" if len(value) == 1 else f"{len(value)} fields"
+        return str(value.get("name") or value.get("subject") or count)
     if isinstance(value, list):
-        return f"{len(value)} items"
+        return "1 item" if len(value) == 1 else f"{len(value)} items"
     if value is None:
         return "null"
     if isinstance(value, bool):

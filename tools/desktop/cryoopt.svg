@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>CryoOpt</title>
+  <defs>
+    <linearGradient id="housing" x2=".25" y2="1">
+      <stop stop-color="#184c73"/>
+      <stop offset=".63" stop-color="#092a4b"/>
+      <stop offset="1" stop-color="#04172c"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#2d86ae"/>
+      <stop offset=".32" stop-color="#b5fbff"/>
+      <stop offset=".64" stop-color="#6ddef7"/>
+      <stop offset="1" stop-color="#2a77a0"/>
+    </linearGradient>
+    <linearGradient id="plate" x2=".2" y2="1">
+      <stop stop-color="#fcffff"/>
+      <stop offset="1" stop-color="#aeeeff"/>
+    </linearGradient>
+    <linearGradient id="cold" x2=".2" y2="1">
+      <stop stop-color="#6bffef"/>
+      <stop offset="1" stop-color="#28cbdc"/>
+    </linearGradient>
+  </defs>
+  <rect x="84" y="84" width="856" height="856" rx="196" fill="url(#housing)"/>
+  <rect x="88" y="88" width="848" height="848" rx="192" fill="none" stroke="#68d3f4" stroke-opacity=".22" stroke-width="8"/>
+  <path fill="#ffc871" d="M490 690h44v74h-44z"/>
+  <circle cx="512" cy="778" r="42" fill="#ffc871"/>
+  <path d="M396 526v118m232-118v118" stroke="#4db4dd" stroke-width="28"/>
+  <path d="M356 642v36a156 43 0 0 0 312 0v-36" fill="url(#edge)"/>
+  <ellipse cx="512" cy="642" rx="156" ry="43" fill="url(#cold)"/>
+  <path d="M351 355v138m322-138v138" stroke="#71cfef" stroke-width="30"/>
+  <path d="M296 477v40a216 55 0 0 0 432 0v-40" fill="url(#edge)"/>
+  <ellipse cx="512" cy="477" rx="216" ry="55" fill="#8be0f7"/>
+  <path d="M238 300v46a274 68 0 0 0 548 0v-46" fill="url(#edge)"/>
+  <ellipse cx="512" cy="300" rx="274" ry="68" fill="url(#plate)"/>
+</svg>

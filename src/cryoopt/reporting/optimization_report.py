@@ -1,4 +1,4 @@
-"""Compact experimental optimization report from sealed saved values."""
+"""Build the optimization report from a saved study."""
 
 from collections import Counter
 from collections.abc import Mapping
@@ -124,8 +124,8 @@ def compose_optimization_report(
             OPTIMIZATION_SECTION_TITLES[3],
             tables=(links, *((basis,) if basis is not None else ())),
             notes=(
-                "Experimental conceptual engineering estimates, not certified "
-                "performance or a validated hardware recommendation.",
+                "The ranking uses model estimates. It does not certify performance "
+                "or qualify hardware for use.",
                 (
                     "No best design was ranked because selection was withheld. "
                     "No redesigned equilibrium temperature or unsupplied cost "

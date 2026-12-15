@@ -74,8 +74,11 @@ class RecoveryWorkflow(QObject):
         self.deadline.setSingleShot(True)
         self.deadline.timeout.connect(lambda: self.fail("Recovery workflow timed out"))
         self.deadline.start(45000)
+        self.window.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        if phase == "prepare":
+            # The scripted edit goes straight to the field. Keep user keystrokes out.
+            self.window.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus)
         self.window.show()
-        self.window.activateWindow()
         if phase == "prepare":
             self.window.project_actions.open_path(str(request.project))
         else:

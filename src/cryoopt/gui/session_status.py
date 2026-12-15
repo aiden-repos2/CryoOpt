@@ -2,7 +2,50 @@
 
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QLineEdit, QSizePolicy, QStatusBar, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QSizePolicy,
+    QStatusBar,
+    QWidget,
+)
+
+from cryoopt.gui.project_session import ProjectSession
+from cryoopt.version import RELEASE_NAME
+
+
+def release_header() -> QHBoxLayout:
+    header = QHBoxLayout()
+    release = QLabel(RELEASE_NAME)
+    release.setObjectName("release-name")
+    font = release.font()
+    font.setBold(True)
+    release.setFont(font)
+    header.addWidget(release)
+    header.addSpacing(12)
+    notice = QLabel(
+        "Results are estimates. Verify cooling margins against measured data."
+    )
+    notice.setWordWrap(True)
+    header.addWidget(notice, 1)
+    return header
+
+
+def project_state(session: ProjectSession) -> str:
+    if session.dirty:
+        state = "Unsaved changes"
+    else:
+        state = "Saved" if session.source_path else "New project"
+    if session.validation_current and session.validation is not None:
+        state += f" | validation: {session.validation.status.value}"
+    elif session.dirty:
+        state += " | needs validation"
+    if session.result is not None:
+        state += (
+            " | result current" if session.result_current else " | result out of date"
+        )
+    return state
 
 
 class StatusText(QLineEdit):
