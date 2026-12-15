@@ -19,6 +19,7 @@ def test_table_arrows_navigate_cells_and_tab_leaves_control(
 ) -> None:
     run = analyze_project_bytes(reference_bytes)
     assert isinstance(run, AnalysisRun)
+    table: ViewTable | ReportMetadataTable
     if kind == "result":
         table = ViewTable()
         table.set_view(next(view for view in run_views(run) if len(view.rows) > 1))

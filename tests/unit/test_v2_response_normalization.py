@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from typing import Any
 
 import pytest
 
@@ -15,7 +16,7 @@ from cryoopt.normalization.project import (
 )
 
 
-def _dataset(kind: str, *, alternative_units: bool) -> dict:
+def _dataset(kind: str, *, alternative_units: bool) -> dict[str, Any]:
     scale = 1000.0 if alternative_units else 1.0
     power_unit = "mW" if alternative_units else "W"
     temperature_unit = "mK" if alternative_units else "K"
@@ -78,7 +79,7 @@ def _dataset(kind: str, *, alternative_units: bool) -> dict:
 def _project(
     reference_bytes: bytes, kind: str, *, alternative_units: bool
 ) -> SystemProjectV2:
-    document = json.loads(reference_bytes)
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = 2
     document["response_datasets"] = [
         _dataset(kind, alternative_units=alternative_units)
@@ -122,8 +123,13 @@ def test_dataset_unit_equivalence_in_project_and_selected_scenario(
         canonical_json_value(scenario_alternate.scientific_content)
     )
     snapshot = canonical_json_value(scenario_si.scientific_content)
-    assert snapshot["response_dataset"]["temperature_unit"] == "K"
-    assert snapshot["response_dataset"]["points"][2]["temperature"] == 4.2
+    assert isinstance(snapshot, dict)
+    dataset = snapshot["response_dataset"]
+    assert isinstance(dataset, dict)
+    points = dataset["points"]
+    assert isinstance(points, list) and isinstance(points[2], dict)
+    assert dataset["temperature_unit"] == "K"
+    assert points[2]["temperature"] == 4.2
 
 
 def test_dataset_point_value_and_role_affect_identity(reference_bytes: bytes) -> None:

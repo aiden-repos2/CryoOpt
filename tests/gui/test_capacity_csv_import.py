@@ -56,7 +56,7 @@ def test_import_capacity_csv_validates_and_is_one_edit(
     action.click()
     updated = cast(Draft, value_at(window.session.draft, _RECORD))
     original = cast(Draft, value_at(previous, _RECORD))
-    assert updated == {
+    expected: Draft = {
         **original,
         "capacity_model": {
             "model_kind": "pchip_table",
@@ -72,6 +72,7 @@ def test_import_capacity_csv_validates_and_is_one_edit(
             ],
         },
     }
+    assert updated == expected
     window.analysis.validate()
     qtbot.waitUntil(lambda: window.session.validation_current)
     assert window.session.validation is not None

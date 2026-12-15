@@ -1,5 +1,7 @@
 """Platform-independent checks of Windows ownership and failure decisions."""
 
+from __future__ import annotations
+
 import ctypes as ct
 import json
 import subprocess
@@ -30,7 +32,7 @@ def test_windows_job_lifetime_uses_its_owned_tree(
         real_wait = process_groups.wait_group_exit
         calls = 0
 
-        def wait(child, timeout):
+        def wait(child: subprocess.Popen[bytes], timeout: float) -> bool:
             nonlocal calls
             calls += 1
             return False if calls == 1 else real_wait(child, timeout)
@@ -77,7 +79,9 @@ def test_assignment_denial_never_runs_the_suspended_child(
     )
 
 
-def test_untracked_windows_process_is_never_terminated(monkeypatch):
+def test_untracked_windows_process_is_never_terminated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(process_groups, "os", SimpleNamespace(name="nt"))
     process = Mock(pid=123)
     with pytest.raises(process_groups.ProcessCleanupError, match="no owned Windows"):
@@ -117,24 +121,29 @@ def test_windows_api_structures_use_fixed_win32_sizes() -> None:
     assert ct.sizeof(windows_job.ThreadEntry) == 28
 
 
-def test_job_assignment_precedes_resuming_only_its_primary_thread(monkeypatch):
-    events = []
+def test_job_assignment_precedes_resuming_only_its_primary_thread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    events: list[str] = []
+
+    def record(event: str) -> int:
+        events.append(event)
+        return 1
+
     kernel = Mock()
     kernel.CreateJobObjectW.return_value = 100
     kernel.OpenProcess.return_value = 200
-    kernel.AssignProcessToJobObject.side_effect = lambda *_: (
-        events.append("assign") or 1
-    )
+    kernel.AssignProcessToJobObject.side_effect = lambda *_: record("assign")
     kernel.CreateToolhelp32Snapshot.return_value = 300
 
-    def entry(snapshot, pointer):
+    def entry(snapshot: int, pointer: ct.c_void_p) -> int:
         value = ct.cast(pointer, ct.POINTER(windows_job.ThreadEntry)).contents
         value.pid, value.tid = 321, 456
         return 1
 
     kernel.Thread32First.side_effect = entry
     kernel.OpenThread.return_value = 400
-    kernel.ResumeThread.side_effect = lambda *_: events.append("resume") or 1
+    kernel.ResumeThread.side_effect = lambda *_: record("resume")
     monkeypatch.setattr(windows_job, "_kernel", lambda: kernel)
     job = windows_job.WindowsJob()
     job.attach_and_resume(Mock(pid=321))

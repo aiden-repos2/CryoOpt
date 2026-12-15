@@ -5,6 +5,7 @@ import platform
 import shutil
 import sys
 import zipfile
+from importlib import metadata
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,8 +28,8 @@ def frozen(
     executable.parent.mkdir()
     executable.write_bytes(b"synthetic executable")
     (bundle / "_internal").mkdir()
-    with zipfile.ZipFile(bundle / "_internal/base_library.zip", "w") as archive:
-        archive.writestr("collections/__init__.pyc", b"stdlib")
+    with zipfile.ZipFile(bundle / "_internal/base_library.zip", "w") as base_library:
+        base_library.writestr("collections/__init__.pyc", b"stdlib")
     owners = {"PIL": ["Pillow"]}
     modules = {"cryoopt.gui", "math", "PIL.Image", "_pyi_rth_utils.qt"}
     archive = SimpleNamespace(
@@ -42,11 +43,11 @@ def frozen(
         ),
     )
     monkeypatch.setattr(audit, "_carchive_reader", lambda path: archive)
-    monkeypatch.setattr(audit.metadata, "packages_distributions", lambda: owners)
-    real_version = audit.metadata.version
+    monkeypatch.setattr(metadata, "packages_distributions", lambda: owners)
+    real_version = metadata.version
     known_versions = {"pyinstaller": "6.22.2", "Pillow": "12.3.0"}
     monkeypatch.setattr(
-        audit.metadata,
+        metadata,
         "version",
         lambda name: (
             known_versions[name] if name in known_versions else real_version(name)
@@ -95,7 +96,7 @@ def test_unnotified_dev_modules_are_rejected(
     modules.update({"hypothesis.core", "pandas.core.frame", "pytest"})
     owners.update(hypothesis=["hypothesis"], pandas=["pandas"], pytest=["pytest"])
     monkeypatch.setattr(
-        audit.metadata,
+        metadata,
         "version",
         lambda name: "6.22.2" if name == "pyinstaller" else "12.3.0",
     )
@@ -111,7 +112,7 @@ def test_namespace_requires_every_owner_notice(
     modules.add("PySide6.QtCore")
     owners["PySide6"] = ["PySide6", "PySide6_Addons", "PySide6_Essentials"]
     monkeypatch.setattr(
-        audit.metadata,
+        metadata,
         "version",
         lambda name: "6.22.2" if name == "pyinstaller" else "6.11.2",
     )

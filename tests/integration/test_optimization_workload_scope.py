@@ -118,7 +118,7 @@ def _capacity_for_configuration(
 ) -> dict[str, Any]:
     scenario = document["scenarios"][0]
     scenario["operating_configuration_id"] = configuration_id
-    capacity = scenario["system"]["nodes"][1]["capacity"]
+    capacity: dict[str, Any] = scenario["system"]["nodes"][1]["capacity"]
     capacity["operating_configuration_id"] = configuration_id
     capacity["record"]["baseline_configuration_id"] = configuration_id
     return capacity

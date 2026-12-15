@@ -250,9 +250,9 @@ def test_inputs_changing_during_copy_cannot_be_accepted(
                 else source
             )
             victim.write_bytes(b"changed while copying")
-        return result
+        return Path(result)
 
-    monkeypatch.setattr(staging.shutil, "copy2", changing_copy)
+    monkeypatch.setattr(shutil, "copy2", changing_copy)
     output = tmp_path / "incomplete"
     with pytest.raises(ValueError, match=r"changed|differs"):
         staging.copy_runtime(spec, output, snapshot)
@@ -272,7 +272,7 @@ def test_interrupted_copy_preserves_inputs_and_partial_diagnostics(
     def interrupted_copy(source: Path, target: Path) -> Path:
         raise OSError("injected copy interruption")
 
-    monkeypatch.setattr(staging.shutil, "copy2", interrupted_copy)
+    monkeypatch.setattr(shutil, "copy2", interrupted_copy)
     output = tmp_path / "partial"
     with pytest.raises(OSError, match="injected copy interruption"):
         staging.copy_runtime(spec, output, snapshot)

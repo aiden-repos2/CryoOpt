@@ -1,8 +1,8 @@
 """Own one Windows diagnostic and its descendants with a native Job Object."""
 
 import ctypes as ct
-import os
 import subprocess
+import sys
 from ctypes import c_int32, c_uint32, c_void_p
 
 CREATE_SUSPENDED = 0x00000004
@@ -30,8 +30,8 @@ class ThreadEntry(ct.Structure):
     ]
 
 
-def _kernel():
-    if os.name != "nt":
+def _kernel() -> ct.CDLL:
+    if sys.platform != "win32":
         raise RuntimeError("Windows jobs require a native Windows process")
     kernel = ct.WinDLL("kernel32", use_last_error=True)
     signatures = {
@@ -56,16 +56,22 @@ def _kernel():
     return kernel
 
 
-def _check(value):
+def _last_error() -> OSError:
+    if sys.platform != "win32":
+        raise RuntimeError("Windows error codes require a Windows process")
+    return ct.WinError(ct.get_last_error())
+
+
+def _check(value: int | None) -> int:
     if not value:
-        raise ct.WinError(ct.get_last_error())
+        raise _last_error()
     return value
 
 
-def _resume(kernel, pid: int) -> None:
+def _resume(kernel: ct.CDLL, pid: int) -> None:
     snapshot = kernel.CreateToolhelp32Snapshot(0x00000004, 0)
     if snapshot == c_void_p(-1).value:
-        raise ct.WinError(ct.get_last_error())
+        raise _last_error()
     _check(snapshot)
     try:
         entry = ThreadEntry(size=ct.sizeof(ThreadEntry))
@@ -75,7 +81,7 @@ def _resume(kernel, pid: int) -> None:
                 thread = _check(kernel.OpenThread(0x0002, False, entry.tid))
                 try:
                     if kernel.ResumeThread(thread) == 0xFFFFFFFF:
-                        raise ct.WinError(ct.get_last_error())
+                        raise _last_error()
                 finally:
                     kernel.CloseHandle(thread)
                 return
@@ -88,7 +94,7 @@ def _resume(kernel, pid: int) -> None:
 class WindowsJob:
     def __init__(self) -> None:
         self.kernel = _kernel()
-        self.handle = _check(self.kernel.CreateJobObjectW(None, None))
+        self.handle: int | None = _check(self.kernel.CreateJobObjectW(None, None))
 
     def attach_and_resume(self, process: subprocess.Popen[bytes]) -> None:
         # The child cannot create helpers before it belongs to our job.
@@ -106,7 +112,7 @@ class WindowsJob:
                 self.handle, 1, ct.byref(accounting), ct.sizeof(accounting), None
             )
         )
-        return accounting.active == 0
+        return int(accounting.active) == 0
 
     def terminate(self) -> None:
         _check(self.kernel.TerminateJobObject(self.handle, 1))

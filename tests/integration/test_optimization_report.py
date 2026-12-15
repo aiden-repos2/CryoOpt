@@ -18,7 +18,10 @@ from cryoopt.application.optimization_export import (
     export_optimization_study,
     verify_optimization_export,
 )
-from cryoopt.application.optimization_workflow import run_optimization
+from cryoopt.application.optimization_workflow import (
+    OptimizationStudy,
+    run_optimization,
+)
 from cryoopt.contracts.optimization_problem import (
     CountOption,
     MetricTarget,
@@ -31,7 +34,7 @@ from cryoopt.visualization.optimization_figure import render_pareto_figure
 from cryoopt.visualization.optimization_views import optimization_views
 
 
-def _study(*, pareto: bool = False):
+def _study(*, pareto: bool = False) -> OptimizationStudy:
     source = project(cable_document())
     problem = generated_problem(
         source,

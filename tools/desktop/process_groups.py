@@ -126,7 +126,7 @@ def run_owned_process(
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 start_new_session=job is None,
-                **({"creationflags": CREATE_SUSPENDED} if job else {}),
+                creationflags=CREATE_SUSPENDED if job else 0,
             )
             group_exited = False
             record["pid"] = process.pid

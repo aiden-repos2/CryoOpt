@@ -4,6 +4,7 @@ import csv
 import io
 import json
 from copy import deepcopy
+from typing import Any
 
 import pytest
 
@@ -26,8 +27,8 @@ from cryoopt.visualization.diff_views import diff_views
 from cryoopt.visualization.view_cells import pointer_value
 
 
-def _document(reference: bytes, *, complete: bool = False) -> dict:
-    document = json.loads(reference)
+def _document(reference: bytes, *, complete: bool = False) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads(reference)
     document["schema_version"] = 2
     document["model_policy"]["physical_constants_version"] = (
         PHYSICAL_CONSTANTS_VERSION_V2
@@ -42,7 +43,7 @@ def _document(reference: bytes, *, complete: bool = False) -> dict:
         "required_for_design": True,
         "required_stage_ids": ["stage-4k"],
     }
-    cost = {
+    cost: dict[str, Any] = {
         "currency": "USD",
         "price_year": 2026,
         "horizon_years": 5,
@@ -70,7 +71,7 @@ def _document(reference: bytes, *, complete: bool = False) -> dict:
     return document
 
 
-def _item(name: str, category: str, amount: float) -> dict:
+def _item(name: str, category: str, amount: float) -> dict[str, Any]:
     return {
         "item_id": name,
         "category": category,
@@ -81,7 +82,7 @@ def _item(name: str, category: str, amount: float) -> dict:
     }
 
 
-def _compare(document: dict) -> ScenarioDiffV2:
+def _compare(document: dict[str, Any]) -> ScenarioDiffV2:
     result = compare_project_execution_bytes(
         json.dumps(document).encode(), baseline_scenario_id="baseline"
     )

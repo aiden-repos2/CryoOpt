@@ -244,6 +244,7 @@ def test_operating_case_kind_and_overall_result_are_visible(
     )
     cells = {cell.source.path: cell for row in view.rows for cell in row.cells}
     assert cells["/study_results/operating_case/kind"].raw_value == "adverse"
+    assert run.study_results.operating_case is not None
     assert (
         cells["/study_results/operating_case/overall_requirements_met"].raw_value
         == run.study_results.operating_case.overall_requirements_met

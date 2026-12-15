@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from cryoopt.application.analyze_project import (
     analyze_project_bytes,
     analyze_project_file,
@@ -79,7 +81,7 @@ def test_raicu_seed_has_only_bounded_measured_conductor_records() -> None:
 
 def test_seed_resolves_in_bounded_custom_construction_without_extrapolation(
     tmp_path: Path,
-    capsys,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     registry = load_raicu_sc086_materials()
     manifest = registry.snapshots[0].manifest

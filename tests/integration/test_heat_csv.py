@@ -10,6 +10,7 @@ import pytest
 from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.application.heat_csv import preview_heat_loads
 from cryoopt.application.load_baseline import baseline_questions, classify_loads
+from cryoopt.application.sweep_draft import Draft
 from cryoopt.contracts.capacity import AccountingClass
 from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.gui.project_session import ProjectSession
@@ -28,11 +29,14 @@ def sample(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def wiring() -> dict:
-    return json.loads(RESOURCES.joinpath("wiring_example.v2.json").read_bytes())
+def wiring() -> Draft:
+    project: Draft = json.loads(
+        RESOURCES.joinpath("wiring_example.v2.json").read_bytes()
+    )
+    return project
 
 
-def _manual(wiring):
+def _manual(wiring: Draft) -> Draft:
     """Enter sample values as SI quantities independently of the CSV reader."""
     document = deepcopy(wiring)
     local = {"receiving_stage_id": "mxc", "category": "payload"}
@@ -104,13 +108,15 @@ def _manual(wiring):
     return document
 
 
-def _run(document):
+def _run(document: Draft) -> AnalysisRunV2:
     run = analyze_project_bytes(json.dumps(document).encode(), scenario_id="baseline")
     assert isinstance(run, AnalysisRunV2)
     return run
 
 
-def test_sample_equals_manual_entry_and_single_undo(sample, wiring):
+def test_sample_equals_manual_entry_and_single_undo(
+    sample: Path, wiring: Draft
+) -> None:
     before = deepcopy(wiring)
     preview = preview_heat_loads(wiring, "baseline", sample)
     assert wiring == before
@@ -131,7 +137,7 @@ def test_sample_equals_manual_entry_and_single_undo(sample, wiring):
     assert session.redo() and session.draft == preview.draft
 
 
-def _incremental(wiring):
+def _incremental(wiring: Draft) -> None:
     system = wiring["scenarios"][0]["system"]
     for node in system["nodes"]:
         if node["node_id"] in {"4k", "mxc"}:
@@ -144,7 +150,9 @@ def _incremental(wiring):
             }
 
 
-def test_baseline_membership_is_per_stage_and_counted_once(sample, wiring):
+def test_baseline_membership_is_per_stage_and_counted_once(
+    sample: Path, wiring: Draft
+) -> None:
     _incremental(wiring)
     preview = preview_heat_loads(wiring, "baseline", sample)
     questions = baseline_questions(preview, before=wiring)
@@ -187,7 +195,9 @@ def test_baseline_membership_is_per_stage_and_counted_once(sample, wiring):
     assert split == {"4k": ADDED, "mxc": INCLUDED}
 
 
-def test_reused_id_cannot_inherit_a_deleted_owners_classification(sample, wiring):
+def test_reused_id_cannot_inherit_a_deleted_owners_classification(
+    sample: Path, wiring: Draft
+) -> None:
     _incremental(wiring)
     mxc = wiring["scenarios"][0]["system"]["nodes"][-1]
     mxc["capacity"]["contribution_accounting"]["sample-lines"] = INCLUDED.value
@@ -201,7 +211,9 @@ def test_reused_id_cannot_inherit_a_deleted_owners_classification(sample, wiring
     assert stage.capacity_required_w == pytest.approx(111e-9)
 
 
-def test_incomplete_draft_allows_loads_but_rejects_ambiguous_targets(sample):
+def test_incomplete_draft_allows_loads_but_rejects_ambiguous_targets(
+    sample: Path,
+) -> None:
     nodes = [{"node_id": key, "role": "refrigerated_stage"} for key in ("mxc", "4k")]
     draft = {"scenarios": [{"scenario_id": "partial", "system": {"nodes": nodes}}]}
     imported = preview_heat_loads(draft, "partial", sample).draft
@@ -240,7 +252,9 @@ def test_incomplete_draft_allows_loads_but_rejects_ambiguous_targets(sample):
         ("sample-bias,", "sample-bias,extra,", "Line 7"),
     ],
 )
-def test_bad_cells_abort_the_entire_import(sample, wiring, old, new, error):
+def test_bad_cells_abort_the_entire_import(
+    sample: Path, wiring: Draft, old: str, new: str, error: str
+) -> None:
     original = deepcopy(wiring)
     text = sample.read_text()
     assert old in text
@@ -259,7 +273,9 @@ def test_bad_cells_abort_the_entire_import(sample, wiring, old, new, error):
         (b'source_id,kind,stage_id,source,conditions\n"unclosed\n', "malformed CSV"),
     ],
 )
-def test_malformed_files_are_rejected(sample, wiring, contents, error):
+def test_malformed_files_are_rejected(
+    sample: Path, wiring: Draft, contents: bytes, error: str
+) -> None:
     sample.write_bytes(contents)
     with pytest.raises(ValueError, match=error):
         preview_heat_loads(wiring, "baseline", sample)

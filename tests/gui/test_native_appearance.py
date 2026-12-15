@@ -12,6 +12,8 @@ from tests.gui._export_support import prepare_result
 from tests.gui._native_appearance_support import native_desktop, snapshot
 from tests.gui.test_workflow_boundaries import wait_idle
 
+from cryoopt.gui.session_status import SessionStatusBar
+
 FIELD = "/scenarios/0/system/nodes/1/temperature/value"
 ROLE = QPalette.ColorRole
 
@@ -38,7 +40,9 @@ def test_native_cocoa_appearance_controls(
         field.setFocus()
         field.selectAll()
         window.show_message("Native appearance check: complete read-only status.")
-        assert window.statusBar().message.accessibleName()
+        status = window.statusBar()
+        assert isinstance(status, SessionStatusBar)
+        assert status.message.accessibleName()
         assert window.recovery_status.accessibleName()
         snapshots = [snapshot(window, tmp_path / "builder.png")]
 
@@ -73,10 +77,11 @@ def test_native_cocoa_appearance_controls(
             == window.report.identity.text()
         )
         snapshots.append(snapshot(window, tmp_path / "report.png"))
+        diagnostic_pairs = ["ButtonText/Button", "Text/AlternateBase"]
         evidence = {
             "check": "native-cocoa-appearance-controls",
             "scope": "Native palette pairs; rendered contrast needs visual inspection.",
-            "diagnostic_only_pairs": ["ButtonText/Button", "Text/AlternateBase"],
+            "diagnostic_only_pairs": diagnostic_pairs,
             "requested_scheme": scheme.name,
             "effective_scheme": hints.colorScheme().name,
             "qt_platform": qapp.platformName(),
@@ -92,7 +97,7 @@ def test_native_cocoa_appearance_controls(
             for snapshot in snapshots
             for control in snapshot["controls"]
             for pair, ratio in control["contrast"].items()
-            if pair.split(":")[1] not in evidence["diagnostic_only_pairs"]
+            if pair.split(":")[1] not in diagnostic_pairs
         ), evidence
 
 
@@ -120,10 +125,11 @@ def test_native_cocoa_live_appearance_switch(
             (Qt.ColorScheme.Light, Qt.ColorScheme.Dark, Qt.ColorScheme.Light)
         ):
             hints.setColorScheme(scheme)
-            qtbot.waitUntil(
-                lambda requested=scheme: hints.colorScheme() == requested,
-                timeout=10000,
-            )
+
+            def scheme_applied(requested: Qt.ColorScheme = scheme) -> bool:
+                return hints.colorScheme() == requested
+
+            qtbot.waitUntil(scheme_applied, timeout=10000)
             qapp.processEvents()
             qtbot.wait(50)
             field.setFocus()

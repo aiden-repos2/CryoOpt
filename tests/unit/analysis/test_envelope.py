@@ -1,5 +1,6 @@
 from cryoopt.analysis.envelope import (
     TemperatureConstraint,
+    TemperatureEnvelope,
     intersect_temperature_constraints,
     measured_device_constraint,
 )
@@ -8,7 +9,7 @@ DOMAIN = (0.010, 0.050)
 APP = (0.015, 0.045)
 
 
-def _intersect(*constraints: TemperatureConstraint):
+def _intersect(*constraints: TemperatureConstraint) -> TemperatureEnvelope:
     return intersect_temperature_constraints(
         *DOMAIN, constraints, applicability_domain_k=APP
     )

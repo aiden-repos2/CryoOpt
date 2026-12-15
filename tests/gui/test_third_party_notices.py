@@ -2,7 +2,9 @@ import sys
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QDialog, QPlainTextEdit, QPushButton
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QDialog, QLabel, QPlainTextEdit, QPushButton
 from pytestqt.qtbot import QtBot
 
 from cryoopt.gui import third_party_notices as notices
@@ -40,18 +42,20 @@ def test_notice_dialog_shows_index_and_opens_notices_folder(
     index.write_text("# Third-party notices\nKnown gaps remain.", encoding="utf-8")
     monkeypatch.setattr(notices, "notice_index", lambda: index)
     opened: list[str] = []
-    monkeypatch.setattr(
-        notices.QDesktopServices,
-        "openUrl",
-        lambda url: opened.append(url.toLocalFile()) or True,
-    )
+
+    def open_folder(url: QUrl) -> bool:
+        opened.append(url.toLocalFile())
+        return True
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", open_folder)
     dialog = notices.show_third_party_notices(None)
     qtbot.addWidget(dialog)
     assert dialog.windowTitle() == "Third-Party Notices"
-    assert "Known gaps remain" in dialog.findChild(QPlainTextEdit).toPlainText()
+    body = dialog.findChild(QPlainTextEdit)
+    assert body is not None and "Known gaps remain" in body.toPlainText()
     assert (
         "not establish complete license clearance"
-        in dialog.findChildren(notices.QLabel)[0].text()
+        in dialog.findChildren(QLabel)[0].text()
     )
     button = dialog.findChild(QPushButton, "open-notices-folder")
     assert button is not None
@@ -66,7 +70,8 @@ def test_missing_index_warns_without_open_action(
     monkeypatch.setattr(notices, "notice_index", lambda: None)
     dialog = notices.show_third_party_notices(None)
     qtbot.addWidget(dialog)
-    assert "Do not redistribute" in dialog.findChild(QPlainTextEdit).toPlainText()
+    body = dialog.findChild(QPlainTextEdit)
+    assert body is not None and "Do not redistribute" in body.toPlainText()
     assert dialog.findChild(QPushButton, "open-notices-folder") is None
     dialog.close()
 

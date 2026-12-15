@@ -4,11 +4,13 @@ import csv
 import json
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tests.integration._optimization_support import (
     cable_document,
     generated_problem,
+    required_cases,
 )
 from tests.integration._optimization_support import (
     project as cable_project,
@@ -18,6 +20,7 @@ from tests.integration._optimization_support import (
 )
 
 from cryoopt.application import optimization_evaluation
+from cryoopt.application.analyze_project import AnalysisOutcome, analyze_project_bytes
 from cryoopt.application.optimization_bundle import (
     load_optimization_study,
     save_optimization_study,
@@ -100,7 +103,7 @@ def _study(reference_bytes: bytes) -> OptimizationStudy:
             AuthoredDesignOption(option_id="large", project=pins[0]),
             AuthoredDesignOption(option_id="small", project=pins[1]),
         ),
-        required_cases=(projects[0].scenarios[0].operating_case,),
+        required_cases=(required_cases(projects[0])[0],),
         objectives=(
             OptimizationObjective(
                 metric=MetricTarget(
@@ -397,12 +400,10 @@ def test_mixed_runless_failure_preserves_verified_values_but_withholds_winner(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    original = optimization_evaluation.analyze_project_bytes
-
-    def fail_one(*args: object, **kwargs: object) -> object:
+    def fail_one(data: bytes, **kwargs: Any) -> AnalysisOutcome:
         if kwargs["source_name"] == "candidate-0001.json":
             raise RuntimeError("unavailable analysis resource")
-        return original(*args, **kwargs)
+        return analyze_project_bytes(data, **kwargs)
 
     monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_one)
     study = _study(reference_bytes)
@@ -437,7 +438,8 @@ def test_cancelled_study_contains_no_partial_rows(
         ready.problem, ready.input_projects, cancelled=lambda: True
     )
     assert cancelled.result.completion_status == "cancelled"
-    assert cancelled.result.candidates == cancelled.runs == ()
+    assert cancelled.result.candidates == ()
+    assert cancelled.runs == ()
     destination = tmp_path / "cancelled"
     save_optimization_study(destination, cancelled)
     assert load_optimization_study(destination).result == cancelled.result
@@ -519,7 +521,7 @@ def test_local_catalog_is_bundled_and_can_be_resolved_again(tmp_path: Path) -> N
         problem_id="catalog-study",
         mode="authored",
         authored_designs=(AuthoredDesignOption(option_id="catalog", project=pin),),
-        required_cases=(project.scenarios[0].operating_case,),
+        required_cases=(required_cases(project)[0],),
         objectives=(
             OptimizationObjective(
                 metric=MetricTarget(
@@ -577,7 +579,7 @@ def test_two_versions_of_one_catalog_can_be_archived(tmp_path: Path) -> None:
     options = []
     for version in ("1.0.0", "2.0.0"):
         resource_path = f"cable-{version}.json"
-        document = {
+        document: dict[str, Any] = {
             "manifest": {
                 "catalog_id": "versioned-cables",
                 "catalog_version": version,

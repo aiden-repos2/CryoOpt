@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from contextlib import chdir
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 type JsonObject = dict[str, Any]
 
@@ -234,7 +234,10 @@ def _exercise(
     run_file: Path | None,
     export_bundle: Path | None,
 ) -> JsonObject:
-    from installed_optimization_smoke import run_optimization_smoke
+    if TYPE_CHECKING or __package__:
+        from tools.installed_optimization_smoke import run_optimization_smoke
+    else:
+        from installed_optimization_smoke import run_optimization_smoke
 
     paths = WorkflowPaths.from_workspace(workspace)
     baseline_id, candidate_id = _materialize_project(paths.project)

@@ -142,7 +142,11 @@ def test_smallest_margin_uses_only_declared_required_stages() -> None:
     assert case is not None
     assert candidate.objectives[0].value == pytest.approx(0.000776)
     assert candidate.objectives[0].value == case.smallest_stage_margin_w
-    assert min(stage.margin_w for stage in run.stage_balances) == pytest.approx(6.6e-6)
+    margins = []
+    for stage in run.stage_balances:
+        assert stage.margin_w is not None
+        margins.append(stage.margin_w)
+    assert min(margins) == pytest.approx(6.6e-6)
 
 
 def test_cable_electrical_metrics_match_forward_trade(reference_bytes: bytes) -> None:

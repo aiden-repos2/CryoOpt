@@ -1,3 +1,4 @@
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,7 @@ def test_build_passes_optional_webengine_inputs_to_the_collector(
         return {"status": "partial_source_notice_candidate"}
 
     monkeypatch.setattr(build, "source_bundle_versions", lambda _: ("0.1.0a4", "1"))
-    monkeypatch.setattr(build.metadata, "version", lambda _: "0.1.0a4")
+    monkeypatch.setattr(metadata, "version", lambda _: "0.1.0a4")
     monkeypatch.setattr(build, "dependency_notices", dependencies)
     monkeypatch.setattr(build, "collect_runtime_notices", lambda _: {})
     monkeypatch.setattr(build, "collect_webengine_source_notices", collect)

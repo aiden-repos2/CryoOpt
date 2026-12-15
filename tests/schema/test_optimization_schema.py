@@ -1,15 +1,17 @@
 """Published optimization schemas expose the bounded contract, not free-form knobs."""
 
 import json
+from typing import Any
 
 from tests.conftest import ROOT
 
 from cryoopt.contracts.optimization_problem import MAX_OPTIMIZATION_CANDIDATES
 
 
-def _schema(kind: str) -> dict:
+def _schema(kind: str) -> dict[str, Any]:
     path = ROOT / f"schemas/optimization/{kind}/v1.schema.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    schema: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return schema
 
 
 def test_problem_schema_has_only_typed_finite_decisions_and_metrics() -> None:

@@ -17,6 +17,7 @@ from cryoopt.application.heater_sweep import preview_sweep
 from cryoopt.application.reference_projects import reference_project_bytes
 from cryoopt.application.temperature_csv import preview_temperatures
 from cryoopt.application.wiring_csv import preview_wiring_csv
+from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.contracts.status import CalculationStatus
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +32,8 @@ type Draft = dict[str, Any]
 
 
 def _sample() -> Draft:
-    return json.loads(reference_project_bytes("wiring"))
+    project: Draft = json.loads(reference_project_bytes("wiring"))
+    return project
 
 
 def _nodes(project: Draft) -> dict[str, Draft]:
@@ -88,6 +90,7 @@ def test_add_stages_to_blank_and_measurement_only_drafts() -> None:
     routes = preview_wiring_csv(stages.draft, key, *WIRING)
     partial = _run(routes.draft, key)
     assert partial.status.calculation_status == CalculationStatus.INCOMPLETE
+    assert isinstance(partial, AnalysisRunV2)
     assert partial.study_results.fit == initial.result
     # Supply the intended operating point and independently specified total lift.
     final = preview_temperatures(routes.draft, key, UPDATE).draft
@@ -97,6 +100,7 @@ def test_add_stages_to_blank_and_measurement_only_drafts() -> None:
     final["model_policy"]["model_versions"]["SM-CAP-001"] = "1.0.0"
     run = _run(final, key)
     assert run.status.calculation_status == CalculationStatus.COMPLETE
+    assert isinstance(run, AnalysisRunV2)
     assert run.study_results.fit == initial.result
     assert len(run.cable_results) == 1
     assert load_analysis_run(analysis_run_json(run)) == run

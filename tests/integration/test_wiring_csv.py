@@ -18,7 +18,9 @@ from cryoopt import (
 from cryoopt.application.load_baseline import baseline_questions, classify_loads
 from cryoopt.application.reference_projects import reference_project_bytes
 from cryoopt.application.wiring_csv import preview_wiring_csv, resolve_capacity
+from cryoopt.contracts.cables import InlineCableRecord
 from cryoopt.contracts.capacity import AccountingClass
+from cryoopt.contracts.material_records import InlineMaterialRecord
 
 RESOURCES = Path(__file__).resolve().parents[2] / "src/cryoopt/resources"
 CABLES, ANCHORS, GEOMETRY, CURVES = (
@@ -30,11 +32,13 @@ type Draft = dict[str, Any]
 
 
 def _sample() -> Draft:
-    return json.loads(reference_project_bytes("wiring"))
+    project: Draft = json.loads(reference_project_bytes("wiring"))
+    return project
 
 
 def _system(draft: Draft) -> Draft:
-    return draft["scenarios"][0]["system"]
+    system: Draft = draft["scenarios"][0]["system"]
+    return system
 
 
 def _write(path: Path, content: str) -> Path:
@@ -56,20 +60,23 @@ def test_preview_then_run_and_reopen_with_custom_cable() -> None:
     project = load_system_project(data)
     (cable,) = project.scenarios[0].system.cable_assemblies
     assert cable.count == 2
+    assert isinstance(cable.construction, InlineCableRecord)
     assert cable.construction.origin_note == "Synthetic dimensions"
     part, _ = cable.construction.constituents
+    assert isinstance(part.material, InlineMaterialRecord)
     assert part.material.source_conditions == ("For this example only",)
     assert part.cross_section.to_si("m^2") == pytest.approx(1e-8)
     run = analyze_project_bytes(data, scenario_id=preview.scenario_id)
     assert isinstance(run, AnalysisRun)
     (result,) = run.cable_results
     assert len(result.contribution_ids) == 5
+    assert result.trade is not None
     assert result.trade.mass_kg == pytest.approx(2 * 2 * 1e-8 * 8100 * 1.7)
     assert load_analysis_run(analysis_run_json(run)) == run
 
 
 def test_existing_construction_and_partial_draft(tmp_path: Path) -> None:
-    scenario = {
+    scenario: Draft = {
         "scenario_id": "target",
         "system": {"nodes": _system(_sample())["nodes"]},
     }
@@ -119,6 +126,7 @@ def test_v1_reuse_material_and_match_analytical_load(tmp_path: Path) -> None:
     assert run.run_schema_version == 1
     added = 2 * 2 * 1e-6 * 0.1 * (300 - 4)
     assert run.stage_balances[0].cooling_required_w == pytest.approx(0.004 + added)
+    assert run.cable_results[0].trade is not None
     assert run.cable_results[0].trade.mass_kg is None
 
 
@@ -215,9 +223,9 @@ def test_one_baseline_choice_per_cable_at_each_incremental_stage() -> None:
     assert isinstance(run, AnalysisRun)
     stages = {stage.stage_id: stage for stage in run.stage_balances}
     assert stages["50k"].capacity_required_w == 0.0
-    assert stages["4k"].capacity_required_w == pytest.approx(
-        stages["4k"].cooling_required_w - 0.5
-    )
+    load = stages["4k"].cooling_required_w
+    assert load is not None
+    assert stages["4k"].capacity_required_w == pytest.approx(load - 0.5)
 
 
 def test_catalog_references_are_preserved_and_verified(tmp_path: Path) -> None:
@@ -237,7 +245,7 @@ def test_catalog_references_are_preserved_and_verified(tmp_path: Path) -> None:
         "expected_evidence_status": "unreviewed",
         "expected_licensing_status": "user_supplied",
     }
-    catalog = {
+    catalog: Draft = {
         "manifest": manifest,
         "records": [
             {"record_type": kind, "review_decision": "pending", "record": record}

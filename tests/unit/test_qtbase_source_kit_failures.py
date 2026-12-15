@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from _qtbase_source_kit_fixture import KitFixture, write
-from _qtbase_source_kit_fixture import kit_fixture as kit_fixture
+from tests.unit._qtbase_source_kit_fixture import KitFixture, write
+from tests.unit._qtbase_source_kit_fixture import kit_fixture as kit_fixture
 from tools.desktop import qtbase_source_kit
 from tools.desktop.qtbase_source_kit_stage import raw_providers
 

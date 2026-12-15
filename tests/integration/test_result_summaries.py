@@ -20,7 +20,7 @@ from cryoopt.visualization.view_types import ViewSpec
 
 
 def _project(reference_bytes: bytes) -> dict[str, Any]:
-    document = json.loads(reference_bytes)
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = 2
     document["model_policy"]["physical_constants_version"] = (
         PHYSICAL_CONSTANTS_VERSION_V2
