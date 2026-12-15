@@ -76,11 +76,11 @@ def test_linux_check_preserves_existing_evidence_before_any_checks(
     assert log.read_text() == "original log"
 
 
-def test_linux_check_leaves_native_runtime_audits_to_macos() -> None:
+def test_linux_check_runs_the_simulated_runtime_audits() -> None:
     script = (ROOT / "tools/linux/check.sh").read_text(encoding="utf-8")
 
     for test_name in MATCHED_RUNTIME_TESTS:
-        assert f"--ignore=tests/unit/{test_name}" in script
+        assert f"--ignore=tests/unit/{test_name}" not in script
 
 
 def test_linux_check_measures_only_the_qt_free_source_scope() -> None:

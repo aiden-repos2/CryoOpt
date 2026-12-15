@@ -70,12 +70,14 @@ def test_old_url_events_do_not_mark_superseding_document_loaded() -> None:
     assert plot.loaded_document == token
 
 
-def test_new_chart_cancels_a_pending_blank_navigation() -> None:
+def test_replacement_does_not_race_a_stop_or_blank_navigation() -> None:
     plot = plot_view()
     plot.load_owned_document("/owned/old.html")
-    plot.browser.url.return_value = plot._current_url
+    # The first navigation may still be provisional.
+    plot.browser.url.return_value = Url()
     plot.clear()
     plot.browser.hide.assert_called_once()
+    plot.browser.stop.assert_not_called()
     plot._clear_timer.start.assert_called_once()
     plot._clear_timer.stop.reset_mock()
     plot.load_owned_document("/owned/new.html")

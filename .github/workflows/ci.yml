@@ -79,7 +79,6 @@ jobs:
   hosted-matrix-evidence:
     name: Hosted matrix evidence preflight
     needs: quality
-    if: always()
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
