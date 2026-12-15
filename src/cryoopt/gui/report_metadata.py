@@ -1,10 +1,10 @@
-"""Lazy table access to immutable report metadata, bindings and audit entries."""
+"""Display report settings, sources, field values and audit entries."""
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt
 from PySide6.QtWidgets import QAbstractItemView, QTableView, QWidget
 
-from cryoopt.reporting.document import ReportAuditEntry, ReportSource
-from cryoopt.visualization.view_types import SourceRef, StatusTag
+from cryoopt.reporting.document import ReportAuditEntry, ReportDocument, ReportSource
+from cryoopt.visualization.view_types import SourceRef, StatusTag, ViewSpec
 
 type MetadataEntry = ReportAuditEntry | ReportSource | SourceRef | StatusTag
 
@@ -104,3 +104,42 @@ class ReportMetadataTable(QTableView):
         self.setAlternatingRowColors(True)
         self.setWordWrap(False)
         self.horizontalHeader().setDefaultSectionSize(240)
+
+
+def report_summary(document: ReportDocument) -> str:
+    policy = document.policy
+    count = len(document.sources)
+    disclosure = "included" if policy.include_authored_text else "excluded"
+    return (
+        f"{count} {'source' if count == 1 else 'sources'}   ·   "
+        f"Temperatures in {policy.temperature_unit}   ·   "
+        f"Figures {'enabled' if policy.include_figures else 'disabled'}   ·   "
+        f"Authored text {disclosure}"
+    )
+
+
+def report_details(document: ReportDocument, semantic_hash: str) -> str:
+    policy = document.policy
+    return (
+        f"Report checksum   {semantic_hash}\n"
+        f"Schema {document.report_schema_version}   ·   "
+        f"Limits of {policy.max_cells:,} cells, {policy.max_pages:,} pages "
+        f"and {policy.max_pdf_bytes:,} bytes per PDF"
+    )
+
+
+def view_details(view: ViewSpec | None) -> str:
+    if view is None:
+        return ""
+    return "\n".join(
+        (
+            f"View: {view.view_id}; kind: {view.kind}\n"
+            f"Checksum: {view.source_checksum}",
+            f"Result fingerprint: {view.source_result_fingerprint or '(none)'}",
+            *(
+                f"{item.name}: {item.value} | {item.source.checksum} {item.source.path}"
+                for item in view.statuses
+            ),
+            *view.notices,
+        )
+    )
