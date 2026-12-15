@@ -67,13 +67,13 @@ def test_trial_environment_preserves_windows_system_but_removes_overrides(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("SystemRoot", r"C:\Windows")
+    monkeypatch.setenv("SYSTEMROOT", r"C:\Windows")
     monkeypatch.setenv("PYTHONPATH", "another project")
     monkeypatch.setenv("QTWEBENGINE_DISABLE_SANDBOX", "1")
     monkeypatch.setenv("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox")
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     environment = trial_results.environment_for(tmp_path, offscreen=False)
-    assert environment["SystemRoot"] == r"C:\Windows"
+    assert environment["SYSTEMROOT"] == r"C:\Windows"
     assert "PYTHONPATH" not in environment
     assert "QTWEBENGINE_DISABLE_SANDBOX" not in environment
     assert "QTWEBENGINE_CHROMIUM_FLAGS" not in environment
