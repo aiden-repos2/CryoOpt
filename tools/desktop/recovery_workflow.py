@@ -8,7 +8,7 @@ from typing import Literal
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QDialog, QLineEdit
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QLineEdit
 
 from cryoopt.contracts.validation import ValidationStatus
 from cryoopt.gui.main_window import MainWindow
@@ -251,7 +251,8 @@ class RecoveryWorkflow(QObject):
         if (
             session.data != self.expected
             or session.dirty is valid
-            or session.source_path != str(destination)
+            or session.source_path is None
+            or Path(session.source_path) != destination
         ):
             raise ValueError("Explicit save changed the recovered session unexpectedly")
         self.report.update(result)
@@ -279,6 +280,10 @@ class RecoveryWorkflow(QObject):
         self.report["active_dialog"] = (
             modal.windowTitle() if modal is not None else None
         )
+        if modal is not None:
+            self.report["dialog_type"] = type(modal).__name__
+        if isinstance(modal, QFileDialog):
+            self.report["selected_files"] = modal.selectedFiles()
         if isinstance(modal, QDialog):
             modal.reject()
         self.window.recovery.timer.stop()
