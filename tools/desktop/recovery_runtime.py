@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from typing import Literal, cast
+from typing import Literal, NoReturn, cast
 
 from cryoopt.gui.qt_runtime_bootstrap import verify_runtime
 from cryoopt.gui.qt_runtime_manifest import QtRuntimeError
@@ -16,6 +16,14 @@ from tools.desktop.recovery_records import (
     load_request,
     verify_ready,
 )
+
+
+def _interrupt_prepared_case() -> NoReturn:
+    if sys.platform == "win32":
+        # Terminate only this diagnostic process. Windows runs DLL cleanup
+        # during _exit, which can tear down Qt while its workers are active.
+        os.kill(os.getpid(), ABRUPT_EXIT)
+    os._exit(ABRUPT_EXIT)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,10 +92,18 @@ def main(argv: list[str] | None = None) -> int:
         expected,
         prepared,
     )
-    workflow.finished.connect(application.exit)
+
+    def finish(status: int) -> None:
+        if (
+            arguments.phase == "prepare"
+            and status == ABRUPT_EXIT
+            and workflow.abrupt_ready
+        ):
+            _interrupt_prepared_case()
+        application.exit(status)
+
+    workflow.finished.connect(finish)
     status = application.exec()
-    if arguments.phase == "prepare" and status == ABRUPT_EXIT and workflow.abrupt_ready:
-        os._exit(ABRUPT_EXIT)
     filename = (
         "prepare-failure.json" if arguments.phase == "prepare" else "recovered.json"
     )

@@ -1,11 +1,34 @@
 import runpy
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
+from typing import NoReturn
 
 import pytest
+from tools.desktop import recovery_runtime
+from tools.desktop.recovery_records import ABRUPT_EXIT
 
 from cryoopt.gui import app
+
+
+@pytest.mark.parametrize("platform", ("win32", "darwin", "linux"))
+def test_prepared_case_interrupts_only_its_own_process(
+    monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    def terminate(pid: int, code: int) -> NoReturn:
+        assert platform == "win32" and pid == 123
+        raise SystemExit(code)
+
+    def exit_process(code: int) -> NoReturn:
+        assert platform != "win32"
+        raise SystemExit(code)
+
+    process = SimpleNamespace(kill=terminate, getpid=lambda: 123, _exit=exit_process)
+    monkeypatch.setattr(recovery_runtime, "os", process)
+    monkeypatch.setattr(recovery_runtime, "sys", SimpleNamespace(platform=platform))
+    with pytest.raises(SystemExit) as interrupted:
+        recovery_runtime._interrupt_prepared_case()
+    assert interrupted.value.code == ABRUPT_EXIT
 
 
 @pytest.mark.parametrize(
