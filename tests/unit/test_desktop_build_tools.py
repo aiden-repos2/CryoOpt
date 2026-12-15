@@ -279,7 +279,21 @@ def test_linux_test_scratch_stays_inside_the_fresh_cell(
 ) -> None:
     output = tmp_path / f"desktop-py{version}"
     python = f"/opt/py{version}/bin/python"
-    assert pytest_command(python, output) == [
+    core = pytest_command(python, output, gui=False)
+    assert core == [
+        python,
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:pytest-qt",
+        "--ignore=tests/gui",
+        "--junitxml",
+        str(output / "source-tests.xml"),
+        "--basetemp",
+        str(output / "pytest"),
+    ]
+    assert pytest_command(python, output, gui=True) == [
         "xvfb-run",
         "-a",
         "sh",
@@ -290,9 +304,10 @@ def test_linux_test_scratch_stays_inside_the_fresh_cell(
         "-m",
         "pytest",
         "-q",
+        "tests/gui",
         "--junitxml",
-        str(output / "source-tests.xml"),
+        str(output / "gui-tests.xml"),
         "--basetemp",
-        str(output / "pytest"),
+        str(output / "pytest-gui"),
     ]
     assert not output.exists()
