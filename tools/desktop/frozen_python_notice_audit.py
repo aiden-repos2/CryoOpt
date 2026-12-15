@@ -9,7 +9,7 @@ import platform
 import sys
 import sysconfig
 import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from packaging.utils import canonicalize_name
@@ -178,8 +178,9 @@ def _analysis_modules(path: Path) -> tuple[set[str], set[str], set[str]]:
         ):
             raise ValueError("Invalid PyInstaller binary record")
         if entry[2] == "EXTENSION":
-            destination = PurePosixPath(entry[0])
-            if destination.is_absolute() or ".." in destination.parts:
+            # PyInstaller writes native separators. PureWindowsPath accepts both.
+            destination = PureWindowsPath(entry[0])
+            if not destination.parts or destination.anchor or ".." in destination.parts:
                 raise ValueError("Unsafe PyInstaller extension destination")
             if "lib-dynload" in destination.parts:
                 continue
