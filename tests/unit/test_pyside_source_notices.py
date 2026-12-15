@@ -3,6 +3,7 @@ import io
 import json
 import shutil
 import tarfile
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -62,8 +63,11 @@ def test_selected_archive_texts_are_copied_and_clearly_scoped(
 
     assert result["status"] == "partial_source_notice_candidate"
     assert result["binary_source_match"] == "not_verified"
+    assert isinstance(result["archive"], dict)
     assert result["archive"]["sha256"] == digest
     assert result["archive"]["version"] == "6.11.2"
+    assert isinstance(result["supplemental_members_verified"], list)
+    assert isinstance(result["files"], list)
     assert len(result["supplemental_members_verified"]) == 7
     assert len(result["files"]) == len(source_notices.SOURCE_FILES)
     for record in result["files"]:
@@ -157,7 +161,7 @@ def test_build_routes_explicit_source_archive_after_package_notices(
         events.append("archive")
         return {}
 
-    monkeypatch.setattr(build.metadata, "version", lambda _: "0.1.0a3")
+    monkeypatch.setattr(metadata, "version", lambda _: "0.1.0a3")
     monkeypatch.setattr(build, "dependency_notices", dependencies)
     monkeypatch.setattr(build, "collect_runtime_notices", runtime)
     monkeypatch.setattr(build, "collect_pyside_source_notices", collect)

@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 
 import pytest
-from _qtbase_source_kit_fixture import KitFixture, write
-from _qtbase_source_kit_fixture import kit_fixture as kit_fixture
+from tests.unit._qtbase_source_kit_fixture import KitFixture, write
+from tests.unit._qtbase_source_kit_fixture import kit_fixture as kit_fixture
 from tools.desktop.qtbase_source_kit_stage import raw_providers
 
 

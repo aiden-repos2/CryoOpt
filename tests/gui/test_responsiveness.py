@@ -63,10 +63,7 @@ def test_warm_source_shell_becomes_keyboard_interactive(
             QApplication.processEvents()
             location = window.builder.location
             location.setFocus()
-            qtbot.waitUntil(
-                lambda target=location: QApplication.focusWidget() is target,
-                timeout=10000,
-            )
+            qtbot.waitUntil(location.hasFocus, timeout=10000)
             QTest.keyClick(location, Qt.Key.Key_Tab)
             assert QApplication.focusWidget() is not location
             if index:

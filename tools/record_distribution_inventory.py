@@ -33,19 +33,19 @@ def inventory(archive: Path, kind: str) -> dict[str, Any]:
                 entries.append(entry)
     elif kind == "sdist":
         with tarfile.open(archive, "r:gz") as source:
-            for member in source:
-                _safe_name(member.name, seen)
-                entry = {"path": member.name, "kind": "directory", "size": 0}
-                if member.isfile():
-                    stream = source.extractfile(member)
+            for item in source:
+                _safe_name(item.name, seen)
+                entry = {"path": item.name, "kind": "directory", "size": 0}
+                if item.isfile():
+                    stream = source.extractfile(item)
                     if stream is None:
-                        raise ValueError(f"cannot read archive member: {member.name}")
+                        raise ValueError(f"cannot read archive member: {item.name}")
                     with stream:
-                        if len(stream.read()) != member.size:
-                            raise ValueError(f"invalid member size: {member.name}")
-                    entry.update(kind="file", size=member.size)
-                elif not member.isdir():
-                    raise ValueError(f"unexpected archive member type: {member.name}")
+                        if len(stream.read()) != item.size:
+                            raise ValueError(f"invalid member size: {item.name}")
+                    entry.update(kind="file", size=item.size)
+                elif not item.isdir():
+                    raise ValueError(f"unexpected archive member type: {item.name}")
                 entries.append(entry)
     else:
         raise ValueError(f"unsupported distribution kind: {kind}")
@@ -73,7 +73,7 @@ def main() -> int:
     members = {item["path"] for item in result["members"]}
     for required in arguments.require:
         if not any(name.endswith(required) for name in members):
-            parser.error(f"required archive member is missing: {required}")
+            parser.error(f"required archive item is missing: {required}")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", "utf-8")
     print(

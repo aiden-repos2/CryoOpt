@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from typing import Any
 
 import pytest
 
@@ -9,6 +10,7 @@ from cryoopt.application.analyze_project import analyze_project_bytes
 from cryoopt.application.compare_project import compare_project_execution_bytes
 from cryoopt.application.diff_execution import DiffExecution
 from cryoopt.constants import PHYSICAL_CONSTANTS_VERSION_V2
+from cryoopt.contracts.diff_v2 import ScenarioDiffV2
 from cryoopt.contracts.run_v2 import AnalysisRunV2
 from cryoopt.contracts.status import FeasibilityStatus
 from cryoopt.io.diff_json import (
@@ -17,8 +19,8 @@ from cryoopt.io.diff_json import (
 )
 
 
-def researcher_inputs(reference_bytes: bytes) -> dict:
-    document = json.loads(reference_bytes)
+def researcher_inputs(reference_bytes: bytes) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = 2
     document["project_id"] = "researcher-wiring-followup"
     document["metadata"]["title"] = "Fictional five-stage wiring choice"
@@ -31,7 +33,7 @@ def researcher_inputs(reference_bytes: bytes) -> dict:
     template = scenario["system"]["nodes"][1]
     boundary = deepcopy(scenario["system"]["nodes"][0])
     nodes = [boundary]
-    loads = []
+    loads: list[dict[str, Any]] = []
     for identifier, temperature, load, capacity_w in (
         ("50k", 50.0, 20.0, 40.0),
         ("4k", 4.0, 0.5, 1.0),
@@ -158,10 +160,13 @@ def test_predeclared_five_stage_task(reference_bytes: bytes) -> None:
         assert balance.cooling_required_w == pytest.approx(heat)
         assert balance.reserve_fraction == pytest.approx(reserve)
         assert balance.feasibility_status is FeasibilityStatus.FEASIBLE
+        assert run.study_results.operating_case is not None
+        assert run.study_results.cost is not None
         assert run.study_results.operating_case.overall_requirements_met is passed
         assert run.study_results.cost.ownership_total is None
     execution = compare_project_execution_bytes(data, baseline_scenario_id="wiring-a")
     assert isinstance(execution, DiffExecution)
+    assert isinstance(execution.diff, ScenarioDiffV2)
     cost = execution.diff.costs[1]
     assert cost.capital_status == "comparable" and cost.capital_delta == 1600.0
     assert cost.ownership_delta is None

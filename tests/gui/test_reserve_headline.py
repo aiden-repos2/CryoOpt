@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAccessible, QFont
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPlainTextEdit
 from pytestqt.qtbot import QtBot
 from tests.gui._accessibility_support import interface
@@ -72,7 +73,7 @@ def test_reserve_miss_opens_accessible_capacity_details(
     )
     assert "reserve details" in accessible.text(QAccessible.Text.Description)
 
-    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
     dialog = window.findChild(QDialog, "cooling-reserve-details")
     assert dialog is not None and dialog.isVisible()
     breakdown = dialog.findChild(QPlainTextEdit, "cooling-reserve-breakdown")
@@ -90,14 +91,14 @@ def test_reserve_miss_opens_accessible_capacity_details(
         assert "stage-50k" not in details
     assert "stage-4k" not in details
     with qtbot.waitSignal(dialog.destroyed):
-        qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+        QTest.keyClick(dialog, Qt.Key.Key_Escape)
 
     window.results.temperature.setCurrentText("mK")
     qtbot.waitUntil(lambda: window.jobs.runner.pending_count == 0, timeout=20000)
     assert button.isVisible()
 
     button.setFocus()
-    qtbot.keyClick(button, Qt.Key.Key_Space)
+    QTest.keyClick(button, Qt.Key.Key_Space)
     reopened = window.findChild(QDialog, "cooling-reserve-details")
     assert reopened is not None and reopened.isVisible()
     assert window.session.result is run

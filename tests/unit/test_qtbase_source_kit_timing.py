@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import pytest
-from _qtbase_source_kit_fixture import KitFixture, write
-from _qtbase_source_kit_fixture import kit_fixture as kit_fixture
+from tests.unit._qtbase_source_kit_fixture import KitFixture, write
+from tests.unit._qtbase_source_kit_fixture import kit_fixture as kit_fixture
 from tools.desktop import qtbase_source_kit as collector
 from tools.desktop.build_inventory import write_json
 from tools.desktop.qtbase_source_kit_builds import build_files, source_files

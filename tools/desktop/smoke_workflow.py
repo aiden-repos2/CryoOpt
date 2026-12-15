@@ -162,7 +162,8 @@ class SmokeWorkflow:
                 else None
             )
             if (
-                details is None
+                dialog is None
+                or details is None
                 or "CryoOpt third-party notices" not in details.toPlainText()
             ):
                 raise ValueError("bundled third-party notice index is unavailable")

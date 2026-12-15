@@ -1,5 +1,7 @@
 import json
+from collections.abc import Callable
 from copy import deepcopy
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -10,17 +12,17 @@ from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.contracts.study_requests import OperatingCase
 
 
-def _v2(reference_bytes: bytes) -> dict:
-    document = json.loads(reference_bytes)
+def _v2(reference_bytes: bytes) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = 2
     return document
 
 
-def _validate(document: dict) -> SystemProjectV2:
+def _validate(document: dict[str, Any]) -> SystemProjectV2:
     return SystemProjectV2.model_validate_json(json.dumps(document), strict=True)
 
 
-def _plate_dataset() -> dict:
+def _plate_dataset() -> dict[str, Any]:
     return {
         "kind": "plate",
         "dataset_id": "plate-measurements",
@@ -68,7 +70,7 @@ def _plate_dataset() -> dict:
     }
 
 
-def _with_fit(reference_bytes: bytes) -> dict:
+def _with_fit(reference_bytes: bytes) -> dict[str, Any]:
     document = _v2(reference_bytes)
     document["response_datasets"] = [_plate_dataset()]
     scenario = document["scenarios"][0]
@@ -117,9 +119,12 @@ def test_v2_without_studies_preserves_v1_scientific_intent(
 def test_fit_dataset_links_and_model_pin_are_typed(reference_bytes: bytes) -> None:
     document = _with_fit(reference_bytes)
     project = _validate(document)
-    assert project.scenarios[0].study.fit.dataset_id == "plate-measurements"
+    study = project.scenarios[0].study
+    assert study is not None and study.fit is not None
+    assert study.fit.dataset_id == "plate-measurements"
     assert project.response_datasets[0].points[-1].role == "holdout"
-    assert project.scenarios[0].study.fit.criterion.declared_before_evaluation
+    assert study.fit.criterion is not None
+    assert study.fit.criterion.declared_before_evaluation
     assert project.model_json_schema()["properties"]["schema_version"]["const"] == 2
 
 
@@ -143,7 +148,7 @@ def test_fit_dataset_links_and_model_pin_are_typed(reference_bytes: bytes) -> No
     ],
 )
 def test_invalid_fit_or_deferred_fields_are_rejected(
-    reference_bytes: bytes, change
+    reference_bytes: bytes, change: Callable[[dict[str, Any]], object]
 ) -> None:
     document = _with_fit(reference_bytes)
     change(document)
@@ -202,8 +207,12 @@ def test_device_temperature_and_case_requirements(reference_bytes: bytes) -> Non
         PHYSICAL_CONSTANTS_VERSION_V2
     )
     project = _validate(document)
-    assert project.scenarios[0].operating_case.workload_id == "two-channel-study"
-    assert project.scenarios[0].study.device.qubit.max_excited_population == 0.01
+    case, study = project.scenarios[0].operating_case, project.scenarios[0].study
+    assert case is not None
+    assert case.workload_id == "two-channel-study"
+    assert study is not None and study.device is not None
+    assert study.device.qubit is not None
+    assert study.device.qubit.max_excited_population == 0.01
     document["scenarios"][0]["study"]["device"]["qubit"]["temperature"]["offset"][
         "unit"
     ] = "m"
@@ -287,8 +296,12 @@ def test_all_optional_request_types_and_exact_policy(reference_bytes: bytes) -> 
         PHYSICAL_CONSTANTS_VERSION_V2
     )
     project = _validate(document)
-    assert project.scenarios[0].study.circulation.reference_flow.unit == "mmol/s"
-    assert project.scenarios[0].study.cost.line_items[0].amount == 1000.0
+    study = project.scenarios[0].study
+    assert study is not None and study.circulation is not None
+    assert study.circulation.reference_flow is not None
+    assert study.circulation.reference_flow.unit == "mmol/s"
+    assert study.cost is not None
+    assert study.cost.line_items[0].amount == 1000.0
     policy["SM-QUB-001"] = "1.0.0"
     with pytest.raises(ValidationError):
         _validate(document)

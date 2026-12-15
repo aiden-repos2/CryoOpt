@@ -123,8 +123,11 @@ class _Exercise:
         _require(window.results.reserve_button.isVisible(), "No reserve warning.")
         window.results.reserve_button.click()
         warning = window.findChild(QDialog, "cooling-reserve-details")
-        _require(warning and warning.isVisible(), "Cannot open reserve warning.")
+        if warning is None or not warning.isVisible():
+            raise ValueError("Cannot open reserve warning.")
         details = warning.findChild(QPlainTextEdit, "cooling-reserve-breakdown")
+        if details is None:
+            raise ValueError("The reserve warning has no stage breakdown.")
         text = details.toPlainText()
         _require(
             "mxc — Required" in text and "Actual reserve 8%, target 25%" in text, text
@@ -132,16 +135,20 @@ class _Exercise:
         warning.close()
         self.trigger("compare")
         result = window.session.result
-        _require(isinstance(result, DiffExecution), "No scenario diff.")
+        if not isinstance(result, DiffExecution):
+            raise ValueError("No scenario diff.")
         margins = {
             run.input.scenario_id: next(
                 s.reserve_fraction for s in run.stage_balances if s.stage_id == "mxc"
             )
             for run in result.runs
         }
+        baseline, alternate = margins["baseline"], margins["alternate-wiring"]
         _require(
-            isclose(margins["baseline"], 0.48)
-            and isclose(margins["alternate-wiring"], 0.08),
+            baseline is not None
+            and isclose(baseline, 0.48)
+            and alternate is not None
+            and isclose(alternate, 0.08),
             "Unexpected reserve values.",
         )
         folder = self.output / "diff"
@@ -174,7 +181,8 @@ class _Exercise:
         _require(any("holdout RMSE" in s for s in self.seen), "No holdout scores.")
         before = window.session.draft["scenarios"]
         self.trigger("response")
-        _require(window.session.draft["scenarios"][:-1] == before, "Original changed.")
+        after = window.session.draft["scenarios"]
+        _require(isinstance(after, list) and after[:-1] == before, "Original changed.")
         key = window.scenario.currentText()
         project = self.output / (name + ".json")
         self.trigger("save_as", project)
@@ -186,17 +194,20 @@ class _Exercise:
         runfile = self.output / (name + "-run.json")
         self.trigger("json", runfile)
         run = load_analysis_run(runfile.read_bytes())
-        _require(
-            isinstance(run, AnalysisRunV2) and run == window.session.result,
-            "Saved run differs.",
-        )
+        if not isinstance(run, AnalysisRunV2) or run != window.session.result:
+            raise ValueError("Saved run differs.")
         fit = run.study_results.fit
+        if fit is None:
+            raise ValueError("Saved run has no fitted response.")
         _require(
             fit.accepted_family == "mxc_affine" and len(fit.candidates) == 1,
             "Saved run lost accepted family.",
         )
         score = fit.candidates[0].holdout_rmse_k
-        _require(isclose(score, 0.000158113883008419), "Unexpected held-out RMSE.")
+        _require(
+            score is not None and isclose(score, 0.000158113883008419),
+            "Unexpected held-out RMSE.",
+        )
         self.results[name] = {
             "estimate": self.seen[-1],
             "holdout_rmse_k": score,

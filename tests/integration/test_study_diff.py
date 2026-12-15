@@ -3,7 +3,9 @@
 import csv
 import io
 import json
+from collections.abc import Callable
 from copy import deepcopy
+from typing import Any
 
 import pytest
 
@@ -19,8 +21,8 @@ from cryoopt.io.diff_json import (
 )
 
 
-def _document(reference_bytes: bytes) -> dict:
-    document = json.loads(reference_bytes)
+def _document(reference_bytes: bytes) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = 2
     document["model_policy"]["physical_constants_version"] = (
         PHYSICAL_CONSTANTS_VERSION_V2
@@ -51,7 +53,7 @@ def _document(reference_bytes: bytes) -> dict:
     return document
 
 
-def _cost(capital: float) -> dict:
+def _cost(capital: float) -> dict[str, Any]:
     return {
         "currency": "USD",
         "price_year": 2026,
@@ -79,7 +81,7 @@ def _cost(capital: float) -> dict:
     }
 
 
-def _compare(document: dict) -> ScenarioDiffV2:
+def _compare(document: dict[str, Any]) -> ScenarioDiffV2:
     result = compare_project_execution_bytes(
         json.dumps(document).encode(), baseline_scenario_id="baseline"
     )
@@ -163,7 +165,10 @@ def test_comparable_nominal_and_adverse_cases_save_reopen_and_export(
     ),
 )
 def test_mismatched_bases_never_create_cost_savings(
-    reference_bytes: bytes, change, case_status: str, cost_status: str
+    reference_bytes: bytes,
+    change: Callable[[dict[str, Any]], object],
+    case_status: str,
+    cost_status: str,
 ) -> None:
     document = _document(reference_bytes)
     change(document["scenarios"][1])

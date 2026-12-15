@@ -66,6 +66,7 @@ def test_trial_omits_unlicensed_figures_and_private_untracked_files(
             archive.read(f"{trial.ROOT_NAME}/SOURCE_REVISION.txt")
             == (REVISION + "\n").encode()
         )
+        assert isinstance(manifest["files"], list)
         for record in manifest["files"]:
             data = archive.read(f"{trial.ROOT_NAME}/{record['path']}")
             assert len(data) == record["bytes"]
@@ -73,6 +74,7 @@ def test_trial_omits_unlicensed_figures_and_private_untracked_files(
                 assert data == git_source[record["path"]]
         assert archive.testzip() is None
     assert json.loads((output / "manifest.json").read_text()) == manifest
+    assert isinstance(manifest["archive"], dict)
     assert manifest["archive"]["bytes"] == archive_path.stat().st_size
     assert manifest["schema_version"] == 2
     assert private.read_bytes() == b"Not tracked and never included"

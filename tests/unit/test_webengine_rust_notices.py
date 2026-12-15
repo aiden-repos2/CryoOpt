@@ -65,6 +65,7 @@ def test_rust_metadata_and_raw_notices_are_collected_without_binary_claim(
     archive, destination = _inputs(tmp_path, monkeypatch)
     result = notices.collect_webengine_source_notices(archive, destination)
     summary = result["rust_source_notices"]
+    assert isinstance(summary, dict)
     assert summary["status"] == "collected_conservative"
     assert summary["scope"] == "conservative_rust_source_tree_not_vendor_gn"
     assert summary["binary_inclusion"] == "not_verified"
@@ -72,6 +73,7 @@ def test_rust_metadata_and_raw_notices_are_collected_without_binary_claim(
     assert summary["license_notice_files"] == 2
     assert summary["members"] == sorted((_META, _LICENSE, _NOTICE))
     assert (destination / "webengine-source/source" / _META).read_bytes() == _METADATA
+    assert isinstance(result["files"], list)
     for record in result["files"]:
         payload = (destination / record["notice_path"]).read_bytes()
         assert record["bytes"] == len(payload)
@@ -106,6 +108,7 @@ def test_all_declared_license_choices_and_supplemental_copying_are_preserved(
     summary = notices.collect_webengine_source_notices(archive, destination)[
         "rust_source_notices"
     ]
+    assert isinstance(summary, dict)
     assert summary["referenced_license_files"] == 2
     assert summary["license_notice_files"] == 4
 

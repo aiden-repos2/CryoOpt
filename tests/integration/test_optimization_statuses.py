@@ -1,6 +1,7 @@
 """Exclude designs with unresolved requirements from the ranking."""
 
 from copy import deepcopy
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -24,7 +25,7 @@ from cryoopt.contracts.optimization_problem import (
 )
 
 
-def _cost(currency: str) -> dict:
+def _cost(currency: str) -> dict[str, Any]:
     return {
         "currency": currency,
         "price_year": 2026,
@@ -279,7 +280,8 @@ def test_out_of_domain_required_circulation_cannot_win() -> None:
     assert blocked.outcome == "out_of_domain"
     assert eligible.outcome == "feasible"
     assert blocked.case_runs
-    assert blocked.objectives[0].value < eligible.objectives[0].value
+    left, right = blocked.objectives[0].value, eligible.objectives[0].value
+    assert left is not None and right is not None and left < right
     assert selected.result.selected_candidate_id == eligible.candidate_id
     assert blocked.candidate_id != selected.result.selected_candidate_id
 
@@ -300,9 +302,10 @@ def test_out_of_domain_required_circulation_cannot_win() -> None:
     )
     pareto = run_optimization(pareto_problem, projects)
 
-    assert pareto.result.candidates[0].objectives[1].value < (
-        pareto.result.candidates[1].objectives[1].value
+    left, right = (
+        candidate.objectives[1].value for candidate in pareto.result.candidates
     )
+    assert left is not None and right is not None and left < right
     assert pareto.result.pareto_candidate_ids == (eligible.candidate_id,)
     assert blocked.candidate_id not in pareto.result.pareto_candidate_ids
 

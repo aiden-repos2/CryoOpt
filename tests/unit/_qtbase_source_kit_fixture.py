@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from _qt_runtime_manifest_fixture import RuntimeFixture
+from tests.unit._qt_runtime_manifest_fixture import RuntimeFixture
 from tools.desktop import qtbase_source_kit, qtbase_source_kit_records
 from tools.desktop.build_inventory import file_hash
 from tools.desktop.qtbase_source_kit_records import SourceKitInputs

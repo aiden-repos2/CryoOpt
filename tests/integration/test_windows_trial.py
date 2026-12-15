@@ -1,6 +1,7 @@
 """Trial planning and failure handling can be checked without a Windows host."""
 
 import json
+import platform
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -109,7 +110,7 @@ def test_x64_process_on_arm_hint_is_not_accepted_as_native_windows_x64(
     monkeypatch.setattr(
         trial_results, "sys", SimpleNamespace(version_info=(3, 12), maxsize=2**63 - 1)
     )
-    monkeypatch.setattr(trial_results.platform, "machine", lambda: "AMD64")
+    monkeypatch.setattr(platform, "machine", lambda: "AMD64")
     with pytest.raises(ValueError, match="separate, unqualified"):
         trial_results.validate_host()
 

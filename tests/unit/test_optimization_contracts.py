@@ -141,7 +141,7 @@ def test_generated_problem_and_result_roundtrip_without_mutability() -> None:
     assert OptimizationProblem.model_validate_json(problem.model_dump_json()) == problem
     assert OptimizationResult.model_validate_json(result.model_dump_json()) == result
     with pytest.raises(ValidationError):
-        problem.candidate_cap = 10  # type: ignore[misc]
+        problem.candidate_cap = 10
 
 
 def test_authored_mode_requires_only_complete_pinned_alternatives() -> None:

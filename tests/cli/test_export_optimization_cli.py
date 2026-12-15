@@ -4,7 +4,10 @@ import builtins
 import json
 from argparse import Namespace
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
+import pytest
 from tests.integration._optimization_support import (
     cable_document,
     generated_problem,
@@ -61,7 +64,7 @@ def _args(
 
 def test_saved_pareto_study_exports_pdf_and_svg(
     tmp_path: Path,
-    capsys,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     study = tmp_path / "study"
     output = tmp_path / "export"
@@ -82,7 +85,7 @@ def test_saved_pareto_study_exports_pdf_and_svg(
 
 def test_missing_study_has_document_error_envelope(
     tmp_path: Path,
-    capsys,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     status = run_export_optimization(_args(tmp_path / "missing", tmp_path / "out"))
     envelope = json.loads(capsys.readouterr().out)
@@ -94,7 +97,7 @@ def test_missing_study_has_document_error_envelope(
 
 def test_existing_output_and_unsupported_figure_are_export_errors(
     tmp_path: Path,
-    capsys,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     study = tmp_path / "study"
     output = tmp_path / "export"
@@ -114,7 +117,9 @@ def test_existing_output_and_unsupported_figure_are_export_errors(
     )
 
 
-def test_command_parser_routes_saved_study_export(tmp_path: Path, capsys) -> None:
+def test_command_parser_routes_saved_study_export(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     study = tmp_path / "study"
     output = tmp_path / "export"
     _saved_study(study)
@@ -127,17 +132,17 @@ def test_command_parser_routes_saved_study_export(tmp_path: Path, capsys) -> Non
 
 
 def test_missing_pdf_extra_is_actionable_without_publishing(
-    tmp_path: Path, capsys, monkeypatch
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     study = tmp_path / "study"
     output = tmp_path / "export"
     _saved_study(study)
     original_import = builtins.__import__
 
-    def missing_reportlab(name, globals=None, locals=None, fromlist=(), level=0):
+    def missing_reportlab(name: str, *args: Any, **kwargs: Any) -> ModuleType:
         if name == "cryoopt.reporting.pdf_backend":
             raise ModuleNotFoundError("No module named 'reportlab'", name="reportlab")
-        return original_import(name, globals, locals, fromlist, level)
+        return original_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", missing_reportlab)
     assert (

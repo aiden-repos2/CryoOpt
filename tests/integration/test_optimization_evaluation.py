@@ -31,6 +31,7 @@ from cryoopt.application.optimization_workflow import run_optimization
 from cryoopt.application.run_context import default_run_context
 from cryoopt.catalogs.registry import CatalogRegistry
 from cryoopt.catalogs.snapshots import CatalogRecordEntry, CatalogSnapshot
+from cryoopt.contracts.cables import InlineCableRecord
 from cryoopt.contracts.catalog import (
     CatalogManifestReference,
     LicensingStatus,
@@ -158,6 +159,7 @@ def test_authored_design_cannot_remove_fixed_payload_heat() -> None:
 
     assert evaluation.candidates[0].outcome == "feasible"
     assert evaluation.candidates[1].outcome == "incomparable"
+    assert evaluation.candidates[1].reason is not None
     assert "non-decision heat loads" in evaluation.candidates[1].reason
     assert evaluation.candidates[1].case_runs == ()
 
@@ -203,6 +205,7 @@ def test_cancellation_discards_all_partial_search_results() -> None:
 def test_catalog_option_is_pinned_and_resolved() -> None:
     project = _project(_cable_document())
     construction = project.scenarios[0].system.cable_assemblies[0].construction
+    assert isinstance(construction, InlineCableRecord)
     manifest = CatalogManifestReference(
         catalog_id="test-cables",
         catalog_version="1.0.0",

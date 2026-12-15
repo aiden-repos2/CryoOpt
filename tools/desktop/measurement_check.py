@@ -17,7 +17,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    report = {"frozen": bool(getattr(sys, "frozen", False)), "passed": False}
+    report: dict[str, object] = {
+        "frozen": bool(getattr(sys, "frozen", False)),
+        "passed": False,
+    }
     try:
         runtime = select_runtime(args.qt_runtime_manifest)
         from PySide6.QtCore import QCoreApplication, Qt

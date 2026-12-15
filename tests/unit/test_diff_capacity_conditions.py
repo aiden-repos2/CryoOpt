@@ -7,6 +7,7 @@ from tests.unit.diff_support import scenario
 
 from cryoopt.analysis.diff_models import (
     CapacitySourceConditions,
+    ComparableScenario,
     DiffStatus,
     MetricId,
 )
@@ -20,7 +21,7 @@ def _conditioned(
     source: tuple[str, ...] = ("source-a",),
     held: tuple[str, ...] = ("held-a",),
     capacity_w: float = 10.0,
-):
+) -> ComparableScenario:
     return replace(
         scenario(scenario_id, capacity_w=capacity_w),
         capacity_conditions=(CapacitySourceConditions("stage-a", source, held),),

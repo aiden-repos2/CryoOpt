@@ -14,6 +14,7 @@ from tests.gui.test_workflow_boundaries import wait_idle
 
 from cryoopt.application.measurement_samples import save_measurement_samples
 from cryoopt.application.reference_projects import reference_project_bytes
+from cryoopt.application.sweep_draft import Draft
 from cryoopt.contracts.capacity import AccountingClass
 from cryoopt.gui.main_window import MainWindow
 from cryoopt.gui.measurement_dialogs import EditPreview, FitDialog
@@ -92,7 +93,8 @@ def test_heat_baseline_dialog_is_one_guarded_edit(
         assert window.session.draft == {"schema_version": 2}
         return
     if decision == "accept":
-        updated = window.session.draft["scenarios"][0]["system"]["nodes"][-1]
+        current: Draft = window.session.draft
+        updated = current["scenarios"][0]["system"]["nodes"][-1]
         assigned = updated["capacity"]["contribution_accounting"]
         assert assigned["sample-lines"] == AccountingClass.INCLUDED_IN_SOURCE_BASELINE
         assert assigned["sample-fixed"] == AccountingClass.INCREMENTAL_EXTERNAL

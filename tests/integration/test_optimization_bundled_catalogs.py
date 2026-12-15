@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tests.integration._optimization_support import (
@@ -23,17 +24,26 @@ from cryoopt.application.optimization_catalogs import (
     load_pinned_bundled_catalogs,
 )
 from cryoopt.application.optimization_evaluation import evaluate_optimization
-from cryoopt.application.optimization_workflow import run_optimization
+from cryoopt.application.optimization_workflow import (
+    OptimizationStudy,
+    run_optimization,
+)
 from cryoopt.contracts.catalog import CatalogManifestReference, RecordReference
-from cryoopt.contracts.optimization_problem import ConstructionOption
+from cryoopt.contracts.optimization_problem import (
+    ConstructionOption,
+    OptimizationProblem,
+)
+from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.io.catalog_json import catalog_content_hash
 from cryoopt.io.project_json import canonical_project_json
 
 
-def _bundled_case(tmp_path: Path):
+def _bundled_case(
+    tmp_path: Path,
+) -> tuple[OptimizationProblem, dict[str, SystemProjectV2], Path, Path, dict[str, Any]]:
     source = project(cable_document())
     construction = source.scenarios[0].system.cable_assemblies[0].construction
-    catalog_document = {
+    catalog_document: dict[str, Any] = {
         "manifest": {
             "catalog_id": "bundled-cable-test",
             "catalog_version": "1.0.0",
@@ -162,7 +172,7 @@ def test_source_catalog_pin_conflict_is_rejected_before_search() -> None:
         evaluate_optimization(problem, {ref(source).project_fingerprint: source})
 
 
-def _saved_bundled_study(tmp_path: Path):
+def _saved_bundled_study(tmp_path: Path) -> tuple[Path, Path, OptimizationStudy]:
     problem, inputs, source_path, file, _ = _bundled_case(tmp_path)
     key = ("bundled-cable-test", "1.0.0")
     files = {key: file}

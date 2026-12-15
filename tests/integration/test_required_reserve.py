@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -23,7 +24,7 @@ from cryoopt.contracts.status import FeasibilityStatus
 from cryoopt.io.run_json import analysis_run_json, load_analysis_run
 
 
-def _document(*, count: int = 3, mandatory: bool = True) -> dict:
+def _document(*, count: int = 3, mandatory: bool = True) -> dict[str, Any]:
     document = cable_document()
     scenario = document["scenarios"][0]
     scenario["system"]["cable_assemblies"][0]["count"] = count
@@ -33,7 +34,7 @@ def _document(*, count: int = 3, mandatory: bool = True) -> dict:
     return document
 
 
-def _run(document: dict) -> AnalysisRunV2:
+def _run(document: dict[str, Any]) -> AnalysisRunV2:
     result = analyze_project_bytes(json.dumps(document).encode())
     assert isinstance(result, AnalysisRunV2)
     return result
@@ -47,6 +48,7 @@ def test_mandatory_reserve_controls_overall_case(count: int, passed: bool) -> No
     assert case.thermal_limits_met is True
     assert case.study_constraints_met["reserve"] is passed
     assert case.overall_requirements_met is passed
+    assert case.required_reserve_thresholds is not None
     assert dict(case.required_reserve_thresholds) == {"stage-50k": 0.25}
     balance = next(item for item in run.stage_balances if item.stage_id == "stage-50k")
     assert balance.feasibility_status is FeasibilityStatus.FEASIBLE
@@ -73,6 +75,7 @@ def test_missing_required_threshold_is_unknown_not_zero() -> None:
     assert case is not None
     assert case.study_constraints_met["reserve"] is None
     assert case.overall_requirements_met is None
+    assert case.required_reserve_thresholds is not None
     assert dict(case.required_reserve_thresholds) == {"stage-50k": None}
 
 
@@ -83,6 +86,7 @@ def test_per_stage_override_is_the_mandatory_threshold() -> None:
     }
     case = _run(document).study_results.operating_case
     assert case is not None and case.overall_requirements_met is True
+    assert case.required_reserve_thresholds is not None
     assert dict(case.required_reserve_thresholds) == {"stage-50k": 0.05}
 
 

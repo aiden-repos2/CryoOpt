@@ -5,24 +5,28 @@ import json
 import os
 import time
 import traceback
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
+from importlib import import_module
 from pathlib import Path
+from typing import Any
 
-import lldb
+# Xcode supplies the debugger module when LLDB loads this file.
+lldb = import_module("lldb")
 
 
-def digest(path):
+def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def command(debugger, text):
+def command(debugger: Any, text: str) -> None:
     response = lldb.SBCommandReturnObject()
     debugger.GetCommandInterpreter().HandleCommand(text, response)
     if not response.Succeeded():
         raise RuntimeError(response.GetError() or "Debugger setting failed: " + text)
 
 
-def stopped_threads(process):
+def stopped_threads(process: Iterable[Any]) -> list[dict[str, object]]:
     records = []
     for thread in process:
         if thread.GetStopReason() in (lldb.eStopReasonNone, lldb.eStopReasonInvalid):
@@ -42,12 +46,19 @@ def stopped_threads(process):
     return records
 
 
-def verify_events(result, output, providers, expected_cases):
-    events = [
+def verify_events(
+    result: dict[str, Any],
+    output: Path,
+    providers: dict[str, Path],
+    expected_cases: Sequence[str],
+) -> None:
+    events: list[dict[str, Any]] = [
         json.loads(line) for line in (output / "stdout.jsonl").read_text().splitlines()
     ]
     result["events"] = events
-    started = next((item for item in events if item.get("event") == "started"), {})
+    started: dict[str, Any] = next(
+        (item for item in events if item.get("event") == "started"), {}
+    )
     matches = {}
     for key, provider in providers.items():
         loaded = started.get(key, "")
@@ -72,8 +83,13 @@ def verify_events(result, output, providers, expected_cases):
 
 
 def run(
-    debugger, repair_root, output_name, executable_name, expected_cases, arguments=()
-):
+    debugger: Any,
+    repair_root: str | Path,
+    output_name: str,
+    executable_name: str,
+    expected_cases: Sequence[str],
+    arguments: Sequence[str] = (),
+) -> None:
     root = Path(repair_root).resolve(strict=True)
     for name in (output_name, executable_name):
         if not name or not all(char.isalnum() or char in "_-" for char in name):
@@ -87,7 +103,7 @@ def run(
         providers[f"qt{short.lower()}_image"] = (
             root / f"qtbase-read-build/lib/Qt{short}.framework/Versions/A/Qt{short}"
         )
-    result = {
+    result: dict[str, Any] = {
         "status": "failed",
         "started_utc": datetime.now(UTC).isoformat(),
         "launch_count": 0,

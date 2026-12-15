@@ -19,7 +19,7 @@ def source_document() -> dict[str, Any]:
 
 
 def project_document(reference_bytes: bytes, *, version: int = 1) -> dict[str, Any]:
-    document = json.loads(reference_bytes)
+    document: dict[str, Any] = json.loads(reference_bytes)
     document["schema_version"] = version
     document["scenarios"][0]["system"]["heat_sources"] = [source_document()]
     versions = document["model_policy"]["model_versions"]

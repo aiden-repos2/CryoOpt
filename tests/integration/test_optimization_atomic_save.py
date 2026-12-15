@@ -1,5 +1,6 @@
 """A failed study publication leaves no destination or staging debris."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,6 @@ from tests.integration._optimization_support import (
     ref,
 )
 
-from cryoopt.application import optimization_bundle
 from cryoopt.application.optimization_bundle import (
     load_optimization_study,
     save_optimization_study,
@@ -63,7 +63,7 @@ def test_publish_failure_removes_verified_staging(
         observed.append(staging)
         raise OSError("synthetic publish failure")
 
-    monkeypatch.setattr(optimization_bundle.os, "rename", fail_publish)
+    monkeypatch.setattr(os, "rename", fail_publish)
     with pytest.raises(OSError, match="synthetic publish failure"):
         save_optimization_study(destination, study)
 

@@ -6,10 +6,12 @@ from tests.unit._qt_runtime_staging_fixture import make_runtime
 from tools.desktop import stage_qt_runtime as staging
 from tools.desktop.build_inventory import bundle_inventory, file_hash
 
+from cryoopt.gui.qt_runtime_manifest import PATCH_NAMES
+
 
 def patches(root: Path) -> tuple[Path, ...]:
     root.mkdir()
-    result = tuple(root / name for name in staging._PATCH_NAMES)
+    result = tuple(root / name for name in PATCH_NAMES)
     for path in result:
         path.write_bytes(b"explicit test patch\n")
     return result

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from tools.desktop import webengine_source_credits as credits
 from tools.desktop import webengine_source_notices as notices
+from tools.desktop.build_inventory import file_hash
 from tools.desktop.pyside_source_notices import PACKAGES
 
 
@@ -126,8 +127,10 @@ def test_selected_notices_are_unmodified_and_explicitly_partial(
     result = notices.collect_webengine_source_notices(archive, target)
     assert result["status"] == "partial_source_notice_candidate"
     assert result["binary_source_match"] == "not_verified"
+    assert isinstance(result["source_credits"], dict)
     assert result["source_credits"]["status"] == "pending"
     assert not result["optional_members_absent"]
+    assert isinstance(result["files"], list)
     for item in result["files"]:
         copied = target / item["notice_path"]
         assert item["sha256"] == "sha256:" + _sha(copied.read_bytes())
@@ -175,7 +178,7 @@ def test_bad_source_inputs_are_rejected_before_copy(
     elif failure.endswith("_limit"):
         monkeypatch.setattr(notices, "_" + failure.upper(), 1)
     elif failure == "changed_archive":
-        original_hash = notices.file_hash
+        original_hash = file_hash
         calls = 0
 
         def changed(path: Path) -> str:
@@ -211,7 +214,7 @@ def test_copied_notice_hash_is_verified(
 ) -> None:
     archive = _archive(tmp_path, monkeypatch)
     target = _destination(tmp_path)
-    original_hash = notices.file_hash
+    original_hash = file_hash
     monkeypatch.setattr(
         notices,
         "file_hash",
@@ -311,7 +314,9 @@ def test_invalid_or_changed_credits_fail_before_copy(
     elif failure == "changed_credits":
         read = notices._archive_texts
 
-        def changed(path: Path, inputs: dict) -> dict:
+        def changed(
+            path: Path, inputs: dict[str, tuple[str, int | None]]
+        ) -> dict[str, bytes]:
             payloads = read(path, inputs)
             (source / "credits.html").write_bytes(b"changed during collection\n")
             return payloads

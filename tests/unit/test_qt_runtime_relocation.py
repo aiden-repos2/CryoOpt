@@ -95,7 +95,7 @@ class NativeTools:
 @pytest.fixture
 def native(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NativeTools:
     tools = NativeTools(tmp_path / "private stage")
-    monkeypatch.setattr(relocation.subprocess, "run", tools.run)
+    monkeypatch.setattr(subprocess, "run", tools.run)
     return tools
 
 
@@ -113,7 +113,9 @@ def test_exact_relocation_and_complete_command_records(native: NativeTools) -> N
         ]
         assert ["/usr/bin/codesign", "--verify", str(path)] in record["commands"]
         assert record["commands"][-1][:4] == ["/usr/bin/otool", "-arch", "arm64", "-l"]
-    assert framework("QtDBus") in records[1]["dependencies"]
+    dependencies = records[1]["dependencies"]
+    assert isinstance(dependencies, list)
+    assert framework("QtDBus") in dependencies
     assert records[0]["rpaths_before"] == []
 
 

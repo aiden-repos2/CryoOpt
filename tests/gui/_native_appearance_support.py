@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
 import pytest
 from PySide6.QtCore import Qt
@@ -103,7 +104,26 @@ def native_desktop(
             qapp.processEvents()
 
 
-def snapshot(window: MainWindow, path: Path) -> dict[str, object]:
+ControlSample = TypedDict(
+    "ControlSample",
+    {
+        "class": str,
+        "contrast": dict[str, float],
+        "name": str,
+        "checked": bool | None,
+        "font_point_size": float,
+    },
+)
+
+
+class PageSample(TypedDict):
+    screenshot: str
+    controls: list[ControlSample]
+    effective_scheme: NotRequired[str]
+    colors: NotRequired[dict[str, str]]
+
+
+def snapshot(window: MainWindow, path: Path) -> PageSample:
     QApplication.processEvents()
     assert window.grab().save(str(path))
     controls = (
