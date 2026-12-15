@@ -49,7 +49,17 @@ jobs:
           PYTHONUTF8: "1"
           MPLCONFIGDIR: ${{ github.workspace }}/windows-evidence/matplotlib
         run: |
-          & .\windows-evidence\environment\Scripts\python.exe -m pytest -p no:pytest-qt tests/cli tests/unit/physics tests/unit/analysis tests/integration/test_windows_process_job.py tests/unit/test_windows_process_supervision.py tests/unit/test_windows_desktop_packaging.py tests/integration/test_windows_trial.py --junitxml=windows-evidence/windows-targeted-tests.xml
+          $testPaths = @(
+            'tests/cli'
+            'tests/unit/physics'
+            'tests/unit/analysis'
+            'tests/integration/test_windows_process_job.py'
+            'tests/unit/test_windows_process_supervision.py'
+            'tests/unit/test_windows_desktop_packaging.py'
+            'tests/unit/test_frozen_python_notice_audit.py'
+            'tests/integration/test_windows_trial.py'
+          )
+          & .\windows-evidence\environment\Scripts\python.exe -m pytest -p no:pytest-qt @testPaths --junitxml=windows-evidence/windows-targeted-tests.xml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload Windows results
         if: always()

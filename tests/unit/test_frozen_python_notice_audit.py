@@ -70,22 +70,42 @@ def frozen(
     return bundle, notices, owners, modules
 
 
+@pytest.mark.parametrize(
+    "destination", ("PIL/_imaging.abi3.so", r"PIL\_imaging.cp313-win_amd64.pyd")
+)
 def test_archive_and_native_extension_match_notices(
     frozen: tuple[Path, Path, dict[str, list[str]], set[str]],
+    destination: str,
 ) -> None:
     bundle, notices, _, modules = frozen
-    extension = bundle / "_internal/PIL/_imaging.abi3.so"
+    extension = bundle / "_internal" / destination.replace("\\", "/")
     extension.parent.mkdir(parents=True)
     extension.write_bytes(b"native extension")
     record: list[object] = [None] * 20
-    record[14] = [(name, "/absolute/module.py", "PYMODULE") for name in modules]
-    record[15] = [("PIL/_imaging.abi3.so", "/absolute/extension.so", "EXTENSION")]
+    record[14] = [(name, str(bundle / "module.py"), "PYMODULE") for name in modules]
+    record[15] = [(destination, str(extension), "EXTENSION")]
     analysis = bundle.parent / "Analysis-00.toc"
     analysis.write_text(repr(tuple(record)))
     result = audit.audit_frozen_python_notices(bundle, notices, analysis_toc=analysis)
     assert result["status"] == "passed"
     assert result["analysis_verified"] is True
     assert result["third_party_distributions"] == ["pillow"]
+
+
+@pytest.mark.parametrize(
+    "destination",
+    ("", ".", "../x.so", "/x.so", r"PIL\..\x.pyd", r"C:\x.pyd", "C:x.pyd", r"\x.pyd"),
+)
+def test_extension_must_stay_inside_the_bundle(
+    tmp_path: Path, destination: str
+) -> None:
+    record: list[object] = [None] * 20
+    record[14] = []
+    record[15] = [(destination, str(tmp_path / "x.pyd"), "EXTENSION")]
+    analysis = tmp_path / "Analysis-00.toc"
+    analysis.write_text(repr(tuple(record)))
+    with pytest.raises(ValueError, match="Unsafe PyInstaller extension destination"):
+        audit._analysis_modules(analysis)
 
 
 def test_unnotified_dev_modules_are_rejected(
@@ -219,7 +239,7 @@ def test_unknown_module_and_analysis_drift_fail_closed(
         audit.audit_frozen_python_notices(bundle, notices)
     modules.remove("unknown_module")
     record: list[object] = [None] * 20
-    record[14] = [("cryoopt.gui", "/absolute/module.py", "PYMODULE")]
+    record[14] = [("cryoopt.gui", str(bundle / "module.py"), "PYMODULE")]
     record[15] = []
     analysis = bundle.parent / "Analysis-00.toc"
     analysis.write_text(repr(tuple(record)))
