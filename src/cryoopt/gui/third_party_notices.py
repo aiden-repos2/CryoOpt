@@ -26,9 +26,16 @@ def notice_index() -> Path | None:
         if not isinstance(bundle_root, str):
             return None
         root = Path(bundle_root) / "cryoopt-notices"
+        index = root / "INDEX.md"
     else:
-        root = Path(__file__).resolve().parents[3] / "tools/desktop/notices"
-    index = root / "INDEX.md"
+        package = Path(__file__).resolve().parents[1]
+        root = package / "resources"
+        index = root / "THIRD_PARTY_NOTICES.md"
+        if package.parent.name == "src":
+            source = package.parent.parent / "tools/desktop/notices"
+            if (source / "INDEX.md").is_file():
+                root = source
+                index = root / "INDEX.md"
     if not index.is_file() or not index.resolve().is_relative_to(root.resolve()):
         return None
     return index
@@ -57,12 +64,7 @@ def show_third_party_notices(parent: QWidget | None) -> QDialog:
     summary_text = _UNAVAILABLE
     if index is not None:
         summary_text = (
-            "This source-checkout index may not cover the dependencies in a packaged "
-            "app. "
-            if not getattr(sys, "frozen", False)
-            else ""
-        ) + (
-            "This index describes available third-party notices and known gaps. "
+            "Check the dependencies and notices for the copy you plan to share. "
             "It does not establish complete license clearance."
         )
     summary = QLabel(summary_text)
