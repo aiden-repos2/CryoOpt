@@ -16,6 +16,20 @@ def test_explicit_units_convert_to_si() -> None:
     assert absolute_temperature_k(26.85, "degC") == pytest.approx(300.0)
 
 
+def test_repeated_units_keep_each_magnitude_and_target_independent() -> None:
+    assert normalize_to_supported_si(0.0, "degC") == (273.15, "K")
+    assert normalize_to_supported_si(-10.0, "degC") == (263.15, "K")
+    assert to_si(70.0, "degC", "degC") == 70.0
+    assert normalize_to_supported_si(0.0, "dBm") == (0.001, "W")
+    watts, unit = normalize_to_supported_si(30.0, "dBm")
+    assert unit == "W" and watts == pytest.approx(1.0)
+    with pytest.raises(UnitConversionError) as error:
+        normalize_to_supported_si(float("inf"), "dBm")
+    assert error.value.value == float("inf")
+    assert error.value.target_unit == "supported SI unit"
+    assert normalize_to_supported_si(0.0, "dBm") == (0.001, "W")
+
+
 @pytest.mark.parametrize(
     ("value", "unit", "target"),
     [(1.0, "m", "W"), (1.0, "not_a_unit", "W")],
