@@ -3,6 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, cast
 
+import cryoopt
 from cryoopt import (
     AnalysisRun,
     CatalogFile,
@@ -92,6 +93,35 @@ def test_public_diff_persistence_and_tables_share_one_document(
         "comparison_metrics.csv",
         "comparison_diagnostics.csv",
     }
+
+
+def test_alpha_scripts_can_read_and_export_the_same_scenario_diff(
+    tmp_path: Path,
+) -> None:
+    execution = cryoopt.compare_project_execution_bytes(
+        reference_project_bytes("wiring"), baseline_scenario_id="baseline"
+    )
+    assert isinstance(execution, cryoopt.ComparisonExecution)
+    diff = execution.diff
+    assert diff is execution.comparison
+    assert isinstance(diff, cryoopt.ScenarioComparisonArtifactV2)
+    assert diff.validate_diff() is diff
+    assert diff.validate_study_rows() is diff
+
+    path = tmp_path / "scenarios.json"
+    cryoopt.write_scenario_comparison(path, comparison=diff)
+    data = cryoopt.read_comparison_bytes(path)
+    assert data == scenario_diff_json(diff)
+    assert data == cryoopt.scenario_comparison_json(comparison=diff)
+    assert cryoopt.load_scenario_comparison(data) == load_scenario_diff(data) == diff
+    assert cryoopt.comparison_csv_files(comparison=diff) == diff_csv_files(diff)
+
+    destination = tmp_path / "tables"
+    manifest = cryoopt.export_artifact_file(
+        artifact_path=path, output_directory=destination
+    )
+    assert verify_export_bundle(destination) == manifest
+    assert manifest.checksum == diff.checksum
 
 
 def test_public_export_service_consumes_a_persisted_run(
