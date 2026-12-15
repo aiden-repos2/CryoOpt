@@ -105,10 +105,12 @@ Repeat with 3.13. The container runs as a non-root user. Xvfb and Openbox handle
 keyboard focus. Tini reaps child processes after each test. The runner records the
 archive identity, installs the archived package, runs lint/type checks, a source
 desktop smoke and the full test suite, builds distributions, then builds and
-smokes an isolated Linux bundle. Use a writable, task-specific output directory.
-Chromium sandboxing is not disabled;
-a sandbox/permission failure is a reported environment blocker, not permission
-to use privileged containers or silently add `--no-sandbox`.
+smokes an isolated Linux bundle. Use a new, writable output directory for the
+build, logs and test reports. Pytest keeps its temporary files inside the
+container so directory operations use the Linux filesystem.
+
+If Chromium's sandbox cannot start, check the container's permissions.
+Do not run the container in privileged mode or pass `--no-sandbox`.
 
 The image includes GTK 3 and CUPS runtime libraries for the retained Qt desktop-
 theme and printer plugins. These must be present when PyInstaller collects
