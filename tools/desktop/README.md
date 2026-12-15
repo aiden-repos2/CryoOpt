@@ -62,6 +62,13 @@ unchanged, the requested file was actually opened, and its inputs/results agree
 with the previous recorded run. A same-build replacement is a reinstall;
 different bundles with the same package version are not called version upgrades.
 
+On an upgrade, the check accepts the original set of v1 model cards only when
+the new run uses the current set for the same models. It verifies each run
+against its complete set of cards and lists any changes in `updated_model_cards`.
+The inputs, numerical policy, model versions, results and statuses must still
+match exactly. A replacement at the same package version always requires the
+same result fingerprint.
+
 ## Interrupted-session recovery check
 
 To test recovery after an interrupted session, run

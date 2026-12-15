@@ -74,6 +74,7 @@ def test_build_notice_order_and_failure_boundaries(
         build, "source_revision", lambda _: {"dirty": False, "revision": "test"}
     )
     monkeypatch.setattr(build, "snapshot_source", lambda *_: {})
+    monkeypatch.setattr(build, "prepare_icon", lambda *_: None)
     monkeypatch.setattr(
         build, "prepare_matched_build", lambda _, out: selected_runtime(out)
     )

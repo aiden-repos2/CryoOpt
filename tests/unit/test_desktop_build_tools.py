@@ -99,15 +99,24 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
     assert set(development_roots.split()) <= set(excluded)
 
 
-@pytest.mark.parametrize("platform", ["darwin", "win32"])
+@pytest.mark.parametrize(("platform", "suffix"), [("darwin", "icns"), ("win32", "ico")])
 def test_desktop_build_takes_its_icon_from_the_snapshot(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str, suffix: str
 ) -> None:
+    from PIL import Image
+
+    source = Path(__file__).resolve().parents[2]
     monkeypatch.setattr(sys, "platform", platform)
-    source = tmp_path / "source"
+    build.prepare_icon(source, tmp_path)
     command = build_command(source, tmp_path, ())
     icon = command[command.index("--icon") + 1]
-    assert icon == str(source / "src/cryoopt/resources/cryoopt.png")
+    assert icon == str(tmp_path / f"CryoOpt.{suffix}")
+    with Image.open(icon) as image:
+        assert image.format == suffix.upper()
+        assert image.width == image.height >= 256
+        alpha = image.convert("RGBA").getchannel("A")
+        assert alpha.getpixel((0, 0)) == 0
+        assert alpha.getpixel((image.width // 2, image.height // 2)) == 255
 
 
 def test_matching_cryoopt_version_prepares_runtime_notices_without_new_imports(

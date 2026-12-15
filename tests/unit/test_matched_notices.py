@@ -135,6 +135,7 @@ def test_build_copies_notices_before_final_signature_and_inventory(
         build, "source_revision", lambda _: {"dirty": False, "revision": "test"}
     )
     monkeypatch.setattr(build, "snapshot_source", lambda *_: {})
+    monkeypatch.setattr(build, "prepare_icon", lambda *_: None)
     monkeypatch.setattr(build, "prepare_matched_build", lambda *_: context)
     monkeypatch.setattr(build, "select_build_runtime", lambda *_: {})
     monkeypatch.setattr(build, "environment_inventory", lambda: {"packages": {}})
