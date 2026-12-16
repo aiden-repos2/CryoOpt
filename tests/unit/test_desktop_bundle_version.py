@@ -118,9 +118,35 @@ def test_standard_bundle_uses_the_source_version_before_signing(
     def run(args: list[str], *, check: bool) -> None:
         assert check and args[-1] == str(app)
         assert verified_bundle_version(app) == "0.1.0a4"
+        assert (
+            plistlib.loads((app / "Contents/Info.plist").read_bytes())[
+                "LSMinimumSystemVersion"
+            ]
+            == "15.0.0"
+        )
         commands.append(args)
 
     monkeypatch.setattr("tools.desktop.bundle_version.subprocess.run", run)
+    monkeypatch.setattr(
+        "tools.desktop.bundle_version.minimum_macos", lambda _: "15.0.0"
+    )
     version_standard_bundle(tmp_path, app)
     assert len(commands) == 2
     assert "--sign" in commands[0] and "--verify" in commands[1]
+
+
+def test_minimum_macos_uses_highest_native_requirement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tools.desktop import bundle_version
+
+    files = {
+        "launcher": {"arm64": 0x0B0000},
+        "binding": {"arm64": 0x0F0102, "x86_64": 0x100000},
+    }
+    monkeypatch.setattr(bundle_version.platform, "machine", lambda: "arm64")
+    monkeypatch.setattr(bundle_version, "_macos_binaries", lambda _: files.items())
+    assert bundle_version.minimum_macos(tmp_path) == "15.1.2"
+    del files["binding"]["arm64"]
+    with pytest.raises(ValueError, match="binding"):
+        bundle_version.minimum_macos(tmp_path)
