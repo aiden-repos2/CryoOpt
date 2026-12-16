@@ -35,3 +35,25 @@ unverified binary/source matching; the full source archive is not bundled.
 New collections also preserve a bounded Rust source-notice supplement with
 raw crate metadata and all resolved license references. Its conservative
 source-tree scope is explicit; it is not the vendor's exact dependency graph.
+
+## Where to look in the macOS app
+
+Use **Open notices folder**. The following paths start in that folder.
+
+- [Data notices](../cryoopt/resources/DATA_NOTICES.md) credits Raicu et al.
+  for the SC-086 measurements, explains the changes and links to CC BY 4.0.
+  The synthetic sample projects and CSVs are CC0.
+- `native-macos/inventory.json` maps interpreter libraries to the collected
+  license files. When two packages claim the same library, both are listed.
+- `qt-modules/` contains license texts and source attributions when the
+  additional Qt archives were supplied. Each module records its archive
+  checksum and any missing references or parsing warnings.
+- [Chromium credits](webengine-source/credits/chromium-credits.html) include
+  PDFium when the pinned WebEngine archive and macOS credits are supplied.
+  The adjacent `verified-inputs.json` identifies the checked source files.
+
+The standard macOS build loads Qt as separate libraries. For the Alpha
+v0.1.0a4 arm64 build, see the accompanying Qt source ZIP for the upstream
+archives and REPLACING-QT.md for a worked example using a private copy
+of the app. Keep the original for recovery. Local changes invalidate its
+signature, so sign the changed components and your copy again before testing.

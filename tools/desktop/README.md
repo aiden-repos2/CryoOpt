@@ -156,3 +156,31 @@ out/desktop-build/dist/CryoOpt.app/Contents/MacOS/CryoOpt \
 On Linux use `dist/CryoOpt/CryoOpt`, or `dist/CryoOpt/CryoOpt.exe` on
 Windows, under the chosen build folder. Inspect `measurement-check.json`
 and the saved results after the process exits.
+
+## Prepare a standard Apple silicon build with source notices
+
+Use the stock PySide6, Essentials, Addons and Shiboken 6.11.2 wheels. Set
+`QT_SOURCES` to the directory of unmodified [Qt module archives](https://download.qt.io/archive/qt/6.11/6.11.2/submodules/)
+and the [PySide release archive](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.2-src/).
+Use the `*-everywhere-src-6.11.2.tar.xz` releases of qtbase, qtdeclarative,
+qtimageformats, qtpositioning, qtserialport, qtsvg, qttranslations,
+qtwebchannel, qtwebengine and pyside-setup. Set `CREDITS` to the reviewed
+macOS Chromium credits directory containing the generated HTML, both
+generation records and the generator input inventory. Choose a fresh
+`OUTPUT` outside the checkout.
+
+```sh
+python -m tools.desktop.build --output "$OUTPUT" \
+  --qt-module-archives "$QT_SOURCES" \
+  --pyside-source-archive "$QT_SOURCES/pyside-setup-everywhere-src-6.11.2.tar.xz" \
+  --webengine-source-archive "$QT_SOURCES/qtwebengine-everywhere-src-6.11.2.tar.xz" \
+  --webengine-source-credits "$CREDITS"
+```
+
+The standard builder reads the minimum macOS version from the native
+binaries before signing. Test the installed app on each supported OS.
+Keep the build directory private. It records local paths for diagnostics.
+Check the files in the mounted image separately for local paths, license
+coverage and matching source. Supply the source archives and replacement
+instructions alongside the image. A version match alone cannot identify
+the vendor's exact source changes and build settings.
