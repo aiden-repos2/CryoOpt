@@ -32,6 +32,7 @@ from tools.desktop.pyside_source_notices import (
     collect_pyside_source_notices,
     verify_bundled_pyside_notices,
 )
+from tools.desktop.qt_module_notices import collect_qt_module_notices
 from tools.desktop.qtbase_bundle_notices import (
     add_qtbase_notices,
     prepare_qtbase_notices,
@@ -166,6 +167,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--qt-runtime-manifest", type=Path)
     parser.add_argument("--qtbase-source", type=Path)
+    parser.add_argument("--qt-module-archives", type=Path)
     parser.add_argument("--pyside-source-archive", type=Path)
     parser.add_argument("--webengine-source-archive", type=Path)
     parser.add_argument("--webengine-source-credits", type=Path)
@@ -222,6 +224,8 @@ def main() -> int:
         arguments.webengine_source_archive,
         arguments.webengine_source_credits,
     )
+    if arguments.qt_module_archives is not None:
+        collect_qt_module_notices(arguments.qt_module_archives, output / "notices")
     prepare_icon(snapshot, output)
     command = (
         matched_command(snapshot, output, packages, matched)
