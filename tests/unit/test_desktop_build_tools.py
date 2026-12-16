@@ -92,6 +92,7 @@ def test_build_command_uses_snapshot_and_complete_optional_resources(
         if argument == "--exclude-module"
     ]
     assert excluded == list(PYINSTALLER_EXCLUDES)
+    assert "readline" in excluded
     development_roots = (
         "_pytest hypothesis iniconfig librt mypy mypy_extensions pandas pluggy py "
         "pygments pytest setuptools sortedcontainers"

@@ -296,10 +296,11 @@ def main() -> int:
         output / "python-notice-audit.json",
         audit_frozen_python_notices(bundle, output / "notices", analysis_toc=analysis),
     )
-    if matched is not None:
+    if sys.platform == "darwin" or matched is not None:
         from tools.desktop.matched_notices import add_native_notices
 
-        add_native_notices(bundle, output)
+        add_native_notices(bundle, output, analysis)
+    if matched is not None:
         add_qtbase_notices(bundle, qtbase)
         finalize_matched_bundle(bundle, matched)
         verify_qtbase_notices(bundle, qtbase)
