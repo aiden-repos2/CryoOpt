@@ -1,9 +1,11 @@
 """Map CryoOpt's source version to valid macOS bundle metadata."""
 
 import ast
+import platform
 import plistlib
 import subprocess
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
@@ -59,6 +61,37 @@ def verified_bundle_version(bundle: Path) -> str | None:
     return package_version
 
 
+def _macos_binaries(bundle: Path) -> Iterator[tuple[str, dict[str, int]]]:
+    # macholib is a macOS dependency of PyInstaller.
+    from macholib.mach_o import CPU_TYPE_NAMES, LC_BUILD_VERSION, LC_VERSION_MIN_MACOSX
+    from macholib.MachO import MachO
+    from macholib.util import iter_platform_files
+
+    for path in iter_platform_files(bundle):
+        versions = {}
+        for header in MachO(path).headers:
+            arch = CPU_TYPE_NAMES[header.header.cputype].lower()
+            for command, data, _ in header.commands:
+                if command.cmd == LC_BUILD_VERSION:
+                    versions[arch] = data.minos
+                elif command.cmd == LC_VERSION_MIN_MACOSX:
+                    versions[arch] = data.version
+        yield path, versions
+
+
+def minimum_macos(bundle: Path) -> str:
+    """Read the deployment target of every binary for this native build."""
+    arch = platform.machine().lower()
+    minimum = 0
+    for path, versions in _macos_binaries(bundle):
+        if arch not in versions:
+            raise ValueError(f"No {arch} macOS deployment target in {path}")
+        minimum = max(minimum, versions[arch])
+    if not minimum:
+        raise ValueError("No native deployment targets in the application")
+    return f"{minimum >> 16}.{(minimum >> 8) & 255}.{minimum & 255}"
+
+
 def version_standard_bundle(snapshot: Path, bundle: Path) -> None:
     """Set source versions on the default PyInstaller app and renew its signature."""
     package, finder = source_bundle_versions(snapshot)
@@ -69,6 +102,7 @@ def version_standard_bundle(snapshot: Path, bundle: Path) -> None:
     if not isinstance(metadata, dict):
         raise ValueError("macOS bundle metadata must be a dictionary")
     metadata.update(CFBundleShortVersionString=finder, CryoOptPackageVersion=package)
+    metadata["LSMinimumSystemVersion"] = minimum_macos(bundle)
     info.write_bytes(plistlib.dumps(metadata))
     subprocess.run(
         ["/usr/bin/codesign", "--force", "--sign", "-", str(bundle)], check=True
