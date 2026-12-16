@@ -2,7 +2,7 @@
 
 Use Python 3.12 or 3.13 on the target platform.
 
-The desktop icon shows three cooling stages and the sample below them.
+The desktop icon pairs three white cooling stages with a pale blue degree sign.
 The editable drawing is [cryoopt.svg](cryoopt.svg). After changing it, export
 it at 1024 × 1024 pixels to `src/cryoopt/resources/cryoopt.png` with a
 transparent background. Qt and the desktop build use the same PNG.
