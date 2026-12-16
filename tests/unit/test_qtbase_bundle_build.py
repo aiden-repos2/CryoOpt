@@ -173,5 +173,5 @@ def test_build_notice_order_and_failure_boundaries(
         record = json.loads((output / "qtbase-notices.json").read_bytes())
         assert record["status"] == "not_supplied"
     else:
-        assert events == ["build", "standard-version", "inventory"]
+        assert events == ["build", "native-notices", "standard-version", "inventory"]
         assert not (output / "qtbase-notices.json").exists()

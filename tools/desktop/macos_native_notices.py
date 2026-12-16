@@ -1,5 +1,6 @@
-"""Attach local Conda notices to the native libraries shipped by a matched build."""
+"""Attach local Conda notices to the native libraries shipped on macOS."""
 
+import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -34,7 +35,9 @@ def collect_macos_native_notices(
     ]
     targets = []
     for relative, source in selected:
-        if len(Path(relative).parts) != 1:
+        if len(Path(relative).parts) != 1 and not re.fullmatch(
+            r"Python\.framework/Versions/3\.(?:12|13)/Python", relative
+        ):
             raise ValueError("Unsupported interpreter-library bundle layout")
         target = frameworks / relative
         if not target.resolve().is_relative_to(frameworks):

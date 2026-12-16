@@ -287,3 +287,15 @@ def test_default_prefix_uses_selected_interpreter(
     monkeypatch.setattr(sys, "base_prefix", str(inputs.prefix))
     notices.collect_macos_native_notices(inputs.bundle, inputs.toc, inputs.output)
     inputs.constructor.assert_called_once_with(inputs.prefix)
+
+
+def test_standard_framework_python_keeps_its_versioned_path(inputs: Inputs) -> None:
+    relative = "Python.framework/Versions/3.12/Python"
+    python = inputs.target.parent / relative
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b"packaged Python")
+    _toc(inputs.toc, [(relative, str(inputs.source), "BINARY")])
+    inputs.collect()
+    record = json.loads((inputs.output / "inventory.json").read_text())
+    assert record["binaries"][0]["bundle_path"] == "Contents/Frameworks/" + relative
+    assert record["binaries"][0]["bundle_sha256"] == _hash(python)

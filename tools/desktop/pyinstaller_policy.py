@@ -20,6 +20,7 @@ PYINSTALLER_EXCLUDES: tuple[str, ...] = (
     "pydantic.v1.mypy",
     "pygments",
     "pytest",
+    "readline",
     "setuptools",
     "sortedcontainers",
     "tkinter",

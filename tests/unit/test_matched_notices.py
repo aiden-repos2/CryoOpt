@@ -1,4 +1,4 @@
-"""Matched macOS native notices are copied into resources before final signing."""
+"""macOS native notices are copied into resources before final signing."""
 
 import json
 import sys
@@ -9,7 +9,10 @@ from unittest.mock import Mock
 
 import pytest
 from tools.desktop import build, matched_notices
+from tools.desktop.build_inventory import file_hash
 from tools.desktop.matched_build import MatchedBuildInput
+
+LICENSE = Path("packages/libabc-1-build/info/licenses/LICENSE")
 
 
 @pytest.fixture
@@ -22,10 +25,39 @@ def bundle(tmp_path: Path) -> Path:
 
 def _collect(bundle: Path, toc: Path, destination: Path) -> dict[str, object]:
     destination.mkdir(parents=True)
-    (destination / "inventory.json").write_text(json.dumps({"status": "partial"}))
-    (destination / "packages").mkdir()
-    (destination / "packages/LICENSE").write_bytes(b"native notice")
-    return {"status": "partial"}
+    text = destination / LICENSE
+    text.parent.mkdir(parents=True)
+    text.write_bytes(b"native notice")
+    (text.parents[2] / "installed-record.json").write_text(str(toc))
+    record = {
+        "status": "partial",
+        "interpreter_prefix": str(toc.parent),
+        "binaries": [
+            {
+                "bundle_path": "Contents/Frameworks/libabc.dylib",
+                "status": "matched",
+                "notice_packages": ["libabc-1-build"],
+                "ownership": {"package": {"record_path": str(toc)}},
+            }
+        ],
+        "packages": {
+            "libabc-1-build": {
+                "directory": "packages/libabc-1-build",
+                "cache_path": str(toc.parent),
+                "declared_license": "MIT",
+                "status": "collected",
+                "files": {
+                    "info/licenses/LICENSE": {
+                        "kind": "license",
+                        "sha256": file_hash(text),
+                        "source_path": str(text),
+                    }
+                },
+            }
+        },
+    }
+    (destination / "inventory.json").write_text(json.dumps(record))
+    return record
 
 
 def test_copy_uses_build_analysis_and_bundle_resources(
@@ -34,17 +66,28 @@ def test_copy_uses_build_analysis_and_bundle_resources(
     output = tmp_path / "build"
     collector = Mock(side_effect=_collect)
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", collector)
-    matched_notices.add_native_notices(bundle, output)
+    matched_notices.add_native_notices(
+        bundle, output, output / "work/matched_runtime/Analysis-00.toc"
+    )
     staged = output / "notices/native-macos"
     target = bundle / "Contents/Resources/cryoopt-notices/native-macos"
     collector.assert_called_once_with(
         bundle, output / "work/matched_runtime/Analysis-00.toc", staged
     )
-    assert (target / "inventory.json").read_bytes() == (
-        staged / "inventory.json"
-    ).read_bytes()
-    assert (target / "packages/LICENSE").read_bytes() == b"native notice"
-    assert (staged / "packages/LICENSE").read_bytes() == b"native notice"
+    shipped = (target / "inventory.json").read_text()
+    private_path = json.dumps(str(tmp_path))[1:-1]
+    assert private_path in (staged / "inventory.json").read_text()
+    assert private_path not in shipped
+    assert not list(target.rglob("installed-record.json"))
+    record = json.loads(shipped)
+    assert record["binaries"][0]["notice_packages"] == ["libabc-1-build"]
+    package = record["packages"]["libabc-1-build"]
+    assert package["declared_license"] == "MIT"
+    assert package["license_files"]["info/licenses/LICENSE"] == file_hash(
+        target / LICENSE
+    )
+    assert (target / LICENSE).read_bytes() == b"native notice"
+    assert (staged / LICENSE).read_bytes() == b"native notice"
     assert (target.parent / "existing.txt").read_bytes() == b"keep"
     assert not (bundle / "Contents/cryoopt-notices").exists()
 
@@ -64,7 +107,9 @@ def test_existing_bundle_destination_is_never_replaced(
     collector = Mock()
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", collector)
     with pytest.raises(FileExistsError, match="already exist"):
-        matched_notices.add_native_notices(bundle, tmp_path / "build")
+        matched_notices.add_native_notices(
+            bundle, tmp_path / "build", tmp_path / "Analysis-00.toc"
+        )
     collector.assert_not_called()
     if kind == "directory":
         assert (target / "sentinel").read_bytes() == b"keep"
@@ -86,7 +131,9 @@ def test_missing_or_aliased_resources_fail_before_collection(
     collector = Mock()
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", collector)
     with pytest.raises(ValueError, match="real bundle notice"):
-        matched_notices.add_native_notices(bundle, tmp_path / "build")
+        matched_notices.add_native_notices(
+            bundle, tmp_path / "build", tmp_path / "Analysis-00.toc"
+        )
     collector.assert_not_called()
     assert (tmp_path / "outside-notices/existing.txt").read_bytes() == b"keep"
 
@@ -100,7 +147,9 @@ def test_existing_staged_notices_leave_bundle_untouched(
     (staged / "sentinel").write_bytes(b"keep staged evidence")
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", _collect)
     with pytest.raises(FileExistsError):
-        matched_notices.add_native_notices(bundle, output)
+        matched_notices.add_native_notices(
+            bundle, output, output / "work/matched_runtime/Analysis-00.toc"
+        )
     assert (staged / "sentinel").read_bytes() == b"keep staged evidence"
     assert not (bundle / "Contents/Resources/cryoopt-notices/native-macos").exists()
 
@@ -157,7 +206,8 @@ def test_build_copies_notices_before_final_signature_and_inventory(
     def notices(bundle_path: Path, toc: Path, destination: Path) -> dict[str, object]:
         assert events == ["collected"]
         assert bundle_path == bundle
-        assert toc == output / "work/matched_runtime/Analysis-00.toc"
+        name = "matched_runtime" if matched else "CryoOpt"
+        assert toc == output / "work" / name / "Analysis-00.toc"
         assert not target.exists()
         events.append("native-notices")
         if notice_failure:
@@ -167,7 +217,7 @@ def test_build_copies_notices_before_final_signature_and_inventory(
     def sign(bundle_path: Path, selected: MatchedBuildInput) -> None:
         assert bundle_path == bundle and selected is context
         assert events == ["collected", "native-notices"]
-        assert (target / "packages/LICENSE").read_bytes() == b"native notice"
+        assert (target / LICENSE).read_bytes() == b"native notice"
         assert (target / "inventory.json").is_file()
         assert (target.parent / "existing.txt").read_bytes() == b"keep"
         events.append("final-signature")
@@ -193,11 +243,11 @@ def test_build_copies_notices_before_final_signature_and_inventory(
     expected = ["collected"]
     if child_status == 0:
         expected.extend(
-            ["native-notices", "final-signature"] if matched else ["standard-version"]
+            ["native-notices", "final-signature" if matched else "standard-version"]
         )
         expected.append("inventory")
     assert events == expected
-    if not matched or child_status:
+    if child_status:
         assert not target.exists()
 
 
@@ -212,9 +262,27 @@ def test_collection_failure_preserves_partial_evidence_and_bundle(
 
     monkeypatch.setattr(matched_notices, "collect_macos_native_notices", failed)
     with pytest.raises(RuntimeError, match="source changed"):
-        matched_notices.add_native_notices(bundle, output)
+        matched_notices.add_native_notices(
+            bundle, output, output / "work/matched_runtime/Analysis-00.toc"
+        )
     assert (output / "notices/native-macos/inventory.json").is_file()
     assert not (bundle / "Contents/Resources/cryoopt-notices/native-macos").exists()
     assert (
         bundle / "Contents/Resources/cryoopt-notices/existing.txt"
     ).read_bytes() == b"keep"
+
+
+@pytest.mark.parametrize(
+    "module", ["libreadline.8.dylib", "lib-dynload/readline.cpython-312-darwin.so"]
+)
+def test_readline_stops_macos_build_before_signing(
+    bundle: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module: str
+) -> None:
+    library = bundle / "Contents/Frameworks" / module
+    library.parent.mkdir(parents=True)
+    library.write_bytes(b"unwanted")
+    monkeypatch.setattr(matched_notices, "collect_macos_native_notices", _collect)
+    with pytest.raises(ValueError, match="readline"):
+        matched_notices.add_native_notices(
+            bundle, tmp_path / "build", tmp_path / "Analysis-00.toc"
+        )
