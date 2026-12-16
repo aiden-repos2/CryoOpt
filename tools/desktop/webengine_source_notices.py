@@ -148,7 +148,24 @@ def collect_webengine_source_notices(
     ):
         raise ValueError("WebEngine source credits changed while collecting notices")
     payloads = {f"source/{relative}": payload for relative, payload in texts.items()}
-    payloads.update(credits)
+    if credits:
+        # Raw generator logs include local commands, working directories and paths.
+        html = "credits/chromium-credits.html"
+        payloads[html] = credits[html]
+        evidence = {
+            "inputs": {
+                member: {"sha256": sha, "bytes": size}
+                for member, (sha, size) in inputs.items()
+            },
+            "records": {
+                PurePosixPath(path).name: digest(data)
+                for path, data in credits.items()
+                if path != html
+            },
+        }
+        payloads["credits/verified-inputs.json"] = (
+            json.dumps(evidence, sort_keys=True, indent=2) + "\n"
+        ).encode()
     target.mkdir()
     files = []
     for relative, payload in sorted(payloads.items()):
@@ -175,7 +192,7 @@ def collect_webengine_source_notices(
         "archive": {
             "version": VERSION,
             "sha256": ARCHIVE_SHA256,
-            "input_path": str(archive_path.resolve()),
+            "name": ARCHIVE_NAME,
             "official_source_url": ARCHIVE_URL,
         },
         "wheel_versions": versions,
@@ -226,7 +243,7 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
         or record.get("wheel_versions") != _wheel_versions(notices)
         or not isinstance(record.get("files"), list)
         or len(record["files"])
-        > len(SOURCE_FILES + OPTIONAL_SOURCE_FILES) + 4 + rust.MEMBER_LIMIT
+        > len(SOURCE_FILES + OPTIONAL_SOURCE_FILES) + 2 + rust.MEMBER_LIMIT
     ):
         raise ValueError("WebEngine source notice inventory changed")
     expected = {"inventory.json"}
@@ -239,9 +256,7 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
     allowed.update(
         f"credits/{path}"
         for path in (
-            "credits-generation.json",
-            "credits-corrected-generation.json",
-            "generator-input-inventory.json",
+            "verified-inputs.json",
             "chromium-credits.html",
         )
     )

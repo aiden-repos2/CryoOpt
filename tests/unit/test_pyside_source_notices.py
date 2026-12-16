@@ -64,6 +64,8 @@ def test_selected_archive_texts_are_copied_and_clearly_scoped(
     assert result["status"] == "partial_source_notice_candidate"
     assert result["binary_source_match"] == "not_verified"
     assert isinstance(result["archive"], dict)
+    assert result["archive"]["name"] == archive.name
+    assert str(tmp_path) not in json.dumps(result)
     assert result["archive"]["sha256"] == digest
     assert result["archive"]["version"] == "6.11.2"
     assert isinstance(result["supplemental_members_verified"], list)

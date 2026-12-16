@@ -136,6 +136,11 @@ def test_build_inventory_records_archived_cryoopt_license_without_wheel_copy(
     monkeypatch.setattr(
         build_inventory, "runtime_distributions", lambda: (distribution,)
     )
+    # Installed wheels also list Python files with "notice" in their names.
+    modules = ["third_party_notices.py", "third_party_notices.cpython-312.pyc"]
+    for module in modules:
+        (tmp_path / module).write_bytes(b"module, not a license")
+    (package / "RECORD").write_text("".join(f"{name},,\n" for name in modules))
     source_license = tmp_path / "LICENSE"
     payload = b"archived BSD-3-Clause text\n"
     source_license.write_bytes(payload)

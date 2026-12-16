@@ -115,6 +115,8 @@ def dependency_notices(
         directory.mkdir()
         texts: dict[str, str] = {}
         for item in distribution.files or ():
+            if item.suffix.lower() in {".py", ".pyc", ".pyo", ".pyi"}:
+                continue
             if not any(
                 word in item.name.lower() for word in ("license", "copying", "notice")
             ):

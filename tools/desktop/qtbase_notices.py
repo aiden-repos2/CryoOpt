@@ -176,3 +176,13 @@ def collect_qtbase_notices(source: Path, destination: Path) -> dict[str, object]
         )
         stream.write("\n")
     return inventory
+
+
+def portable_inventory(payload: bytes) -> dict[str, object]:
+    """Keep source-relative references, hashes and original attribution metadata."""
+    record = json.loads(payload)
+    record.pop("source_root")
+    for item in record["files"].values():
+        item.pop("source_path")
+        item.pop("resolved_source_path")
+    return record

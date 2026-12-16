@@ -74,7 +74,18 @@ def test_exact_provider_bytes_versions_paths_and_inventory(
             "bytes": len(payload),
         }
         assert (output / relative).read_bytes() == payload
-    assert json.loads((output / "inventory.json").read_text()) == inventory
+    public_text = (output / "inventory.json").read_text()
+    assert str(tmp_path) not in public_text
+    public = json.loads(public_text)
+    assert public["limitations"] == inventory["limitations"]
+    for name, provider in providers.items():
+        shipped = public["providers"][name]
+        assert shipped["version"] == provider["version"]
+        assert shipped["status"] == "collected"
+        assert "source_root" not in shipped
+        for path, record in shipped["files"].items():
+            data = (output / path).read_bytes()
+            assert record == {"sha256": _hash(data), "bytes": len(data)}
 
 
 def test_python_313_uses_its_own_text_not_the_312_neighbor(

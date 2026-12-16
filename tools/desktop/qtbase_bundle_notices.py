@@ -1,5 +1,6 @@
 """Associate and copy source-attribution notices before matched-bundle signing."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from tools.desktop.qtbase_bundle_snapshot import (
     read_payload,
     snapshot,
 )
-from tools.desktop.qtbase_notices import collect_qtbase_notices
+from tools.desktop.qtbase_notices import collect_qtbase_notices, portable_inventory
 
 _TARGET = "Contents/Resources/cryoopt-notices/qtbase"
 
@@ -128,7 +129,20 @@ def _prepared(supplement: QtBaseSupplement) -> dict[str, bytes]:
         supplement.record_sha256
     ):
         raise ValueError("QtBase notice association record changed")
-    return snapshot(supplement.root, supplement.files)
+    payloads = snapshot(supplement.root, supplement.files)
+    inventory = portable_inventory(payloads["inventory.json"])
+    payloads["inventory.json"] = (
+        json.dumps(inventory, indent=2, sort_keys=True) + "\n"
+    ).encode()
+    record = json.loads(payloads["association.json"])
+    record.pop("source")
+    for item in record["runtime"].values():
+        item.pop("path")
+    record["inventory"]["sha256"] = digest(payloads["inventory.json"])
+    payloads["association.json"] = (
+        json.dumps(record, indent=2, sort_keys=True) + "\n"
+    ).encode()
+    return payloads
 
 
 def _target(bundle: Path) -> Path:
@@ -155,5 +169,8 @@ def add_qtbase_notices(bundle: Path, supplement: QtBaseSupplement | None) -> Non
 
 def verify_qtbase_notices(bundle: Path, supplement: QtBaseSupplement | None) -> None:
     if supplement is not None:
-        _prepared(supplement)
-        snapshot(_target(bundle), supplement.files)
+        files = tuple(
+            (name, digest(data), len(data))
+            for name, data in _prepared(supplement).items()
+        )
+        snapshot(_target(bundle), files)
