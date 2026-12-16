@@ -151,7 +151,7 @@ def collect_pyside_source_notices(
         "status": "partial_source_notice_candidate",
         "binary_source_match": "not_verified",
         "archive": {
-            "input_path": str(archive_path.resolve()),
+            "name": ARCHIVE_NAME,
             "version": VERSION,
             "sha256": ARCHIVE_SHA256,
             "official_source_url": ARCHIVE_URL,

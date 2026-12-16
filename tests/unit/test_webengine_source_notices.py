@@ -238,10 +238,25 @@ def test_retained_credits_bind_html_and_all_source_inputs(
     _update_record(
         source / "credits-generation.json", "archive_sha256", _sha(archive.read_bytes())
     )
+    _update_record(source / "credits-generation.json", "cwd", str(tmp_path))
+    _update_record(source / "credits-corrected-generation.json", "log", str(tmp_path))
+    digest_for_original = credits.digest(
+        (source / "credits-generation.json").read_bytes()
+    )
     target = _destination(tmp_path)
     result = notices.collect_webengine_source_notices(
         archive, target, source_credits=source
     )
+    assert str(tmp_path) not in json.dumps(result)
+    public = target / "webengine-source/credits"
+    assert {file.name for file in public.iterdir()} == {
+        "chromium-credits.html",
+        "verified-inputs.json",
+    }
+    evidence = json.loads((public / "verified-inputs.json").read_bytes())
+    assert str(tmp_path) not in json.dumps(evidence)
+    assert set(evidence["inputs"]) == set(extra)
+    assert evidence["records"]["credits-generation.json"] == digest_for_original
     assert result["source_credits"] == {
         "status": "collected_partial",
         "scope": "conservative_source_tree_not_exact_binary",

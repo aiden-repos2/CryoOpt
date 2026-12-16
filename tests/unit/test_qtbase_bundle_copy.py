@@ -1,12 +1,13 @@
 """Only the prepared notice snapshot may enter or remain in a signed bundle."""
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 from tests.unit._qtbase_bundle_fixture import bundle_tree, selected_runtime, source_tree
 from tools.desktop import qtbase_bundle_notices as notices
-from tools.desktop.qtbase_bundle_snapshot import snapshot
+from tools.desktop.qtbase_bundle_snapshot import digest, snapshot
 
 
 @pytest.fixture
@@ -26,7 +27,22 @@ def test_copy_is_exact_and_keeps_existing_notices(
     bundle = bundle_tree(tmp_path / "CryoOpt.app")
     notices.add_qtbase_notices(bundle, prepared)
     target = bundle / "Contents/Resources/cryoopt-notices/qtbase"
-    assert snapshot(target, prepared.files) == snapshot(prepared.root, prepared.files)
+    private = snapshot(prepared.root, prepared.files)
+    for name, payload in private.items():
+        if name.startswith("source/"):
+            assert (target / name).read_bytes() == payload
+    inventory = (target / "inventory.json").read_bytes()
+    association = (target / "association.json").read_bytes()
+    assert str(tmp_path).encode() not in inventory + association
+    assert str(tmp_path).encode() in private["association.json"]
+    record = json.loads(association)
+    assert record["inventory"]["sha256"] == digest(inventory)
+    assert (
+        record["runtime"]["original_manifest"]["sha256"]
+        == json.loads(private["association.json"])["runtime"]["original_manifest"][
+            "sha256"
+        ]
+    )
     assert (target.parent / "existing.txt").read_bytes() == b"keep"
     assert not (bundle / "Contents/cryoopt-notices").exists()
     notices.verify_qtbase_notices(bundle, prepared)

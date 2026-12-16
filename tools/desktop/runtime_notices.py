@@ -7,6 +7,7 @@ import platform
 import sys
 import sysconfig
 from pathlib import Path, PurePosixPath
+from typing import cast
 
 type PlannedNotice = tuple[str, bytes]
 
@@ -155,20 +156,34 @@ def _pyinstaller_notice(planned: list[PlannedNotice]) -> dict[str, object]:
     return record
 
 
+def _public_provider(record: dict[str, object]) -> dict[str, object]:
+    files = cast(dict[str, dict[str, object]], record["files"])
+    return {
+        "version": record["version"],
+        "status": record["status"],
+        "files": {
+            name: {"sha256": info["sha256"], "bytes": info["bytes"]}
+            for name, info in files.items()
+        },
+    }
+
+
 def collect_runtime_notices(destination: Path) -> dict[str, object]:
+    """Ship provider versions and hashes and return file origins to the builder."""
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(
             f"Runtime notice destination already exists: {destination}"
         )
     planned: list[PlannedNotice] = []
+    providers = {
+        "cpython": _python_notice(planned),
+        "pyinstaller": _pyinstaller_notice(planned),
+    }
     inventory: dict[str, object] = {
         "schema_version": 1,
         "status": "partial",
         "scope": "Installed CPython and PyInstaller provider texts only",
-        "providers": {
-            "cpython": _python_notice(planned),
-            "pyinstaller": _pyinstaller_notice(planned),
-        },
+        "providers": providers,
         "limitations": [
             "Embedded third-party notices and corresponding-source coverage "
             "are separate",
@@ -181,7 +196,9 @@ def collect_runtime_notices(destination: Path) -> dict[str, object]:
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
             stream.write(payload)
+    public = dict(inventory)
+    public["providers"] = {k: _public_provider(v) for k, v in providers.items()}
     with (destination / "inventory.json").open("x", encoding="utf-8") as stream:
-        json.dump(inventory, stream, indent=2, sort_keys=True)
+        json.dump(public, stream, indent=2, sort_keys=True)
         stream.write("\n")
     return inventory

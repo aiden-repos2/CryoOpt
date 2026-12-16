@@ -68,7 +68,8 @@ def prepare_notices(
     shutil.copyfile(
         snapshot / "tools/desktop/notices/INDEX.md", output / "notices/INDEX.md"
     )
-    collect_runtime_notices(output / "notices/runtime")
+    providers = collect_runtime_notices(output / "notices/runtime")
+    write_json(output / "runtime-inputs.json", providers)
     if pyside_source_archive is not None:
         collect_pyside_source_notices(
             pyside_source_archive,
