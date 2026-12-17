@@ -35,6 +35,10 @@ SOURCE_FILES = (
     "LICENSES/Apache-2.0.txt",
     "LICENSES/MIT.txt",
     "src/3rdparty/chromium/LICENSE",
+    "src/3rdparty/chromium/base/third_party/icu/LICENSE",
+    "src/3rdparty/chromium/v8/third_party/inspector_protocol/LICENSE",
+    "src/3rdparty/chromium/third_party/devtools-frontend/src/front_end/"
+    "third_party/vscode.web-custom-data/package/LICENSE.md",
     "src/core/api/qwebenginepage.h",
     "src/webenginewidgets/api/qwebengineview.h",
 )

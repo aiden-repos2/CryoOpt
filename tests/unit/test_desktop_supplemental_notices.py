@@ -208,3 +208,32 @@ def test_copies_verified_bytes_even_if_source_changes_after_preflight(
     assert license_path.read_bytes() != original
     output = destination / "upstream/LICENSES/LGPL-3.0-only.txt"
     assert output.read_bytes() == original
+
+
+@pytest.mark.parametrize("version", ["7.0.0", "7.0.1"])
+def test_plotly_embedded_notices_follow_the_wheel_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
+) -> None:
+    package = tmp_path / f"plotly-{version}.dist-info"
+    package.mkdir()
+    (package / "METADATA").write_text(f"Name: plotly\nVersion: {version}\n")
+    distribution = metadata.Distribution.at(package)
+    monkeypatch.setattr(
+        build_inventory, "runtime_distributions", lambda: (distribution,)
+    )
+    output = tmp_path / "notices"
+    build_inventory.dependency_notices(output, NOTICES)
+    record = json.loads((output / "plotly/package-notice.json").read_text())
+    supplement = record["supplemental_notices"]
+    if version != "7.0.0":
+        assert supplement["status"] == "version_not_collected"
+        assert not (output / "plotly/upstream").exists()
+        return
+    assert supplement["status"] == "partial"
+    files = supplement["files"]
+    assert "plotly/upstream/MapLibre-GL-JS.txt" in files
+    for name, item in files.items():
+        assert build_inventory.file_hash(output / name) == item["sha256"]
+        assert (output / name).read_bytes() == (
+            NOTICES / "plotly" / Path(name).name
+        ).read_bytes()

@@ -1,4 +1,6 @@
-# Supplemental Qt for Python runtime notices
+# Supplemental desktop notices
+
+## Qt for Python
 
 The seven payloads listed in `manifest.json` are unmodified upstream files from
 PySide/Shiboken 6.11.2. The manifest lists the source URL and checksum of each file. They supplement the
@@ -29,3 +31,17 @@ official 6.11.2 source tarball, checks these seven files against its members,
 and copies six more license texts into a separate `pyside-source/` notice folder.
 That folder records archive identity and source paths but does not identify the
 wheel binaries' actual source or establish complete notice coverage.
+
+## JavaScript in Plotly 7.0.0
+
+`plotly/manifest.json` lists notices for code in `plotly.min.js` and
+`widgetbundle.js`. The Python wheel bundles Plotly.js 4.0.0. Its MapLibre
+banner identifies version 5.24.0. The other versions come from the
+[Plotly.js lockfile](https://github.com/plotly/plotly.js/blob/v4.0.0/package-lock.json),
+its StackGL dependencies and the Plotly.py widget build. To check a notice,
+verify the npm archive against the lockfile before comparing the license
+bytes. Native Promise Only includes a license banner in `lib/npo.src.js`.
+Its notice and the MIT terms from the linked service are separate files.
+
+The desktop build checks the pinned file digests offline. A different
+Plotly wheel needs its own review, even if it has the same major version.

@@ -130,6 +130,15 @@ def test_selected_notices_are_unmodified_and_explicitly_partial(
     assert isinstance(result["source_credits"], dict)
     assert result["source_credits"]["status"] == "pending"
     assert not result["optional_members_absent"]
+    for source in (
+        "base/third_party/icu/LICENSE",
+        "third_party/devtools-frontend/src/front_end/third_party/"
+        "vscode.web-custom-data/package/LICENSE.md",
+        "v8/third_party/inspector_protocol/LICENSE",
+    ):
+        relative = "src/3rdparty/chromium/" + source
+        copied = target / "webengine-source/source" / relative
+        assert copied.read_bytes() == f"upstream {relative}\n".encode()
     assert isinstance(result["files"], list)
     for item in result["files"]:
         copied = target / item["notice_path"]
