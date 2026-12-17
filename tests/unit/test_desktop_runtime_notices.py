@@ -78,9 +78,9 @@ def test_exact_provider_bytes_versions_paths_and_inventory(
     assert str(tmp_path) not in public_text
     public = json.loads(public_text)
     assert public["limitations"] == inventory["limitations"]
-    for name, provider in providers.items():
+    for name, provider_record in providers.items():
         shipped = public["providers"][name]
-        assert shipped["version"] == provider["version"]
+        assert shipped["version"] == provider_record["version"]
         assert shipped["status"] == "collected"
         assert "source_root" not in shipped
         for path, record in shipped["files"].items():

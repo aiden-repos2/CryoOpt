@@ -87,6 +87,11 @@ ignore_missing_imports = true
 module = ["reportlab.*"]
 ignore_missing_imports = true
 
+# PyInstaller supplies this untyped dependency only on macOS.
+[[tool.mypy.overrides]]
+module = ["macholib.*"]
+ignore_missing_imports = true
+
 [tool.ruff]
 target-version = "py312"
 line-length = 88

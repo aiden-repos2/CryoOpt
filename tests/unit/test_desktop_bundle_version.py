@@ -1,6 +1,7 @@
 """The Finder version and exact Python version must stay in agreement."""
 
 import json
+import platform
 import plistlib
 import sys
 from pathlib import Path
@@ -144,7 +145,7 @@ def test_minimum_macos_uses_highest_native_requirement(
         "launcher": {"arm64": 0x0B0000},
         "binding": {"arm64": 0x0F0102, "x86_64": 0x100000},
     }
-    monkeypatch.setattr(bundle_version.platform, "machine", lambda: "arm64")
+    monkeypatch.setattr(platform, "machine", lambda: "arm64")
     monkeypatch.setattr(bundle_version, "_macos_binaries", lambda _: files.items())
     assert bundle_version.minimum_macos(tmp_path) == "15.1.2"
     del files["binding"]["arm64"]
