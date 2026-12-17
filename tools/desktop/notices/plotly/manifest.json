@@ -1,0 +1,84 @@
+{
+  "packages": [
+    "plotly"
+  ],
+  "version": "7.0.0",
+  "repository": "https://github.com/plotly/plotly.js",
+  "revision": "v4.0.0",
+  "scope": "Third-party notices for JavaScript bundled with the Plotly 7.0.0 Python wheel.",
+  "remaining": [
+    "The selected notices do not establish full coverage of the bundled JavaScript."
+  ],
+  "files": [
+    {
+      "path": "MapLibre-GL-JS.txt",
+      "sha256": "sha256:ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2",
+      "url": "https://raw.githubusercontent.com/maplibre/maplibre-gl-js/v5.24.0/LICENSE.txt"
+    },
+    {
+      "path": "assert-2.1.0-LICENSE.txt",
+      "sha256": "sha256:6239c6144c31e58cf925c34483606969c555574d64ffa96518ab5d7f45c75d43",
+      "url": "https://registry.npmjs.org/assert/-/assert-2.1.0.tgz"
+    },
+    {
+      "path": "buffer-5.7.1-LICENSE.txt",
+      "sha256": "sha256:06bafa45fdad2579ba0e43b0c9b2c6290287c99c4203c300254a462b38a307f6",
+      "url": "https://registry.npmjs.org/buffer/-/buffer-5.7.1.tgz"
+    },
+    {
+      "path": "buffer-6.0.3-LICENSE.txt",
+      "sha256": "sha256:06bafa45fdad2579ba0e43b0c9b2c6290287c99c4203c300254a462b38a307f6",
+      "url": "https://registry.npmjs.org/buffer/-/buffer-6.0.3.tgz"
+    },
+    {
+      "path": "ieee754-1.2.1-LICENSE.txt",
+      "sha256": "sha256:18d45466ba3253deae04667e267a91ea8de8548f18c1125264d1c9db28194cc1",
+      "url": "https://registry.npmjs.org/ieee754/-/ieee754-1.2.1.tgz"
+    },
+    {
+      "path": "is-buffer-1.1.6-LICENSE.txt",
+      "sha256": "sha256:c7cc929b57080f4b9d0c6cf57669f0463fc5b39906344dfc8d3bc43426b30eac",
+      "url": "https://registry.npmjs.org/is-buffer/-/is-buffer-1.1.6.tgz"
+    },
+    {
+      "path": "lodash-es-4.17.21-LICENSE.txt",
+      "sha256": "sha256:f71e8ed126b46346494aad5486874cd8f0aafe95092ed67d2e3cb6110f939abc",
+      "url": "https://registry.npmjs.org/lodash-es/-/lodash-es-4.17.21.tgz"
+    },
+    {
+      "path": "native-promise-only-0.8.1-MIT-TERMS.txt",
+      "sha256": "sha256:af71bee9d7ddc628330fd85b7ea989b2a1dd1de9cf665eb1a177af0aa9f8ce06",
+      "url": "https://raw.githubusercontent.com/remy/mit-license/52b34028e15bfa96c8385d768c5ef82099e9dbfe/licenses/MIT.ejs"
+    },
+    {
+      "path": "native-promise-only-0.8.1-NOTICE.txt",
+      "sha256": "sha256:0b1b3e24168897c8e1158881449b6b4fecbd44162d53a0f1746dbf13453f646f",
+      "url": "https://registry.npmjs.org/native-promise-only/-/native-promise-only-0.8.1.tgz"
+    },
+    {
+      "path": "object-assign-4.1.1-LICENSE.txt",
+      "sha256": "sha256:6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+      "url": "https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz"
+    },
+    {
+      "path": "pad-left-1.0.2-LICENSE.txt",
+      "sha256": "sha256:daca23d50b0f54d36d6da1b16c82dfea6461e2ae20de0e869957e44cc6d34781",
+      "url": "https://registry.npmjs.org/pad-left/-/pad-left-1.0.2.tgz"
+    },
+    {
+      "path": "polybooljs-1.2.2-LICENSE.txt",
+      "sha256": "sha256:6a3969e97bc3b992c17bfdcd6fcabd9b5688650cc0078235d512c014e86b716e",
+      "url": "https://registry.npmjs.org/polybooljs/-/polybooljs-1.2.2.tgz"
+    },
+    {
+      "path": "repeat-string-1.6.1-LICENSE.txt",
+      "sha256": "sha256:3672fb6ef1c214578dfee689643516c2685f61ab08d130517ca8ea24f383a840",
+      "url": "https://registry.npmjs.org/repeat-string/-/repeat-string-1.6.1.tgz"
+    },
+    {
+      "path": "safe-buffer-5.2.1-LICENSE.txt",
+      "sha256": "sha256:c7cc929b57080f4b9d0c6cf57669f0463fc5b39906344dfc8d3bc43426b30eac",
+      "url": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz"
+    }
+  ]
+}

@@ -166,6 +166,10 @@ def dependency_notices(
             record["supplemental_notices"] = collect_supplemental_notices(
                 name, distribution.version, supplemental_source, directory
             )
+        elif name == "plotly":
+            record["supplemental_notices"] = collect_supplemental_notices(
+                name, distribution.version, supplemental_source / "plotly", directory
+            )
         records.append(record)
         write_json(directory / "package-notice.json", record)
     write_json(destination / "inventory.json", records)
