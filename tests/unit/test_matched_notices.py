@@ -29,7 +29,7 @@ def _collect(bundle: Path, toc: Path, destination: Path) -> dict[str, object]:
     text.parent.mkdir(parents=True)
     text.write_bytes(b"native notice")
     (text.parents[2] / "installed-record.json").write_text(str(toc))
-    record = {
+    record: dict[str, object] = {
         "status": "partial",
         "interpreter_prefix": str(toc.parent),
         "binaries": [

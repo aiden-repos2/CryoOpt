@@ -6,7 +6,12 @@ from pathlib import Path
 from typing import cast
 
 import pytest
-from tools.desktop.qtbase_notices import collect_qtbase_notices
+from tools.desktop.qtbase_notices import collect_qtbase_notices, portable_inventory
+
+
+def test_portable_inventory_requires_an_object() -> None:
+    with pytest.raises(ValueError, match="inventory object"):
+        portable_inventory(b"[]")
 
 
 @pytest.fixture

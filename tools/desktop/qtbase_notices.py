@@ -181,6 +181,8 @@ def collect_qtbase_notices(source: Path, destination: Path) -> dict[str, object]
 def portable_inventory(payload: bytes) -> dict[str, object]:
     """Keep source-relative references, hashes and original attribution metadata."""
     record = json.loads(payload)
+    if not isinstance(record, dict):
+        raise ValueError("Expected a QtBase inventory object")
     record.pop("source_root")
     for item in record["files"].values():
         item.pop("source_path")
