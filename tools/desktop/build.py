@@ -149,6 +149,11 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
 
 
 def finalize_bundle(bundle: Path, output: Path) -> None:
+    if origin := next(bundle.rglob("*.dist-info/direct_url.json"), None):
+        raise ValueError(
+            f"Build location in {origin.relative_to(bundle)}. "
+            "Install the wheel by name with --no-index --find-links before freezing."
+        )
     if sys.platform == "linux":
         target = bundle / "_internal/cryoopt-notices/native-linux"
         if not target.resolve().is_relative_to(bundle.resolve()):

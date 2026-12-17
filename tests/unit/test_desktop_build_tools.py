@@ -47,6 +47,26 @@ def test_bundle_inventory_preserves_links_and_rejects_external_targets(
         bundle_inventory(bundle)
 
 
+@pytest.mark.parametrize("root", ["Contents/Resources", "_internal"])
+def test_bundle_rejects_install_metadata_with_build_paths(
+    tmp_path: Path, root: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "platform", "win32" if root == "_internal" else "darwin")
+    bundle = tmp_path / "CryoOpt"
+    metadata_dir = bundle / root / "cryoopt-0.1.0a4.dist-info"
+    metadata_dir.mkdir(parents=True)
+    origin = metadata_dir / "direct_url.json"
+    origin.write_text(json.dumps({"url": tmp_path.as_uri()}))
+    with pytest.raises(ValueError, match=r"direct_url\.json"):
+        build.finalize_bundle(bundle, tmp_path)
+    assert not (tmp_path / "bundle-files.json").exists()
+    assert origin.is_file()
+    origin.unlink()
+    (metadata_dir / "METADATA").write_text("Name: cryoopt")
+    build.finalize_bundle(bundle, tmp_path)
+    assert (tmp_path / "bundle-files.json").is_file()
+
+
 def test_inventory_refuses_to_overwrite_evidence(tmp_path: Path) -> None:
     path = tmp_path / "evidence.json"
     write_json(path, {"value": "retained"})

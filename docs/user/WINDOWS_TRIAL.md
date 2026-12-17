@@ -20,7 +20,7 @@ its recorded OS and CPU; an ARM VM does not establish native x64 compatibility.
 4. Read the final status and the printed results-folder path. The command
    window waits for a keypress so that this path stays visible.
 
-The default folder is a new `CryoOpt-Windows-...` directory beneath your
+The default folder is a new `CryoOpt-...` directory beneath your
 Windows temporary directory. No administrator account, virtual-environment
 activation or PowerShell policy change is needed. The environment installs an
 editable copy of the trial source so the desktop can access its supplied notice
@@ -84,18 +84,52 @@ dialogs. Use fictional inputs for the trial.
 
 ## Optional standalone executable
 
-To build and check a complete application folder on Windows:
+For the first build, clone the repository in a writable directory. A fresh
+checkout applies the line endings required by the notices and reference
+projects. On GitHub, select **Code → HTTPS** and copy the clone URL.
+Run these commands in PowerShell and paste the URL when prompted.
 
 ```powershell
-py -3.12 -m tools.windows.run_trial --build-bundle
+$url = Read-Host 'CryoOpt HTTPS clone URL'
+git clone $url CryoOpt
+cd CryoOpt
 ```
 
-This adds the project's already-declared build dependencies and takes longer.
+For an existing clean checkout on `main`, use `git pull --ff-only origin main`
+after checking `git status --short --branch`. Preserve any local edits first.
+If Git previously converted notice files to Windows line endings, use a new
+clone in a separate folder. Then build in a new, short, writable path.
+
+```powershell
+.\Run-Windows-Trial.cmd --build-bundle --output "$HOME\CryoTrial1"
+```
+
+In Command Prompt, use `Run-Windows-Trial.cmd --build-bundle
+--output "%USERPROFILE%\CryoTrial1"`. Use a new folder for each attempt.
+The runner reads the revision from Git before copying the source. The
+project's trial ZIP includes it in `SOURCE_REVISION.txt`. GitHub's automatic
+source ZIP lacks this file, so use a clone for the build.
+
+The runner checks the editable source, builds a wheel and installs it by
+name from that attempt's wheel folder. This keeps the build path out of the
+application's Python metadata. The standalone build selects the PySide6 and
+Plotly versions covered by the notice manifests.
 The executable is `build\dist\CryoOpt\CryoOpt.exe` beneath that attempt's
 results folder. Keep the entire `CryoOpt` directory together. The command also
 runs the frozen application smoke and interrupted-session recovery checks.
 The unsigned diagnostic build opens a console alongside the desktop app.
 Use the console to read any messages during launch.
+Before distributing it, review its native libraries, notices and matching
+sources on Windows. The Mac release covers a different set of binaries.
+
+If a step fails, reproduce it with the synthetic examples and add a focused
+test that fails for the same reason. Fix the cause and rerun that test and
+the full trial in a new directory. Follow [the development checks](../../CONTRIBUTING.md).
+Keep logs, trial folders and binaries out of Git. On a branch created from
+current `main`, stage only the fix and tests with `git add --patch` and add
+new files by name. Review `git diff --cached`, commit with a short description
+of the behavior fixed, and use `git push -u origin HEAD`. Open a pull request
+against `main` so the Mac checkout can pull the fix after merge.
 
 PyInstaller must run on Windows to produce a Windows executable; the macOS
 bundle cannot be converted into one. See the

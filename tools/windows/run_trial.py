@@ -89,7 +89,8 @@ def main(argv: list[str] | None = None) -> int:
         revision = revision_from(ROOT, arguments.source_revision)
         if arguments.build_bundle and revision is None:
             raise ValueError(
-                "Bundle builds need --source-revision or SOURCE_REVISION.txt"
+                "Build from a Git clone with Git on PATH, a Windows trial archive "
+                "with SOURCE_REVISION.txt, or supply --source-revision"
             )
         tested_source = output / "source"
         steps = trial_steps(
@@ -134,7 +135,11 @@ def main(argv: list[str] | None = None) -> int:
         "source": str(ROOT),
         "tested_source": str(tested_source),
         "source_revision": revision,
-        "installation": "editable source trial",
+        "installation": (
+            "editable source trial followed by a local wheel for packaging"
+            if arguments.build_bundle
+            else "editable source trial"
+        ),
         "desktop": (
             "not requested"
             if arguments.cli_only

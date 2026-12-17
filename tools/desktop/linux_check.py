@@ -101,6 +101,18 @@ def main() -> int:
             [
                 python,
                 "-m",
+                "pip",
+                "install",
+                "--no-index",
+                "--no-deps",
+                "--force-reinstall",
+                "--find-links",
+                str(output / "distributions"),
+                "cryoopt",
+            ],
+            [
+                python,
+                "-m",
                 "tools.desktop.build",
                 "--source",
                 str(source),
