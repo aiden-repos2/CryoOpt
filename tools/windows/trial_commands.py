@@ -29,6 +29,8 @@ def trial_steps(
     if build_bundle:
         extras.extend(("desktop-build", "dev"))
     install = str(source) + (f"[{','.join(extras)}]" if extras else "")
+    # These versions match the bundled third-party notice manifests.
+    pins = ("PySide6==6.11.2", "plotly==7.0.0") if build_bundle else ()
     steps = [
         TrialStep(
             "create-environment",
@@ -36,7 +38,9 @@ def trial_steps(
             120,
         ),
         TrialStep(
-            "install", (python, "-m", "pip", "install", "--editable", install), 1200
+            "install",
+            (python, "-m", "pip", "install", *pins, "--editable", install),
+            1200,
         ),
         TrialStep("dependency-check", (python, "-m", "pip", "check"), 120),
         TrialStep("dependencies", (python, "-m", "pip", "list", "--format=json"), 120),
@@ -82,6 +86,33 @@ def trial_steps(
             )
         )
     if build_bundle:
+        # Installing a path directly leaves its absolute URL in frozen metadata.
+        wheels = str(output / "wheels")
+        steps.append(
+            TrialStep(
+                "build-wheel",
+                (python, "-m", "build", "--wheel", "--outdir", wheels),
+                600,
+            )
+        )
+        steps.append(
+            TrialStep(
+                "install-wheel",
+                (
+                    python,
+                    "-m",
+                    "pip",
+                    "install",
+                    "--no-index",
+                    "--no-deps",
+                    "--force-reinstall",
+                    "--find-links",
+                    wheels,
+                    "cryoopt",
+                ),
+                120,
+            )
+        )
         command = [
             python,
             "-m",

@@ -13,8 +13,17 @@ From a clean checkout and isolated virtual environment:
 
 ```sh
 python -m pip install ".[dev,desktop,desktop-dev,desktop-build]"
+python -m build --wheel --outdir out/wheels
+python -m pip install --no-index --no-deps --force-reinstall --find-links out/wheels cryoopt
 python -m tools.desktop.build --output out/desktop-build
 ```
+
+Use a fresh wheel directory. The first install supplies the dependencies.
+Installing the resulting wheel by package name removes pip's record of the
+local source path. A direct path to the wheel or an editable install leaves
+`direct_url.json` in the distribution metadata. The builder rejects that
+file in the frozen application. The [Windows trial](../../docs/user/WINDOWS_TRIAL.md)
+performs these steps automatically with `--build-bundle`.
 
 Use `--exploratory` explicitly for uncommitted work. It records the dirty state,
 copies exact inputs before building, and refuses a source change during that
@@ -159,7 +168,9 @@ and the saved results after the process exits.
 
 ## Prepare a standard Apple silicon build with source notices
 
-Use the stock PySide6, Essentials, Addons and Shiboken 6.11.2 wheels. Set
+Use the stock PySide6, Essentials, Addons and Shiboken 6.11.2 wheels and
+Plotly 7.0.0. Add `"PySide6==6.11.2" "plotly==7.0.0"` to the first install
+command above, follow both wheel steps, then use the build command below. Set
 `QT_SOURCES` to the directory of unmodified [Qt module archives](https://download.qt.io/archive/qt/6.11/6.11.2/submodules/)
 and the [PySide release archive](https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.11.2-src/).
 Use the `*-everywhere-src-6.11.2.tar.xz` releases of qtbase, qtdeclarative,
@@ -184,3 +195,39 @@ Check the files in the mounted image separately for local paths, license
 coverage and matching source. Supply the source archives and replacement
 instructions alongside the image. A version match alone cannot identify
 the vendor's exact source changes and build settings.
+
+### Package the verified app in a disk image
+
+For a plain drag-to-install window, run these commands on macOS in the
+same shell as the build. They stage only the verified app and an Applications
+link. The Apple silicon release also has a custom Finder background, volume
+icon and icon positions. Those are cosmetic and absent from this recipe.
+
+```sh
+(
+  set -eu
+  APP="$OUTPUT/dist/CryoOpt.app"
+  IMAGE="$OUTPUT/image"
+  codesign --verify --deep --strict "$APP"
+  mkdir "$IMAGE"
+  mkdir "$IMAGE/stage"
+  ditto --norsrc --noextattr --noqtn "$APP" "$IMAGE/stage/CryoOpt.app"
+  ln -s /Applications "$IMAGE/stage/Applications"
+  hdiutil makehybrid -hfs -hfs-volume-name CryoOpt -o "$IMAGE/plain.dmg" "$IMAGE/stage"
+  mkdir "$IMAGE/mount"
+  hdiutil attach -readwrite -nobrowse -noautoopen -mountpoint "$IMAGE/mount" "$IMAGE/plain.dmg"
+  trap 'hdiutil detach "$IMAGE/mount"' EXIT
+  xattr -drs com.apple.FinderInfo "$IMAGE/mount/CryoOpt.app"
+  codesign --verify --deep --strict "$IMAGE/mount/CryoOpt.app"
+  hdiutil detach "$IMAGE/mount"
+  trap - EXIT
+  hdiutil convert "$IMAGE/plain.dmg" -format UDZO -imagekey zlib-level=9 -o "$IMAGE/CryoOpt.dmg"
+  hdiutil verify "$IMAGE/CryoOpt.dmg"
+)
+```
+
+Mount `$OUTPUT/image/CryoOpt.dmg` read-only, copy the app to a new temporary
+directory, then repeat the [installed checks](#temporary-installation-smoke-and-removal)
+on that copy. Check the mounted files and their extended attributes for
+local paths or provenance records before sharing. A valid disk image alone
+does not establish that the app will launch on another Mac.

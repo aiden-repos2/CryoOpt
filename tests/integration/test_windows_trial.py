@@ -2,6 +2,8 @@
 
 import json
 import platform
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -55,6 +57,18 @@ def test_build_plan_adds_only_declared_build_extras(tmp_path: Path) -> None:
         source_revision="a" * 40,
     )
     assert steps[1].command[-1].endswith("[desktop,desktop-build,dev]")
+    notices = Path(__file__).resolve().parents[2] / "tools/desktop/notices"
+    for package, folder in (("PySide6", notices), ("plotly", notices / "plotly")):
+        version = json.loads((folder / "manifest.json").read_bytes())["version"]
+        assert f"{package}=={version}" in steps[1].command
+    wheel, install = steps[-5:-3]
+    assert wheel.name == "build-wheel"
+    assert "--wheel" in wheel.command
+    assert wheel.command[-1] == str(tmp_path / "output/wheels")
+    assert install.name == "install-wheel"
+    assert "--no-index" in install.command and "--no-deps" in install.command
+    assert "--force-reinstall" in install.command
+    assert install.command[-3:] == ("--find-links", wheel.command[-1], "cryoopt")
     assert [step.name for step in steps][-3:] == ["build-bundle", "bundle", "recovery"]
     for step in steps[-2:]:
         assert step.command[-2:] == ("--qt-platform", "offscreen")
@@ -226,6 +240,38 @@ def test_source_revision_marker_is_validated(tmp_path: Path) -> None:
     marker.write_text("not a revision")
     with pytest.raises(ValueError, match="commit hash"):
         trial_results.revision_from(tmp_path, None)
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="Git checkout required")
+def test_bundle_dry_run_uses_checkout_revision_before_copying_source(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
+
+    git("init", "-q")
+    git(
+        "-c",
+        "user.name=Trial",
+        "-c",
+        "user.email=trial@example.invalid",
+        "commit",
+        "--no-gpg-sign",
+        "--allow-empty",
+        "-qm",
+        "Trial",
+    )
+    revision = git("rev-parse", "HEAD")
+    monkeypatch.setattr(run_trial, "ROOT", tmp_path)
+    assert run_trial.main(["--build-bundle", "--dry-run"]) == 0
+    steps = json.loads(capsys.readouterr().out)["steps"]
+    for name in ("cli", "build-bundle"):
+        command = next(step["command"] for step in steps if step["name"] == name)
+        assert command[-2:] == ["--source-revision", revision]
+    assert trial_results.revision_from(tmp_path, "c" * 40) == "c" * 40
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    assert trial_results.revision_from(archive, None) is None
 
 
 def test_launchers_use_private_environment_and_manual_answers_stay_blank(

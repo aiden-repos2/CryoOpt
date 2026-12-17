@@ -4,6 +4,7 @@ import json
 import os
 import platform
 import re
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,6 +37,18 @@ def revision_from(source: Path, supplied: str | None) -> str | None:
     revision = supplied
     if revision is None and marker.is_file():
         revision = marker.read_text(encoding="utf-8").strip()
+    if revision is None and (source / ".git").exists():
+        try:
+            result = subprocess.run(
+                ["git", "rev-parse", "--verify", "HEAD^{commit}"],
+                cwd=source,
+                capture_output=True,
+                text=True,
+            )
+        except FileNotFoundError:
+            return None
+        if result.returncode == 0:
+            revision = result.stdout.strip()
     if (
         revision is not None
         and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision) is None
