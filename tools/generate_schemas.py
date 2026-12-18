@@ -14,7 +14,9 @@ def main() -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         schema = contract.model_json_schema(mode="validation")
         path.write_text(
-            json.dumps(schema, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            json.dumps(schema, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
         )
 
 
