@@ -24,8 +24,11 @@ def source_view(reference_bytes: bytes) -> ViewSpec:
 def test_minimum_table_size_keeps_a_readable_row(
     qtbot: QtBot, source_view: ViewSpec, scale: int, scrollbar: bool
 ) -> None:
-    table = ViewTable()
-    qtbot.addWidget(table)
+    # Use an embedded table as in Results. Windows sets a minimum width for
+    # top-level windows with a title bar, independently of the table's hint.
+    container = QWidget()
+    qtbot.addWidget(container)
+    table = ViewTable(container)
     table.set_view(source_view)
     font = QFont(table.font())
     font.setPointSizeF(font.pointSizeF() * scale)
@@ -37,7 +40,7 @@ def test_minimum_table_size_keeps_a_readable_row(
     )
     requested = table.minimumSizeHint()
     table.resize(requested)
-    table.show()
+    container.show()
     QApplication.processEvents()
     assert table.size() == requested
     assert table.viewport().height() >= max(

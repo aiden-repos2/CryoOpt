@@ -1,4 +1,5 @@
 import json
+import os
 import stat
 from pathlib import Path
 from unittest.mock import patch
@@ -23,7 +24,11 @@ def test_recovery_round_trip_preserves_invalid_text_without_source_write(
     store = RecoveryStore(tmp_path / "recovery")
     path = store.save(record)
     assert read_recovery(path) == record
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    # Windows exposes the read-only attribute here, not its ACL.
+    if os.name == "posix":
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    else:
+        assert not path.stat().st_file_attributes & stat.FILE_ATTRIBUTE_READONLY
     assert source.read_bytes() == b"original"
     assert store.entries() == (path,)
     store.discard(record.session_id)
