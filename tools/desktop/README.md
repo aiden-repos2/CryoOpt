@@ -186,16 +186,28 @@ $python = Join-Path $trial 'environment\Scripts\python.exe'
 
 ### Generate Windows Chromium credits
 
-Set `$qt` to the directory holding the ten original 6.11.2 source archives
-listed in the next section. Keep the `.tar.xz` files intact. The command
-checks the pinned WebEngine archive, extracts the license inputs into a
-temporary folder, then runs Chromium's `tools/licenses/licenses.py` with
-`--target-os win`. The credits cover the upstream source tree and may
-include components absent from the compiled library.
+Place the matching Windows Qt sources ZIP in `$work`. It must contain
+the ten upstream Qt and PySide 6.11.2 archives under `upstream` and the
+reviewed `native-windows` notices for this exact set of DLLs, extensions
+and helper executables. A changed native dependency requires a new
+provider and license review.
 
 ```powershell
+$stem = 'CryoOpt-0.1.0a4-Windows-x64'
+$kitZip = Join-Path $work "$stem-Qt-sources.zip"
+```
+
+Extract the kit and generate the Chromium credits. The
+generator checks the pinned WebEngine archive, extracts the license inputs
+into a temporary folder, then runs Chromium's `tools/licenses/licenses.py`
+with `--target-os win`. These are source-tree credits and may cover components
+absent from the compiled library.
+
+```powershell
+Expand-Archive -LiteralPath $kitZip -DestinationPath $work
+$kit = Join-Path $work "$stem-Qt-sources"
 $version = '6.11.2'
-$qt = Join-Path $work 'upstream'
+$qt = Join-Path $kit 'upstream'
 $credits = Join-Path $work 'credits'
 $webengine = Join-Path $qt "qtwebengine-everywhere-src-$version.tar.xz"
 & $python -m tools.desktop.windows_credits --archive $webengine --output $credits
@@ -214,6 +226,7 @@ together. The builder verifies these records against the archive.
 $out = Join-Path $work 'build'
 $options = @(
     '--windowed', '--output', $out,
+    '--windows-notices', "$kit\native-windows",
     '--qt-module-archives', $qt,
     '--pyside-source-archive', "$qt\pyside-setup-everywhere-src-$version.tar.xz",
     '--webengine-source-archive', $webengine,
@@ -223,16 +236,50 @@ $options = @(
 if ($LASTEXITCODE) { throw 'Desktop build failed' }
 ```
 
-The windowed launcher keeps the desktop free of a console. Omit `--windowed`
-to collect console diagnostics. The Windows build limits DLL lookup to Python
-and Windows directories so unrelated programs on PATH cannot supply DLLs.
+The windowed launcher hides the console. The Windows builder limits DLL
+lookup to Python and Windows directories. With `--windows-notices` it checks
+the native files against the reviewed provider hashes, copies the notices
+and examples, and removes installation metadata before recording
+`bundle-files.json`. Without this option the inventory describes a diagnostic
+build. Keep the build directory private.
 
-Check the collected binaries against their runtime providers. Include
-Windows-specific notices under `_internal/cryoopt-notices/native-windows`
-and provide the matching sources with DLL replacement instructions. Archive
-the complete CryoOpt folder. Extract it in a new location and run both
-installed checks below plus `--measurement-check`. Check the archive contents
-for local paths. Verify both downloads against the tested files.
+### Check the portable ZIP
+
+Archive the complete folder without further edits. Extract into a new
+directory. The following checks compare the extracted files with the final
+inventory and run the packaged app.
+
+```powershell
+$appZip = Join-Path $work "$stem.zip"
+$check = Join-Path $work 'unpacked'
+if ((Test-Path $appZip) -or (Test-Path $check)) { throw 'Use fresh paths' }
+& $python -m zipfile -c $appZip "$out\dist\CryoOpt"
+if ($LASTEXITCODE) { throw 'ZIP creation failed' }
+Expand-Archive -LiteralPath $appZip -DestinationPath $check
+$app = Join-Path $check 'CryoOpt'
+@'
+import json, sys
+from pathlib import Path
+from tools.desktop.build_inventory import bundle_inventory
+app, inventory = map(Path, sys.argv[1:])
+if bundle_inventory(app) != json.loads(inventory.read_bytes()):
+    raise SystemExit("Extracted application differs from the build")
+'@ | & $python - $app "$out\bundle-files.json"
+if ($LASTEXITCODE) { throw 'Inventory mismatch' }
+& $python -m tools.desktop.verify_bundle --bundle $app --output "$work\smoke"
+if ($LASTEXITCODE) { throw 'Desktop check failed' }
+& $python -m tools.desktop.verify_recovery --bundle $app --output "$work\recovery"
+if ($LASTEXITCODE) { throw 'Recovery check failed' }
+$run = Start-Process -FilePath "$app\CryoOpt.exe" -WorkingDirectory $work `
+    -ArgumentList '--measurement-check','--output','measurements' -Wait -PassThru
+if ($run.ExitCode) { throw 'Measurement check failed' }
+```
+
+Inspect the results, test the extracted app manually and check both ZIPs for
+local paths and credentials. Publish the application ZIP and the optional
+Qt sources ZIP together. In the release notes, tell users to extract the
+entire application ZIP and open `CryoOpt.exe`. Verify both downloads against
+the tested files before announcing the release.
 
 ## Prepare a standard Apple silicon build with source notices
 
