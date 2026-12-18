@@ -193,7 +193,7 @@ def test_build_copies_notices_before_final_signature_and_inventory(
         build, "audit_frozen_python_notices", lambda *_, **__: {"status": "passed"}
     )
     monkeypatch.setattr(build, "matched_command", lambda *_: ["matched-build"])
-    monkeypatch.setattr(build, "build_command", lambda *_: ["ordinary-build"])
+    monkeypatch.setattr(build, "build_command", lambda *_, windowed: ["ordinary-build"])
     monkeypatch.setattr(build, "build_environment", lambda *_: {})
     events: list[str] = []
 
