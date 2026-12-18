@@ -168,24 +168,59 @@ and the saved results after the process exits.
 
 ## Prepare a Windows x64 portable build
 
-Start with the Windows trial and its wheel installation. Build the shipping
-folder from a clean checkout at that same revision. Use the Qt and PySide
-archives listed below. Generate Chromium credits for `--target-os win` on
-the pinned WebEngine sources, retaining the generation records and input
-inventory. The collector verifies their target, archive and file digests.
-With those directories in `$qt` and `$credits`, choose a new short output
-path in `$out`. From the checkout run the following in PowerShell.
+Use a clean checkout and a short, writable folder outside it. The trial
+installs the project wheel and pins PySide6 6.11.2 and Plotly 7.0.0.
+Run these PowerShell blocks from the repository root in the same session.
+Choose a new work folder for every build. For a completed trial of this
+revision, set `$trial` to the printed results folder and skip the trial command.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$work = Join-Path $env:USERPROFILE 'cryo-build'
+New-Item -ItemType Directory -Path $work | Out-Null
+$trial = Join-Path $work 'trial'
+.\Run-Windows-Trial.cmd --build-bundle --output $trial
+if ($LASTEXITCODE) { throw 'Windows trial failed' }
+$python = Join-Path $trial 'environment\Scripts\python.exe'
+```
+
+### Generate Windows Chromium credits
+
+Set `$qt` to the directory holding the ten original 6.11.2 source archives
+listed in the next section. Keep the `.tar.xz` files intact. The command
+checks the pinned WebEngine archive, extracts the license inputs into a
+temporary folder, then runs Chromium's `tools/licenses/licenses.py` with
+`--target-os win`. The credits cover the upstream source tree and may
+include components absent from the compiled library.
 
 ```powershell
 $version = '6.11.2'
+$qt = Join-Path $work 'upstream'
+$credits = Join-Path $work 'credits'
+$webengine = Join-Path $qt "qtwebengine-everywhere-src-$version.tar.xz"
+& $python -m tools.desktop.windows_credits --archive $webengine --output $credits
+if ($LASTEXITCODE) { throw 'Chromium credit generation failed' }
+```
+
+Use a fresh `$credits` path. The generator checks the HTML and the inventory
+of 882 source inputs, including metadata omitted from Chromium's dependency
+file. Keep `win-credits.html`, `credits-generation.json`,
+`credits-corrected-generation.json` and `generator-input-inventory.json`
+together. The builder verifies these records against the archive.
+
+### Build the application
+
+```powershell
+$out = Join-Path $work 'build'
 $options = @(
     '--windowed', '--output', $out,
     '--qt-module-archives', $qt,
     '--pyside-source-archive', "$qt\pyside-setup-everywhere-src-$version.tar.xz",
-    '--webengine-source-archive', "$qt\qtwebengine-everywhere-src-$version.tar.xz",
+    '--webengine-source-archive', $webengine,
     '--webengine-source-credits', $credits
 )
-& "$trial\environment\Scripts\python.exe" -m tools.desktop.build @options
+& $python -m tools.desktop.build @options
+if ($LASTEXITCODE) { throw 'Desktop build failed' }
 ```
 
 The windowed launcher keeps the desktop free of a console. Omit `--windowed`
