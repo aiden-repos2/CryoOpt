@@ -8,3 +8,4 @@ model_cards/*.md text eol=lf
 src/cryoopt/resources/*.json text eol=lf
 src/cryoopt/resources/*.csv text eol=lf
 examples/**/*.json text eol=lf
+schemas/**/*.json text eol=lf
