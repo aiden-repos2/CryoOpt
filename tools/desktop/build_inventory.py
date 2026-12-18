@@ -26,7 +26,7 @@ def write_json(path: Path, payload: object) -> None:
         stream.write("\n")
 
 
-def source_inventory(root: Path) -> dict[str, bytes]:
+def source_inventory(root: Path, extra: tuple[str, ...] = ()) -> dict[str, bytes]:
     paths = [root / name for name in ("LICENSE", "README.md", "pyproject.toml")]
     for directory in (root / "src", root / "tools/desktop"):
         paths.extend(
@@ -35,21 +35,24 @@ def source_inventory(root: Path) -> dict[str, bytes]:
             if path.is_file() and "__pycache__" not in path.parts
         )
     paths.append(root / "tools/__init__.py")
+    paths.extend(root / name for name in extra)
     return {
         path.relative_to(root).as_posix(): path.read_bytes()
         for path in sorted(set(paths))
     }
 
 
-def snapshot_source(root: Path, destination: Path) -> dict[str, int]:
+def snapshot_source(
+    root: Path, destination: Path, extra: tuple[str, ...] = ()
+) -> dict[str, int]:
     # Read the files again after copying to catch edits during the build.
-    before = source_inventory(root)
+    before = source_inventory(root, extra)
     for relative in before:
         target = destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / relative, target)
-    copied = source_inventory(destination)
-    if before != copied or before != source_inventory(root):
+    copied = source_inventory(destination, extra)
+    if before != copied or before != source_inventory(root, extra):
         raise RuntimeError("source changed while snapshotting; use a fresh output")
     return {name: len(data) for name, data in copied.items()}
 

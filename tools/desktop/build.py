@@ -43,6 +43,7 @@ from tools.desktop.webengine_source_notices import (
     collect_webengine_source_notices,
     verify_bundled_webengine_notices,
 )
+from tools.desktop.windows_portable import EXAMPLES, prepare_windows_portable
 
 
 def prepare_notices(
@@ -152,7 +153,11 @@ def build_command(
     return command
 
 
-def finalize_bundle(bundle: Path, output: Path) -> None:
+def finalize_bundle(
+    bundle: Path,
+    output: Path,
+    windows_notices: Path | None = None,
+) -> None:
     if origin := next(bundle.rglob("*.dist-info/direct_url.json"), None):
         raise ValueError(
             f"Build location in {origin.relative_to(bundle)}. "
@@ -165,6 +170,8 @@ def finalize_bundle(bundle: Path, output: Path) -> None:
         notices = output / "notices/native-linux"
         collect_native_notices(bundle, output / "work/CryoOpt/Analysis-00.toc", notices)
         shutil.copytree(notices, target)
+    if windows_notices is not None:
+        prepare_windows_portable(bundle, output / "source", windows_notices)
     write_json(output / "bundle-files.json", bundle_inventory(bundle))
 
 
@@ -189,7 +196,14 @@ def main() -> int:
     parser.add_argument(
         "--windowed", action="store_true", help="Hide the Windows diagnostic console"
     )
+    parser.add_argument(
+        "--windows-notices",
+        type=Path,
+        help="Stage a portable Windows folder with reviewed native notices",
+    )
     arguments = parser.parse_args()
+    if arguments.windows_notices is not None and sys.platform != "win32":
+        parser.error("--windows-notices requires Windows")
     if arguments.windowed and sys.platform != "win32":
         parser.error("--windowed is for the Windows launcher")
     if arguments.qtbase_source is not None and arguments.qt_runtime_manifest is None:
@@ -211,7 +225,8 @@ def main() -> int:
         parser.error("archived source requires an explicit --source-revision")
     output.mkdir(parents=True, exist_ok=False)
     snapshot = output / "source"
-    source_sizes = snapshot_source(source, snapshot)
+    extra = tuple(EXAMPLES) if arguments.windows_notices is not None else ()
+    source_sizes = snapshot_source(source, snapshot, extra)
     write_json(output / "source-files.json", source_sizes)
     matched = None
     qtbase = None
@@ -326,7 +341,7 @@ def main() -> int:
         version_standard_bundle(snapshot, bundle)
     verify_bundled_pyside_notices(bundle, output / "notices")
     verify_bundled_webengine_notices(bundle, output / "notices")
-    finalize_bundle(bundle, output)
+    finalize_bundle(bundle, output, arguments.windows_notices)
     print(f"Built {bundle}; isolated smoke verification is still required.")
     return 0
 
