@@ -21,7 +21,7 @@ runtime._check_target = lambda: None
 runtime._check_active_providers = lambda manifest: None
 original = QCoreApplication.libraryPaths()
 selection = runtime.prepare_cocoa_plugin(Path(sys.argv[1]))
-assert QCoreApplication.libraryPaths()[0] == str(selection.manifest.plugin_root)
+assert QCoreApplication.libraryPaths()[0] == selection.manifest.plugin_root.as_posix()
 app = QApplication([])
 assert app.platformName() == 'offscreen'
 try:

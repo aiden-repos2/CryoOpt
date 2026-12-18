@@ -108,8 +108,9 @@ def prepare_cocoa_plugin(path: Path) -> CocoaSelection:
     except (ImportError, OSError, RuntimeError) as error:
         raise CocoaOverrideError("Cannot inspect the active Qt providers") from error
     selection = CocoaSelection(manifest, tuple(QCoreApplication.libraryPaths()))
-    QCoreApplication.addLibraryPath(str(manifest.plugin_root))
-    if QCoreApplication.libraryPaths()[:1] != [str(manifest.plugin_root)]:
+    plugin_root = manifest.plugin_root.as_posix()
+    QCoreApplication.addLibraryPath(plugin_root)
+    if QCoreApplication.libraryPaths()[:1] != [plugin_root]:
         restore_cocoa_paths(selection)
         raise CocoaOverrideError("Qt did not prepend the requested Cocoa plugin root")
     return selection
