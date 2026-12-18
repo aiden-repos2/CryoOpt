@@ -33,8 +33,9 @@ def test_copy_is_exact_and_keeps_existing_notices(
             assert (target / name).read_bytes() == payload
     inventory = (target / "inventory.json").read_bytes()
     association = (target / "association.json").read_bytes()
-    assert str(tmp_path).encode() not in inventory + association
-    assert str(tmp_path).encode() in private["association.json"]
+    encoded_path = json.dumps(str(tmp_path))[1:-1].encode()
+    assert encoded_path not in inventory + association
+    assert encoded_path in private["association.json"]
     record = json.loads(association)
     assert record["inventory"]["sha256"] == digest(inventory)
     assert (

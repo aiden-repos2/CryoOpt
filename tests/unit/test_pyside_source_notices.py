@@ -77,7 +77,7 @@ def test_selected_archive_texts_are_copied_and_clearly_scoped(
         relative = Path(record["archive_member"]).relative_to(
             "pyside-setup-everywhere-src-6.11.2"
         )
-        assert path.read_bytes() == f"upstream {relative}\n".encode()
+        assert path.read_bytes() == f"upstream {relative.as_posix()}\n".encode()
         assert (
             "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
             == record["sha256"]

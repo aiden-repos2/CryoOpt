@@ -2,12 +2,16 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import cast
 
 import pytest
 from tools.desktop import debian_notices, native_notices
 from tools.desktop.debian_notices import DebianPackage, Ownership
+
+# Windows disk paths cannot include Debian multiarch colons.
+PACKAGE = "libdemo" if os.name == "nt" else "libdemo:arm64"
 
 
 def _hash(data: bytes) -> str:
@@ -37,9 +41,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path,
     monkeypatch.setattr(
         native_notices,
         "package_owner",
-        lambda source: Ownership(
-            "matched", DebianPackage("libdemo:arm64", "1.2", "arm64")
-        ),
+        lambda source: Ownership("matched", DebianPackage(PACKAGE, "1.2", "arm64")),
     )
     return bundle, toc, source
 
@@ -57,7 +59,7 @@ def test_exact_copy_source_and_transformed_bundle_hashes(
     assert entries[0]["bundle_sha256"] == _hash(b"transformed bundled bytes")
     assert entries[0]["source_sha256"] != entries[0]["bundle_sha256"]
     assert (
-        output / "packages/libdemo:arm64/copyright"
+        output / "packages" / PACKAGE / "copyright"
     ).read_bytes() == b"Exact copyright\n"
     assert json.loads((output / "inventory.json").read_text()) == inventory
     assert inventory["analysis_toc_sha256"] == _hash(toc.read_bytes())
@@ -83,7 +85,7 @@ def test_package_deduplication_and_extension_scope(
     )
     inventory = native_notices.collect_native_notices(bundle, toc, tmp_path / "notices")
     assert len(cast(list[object], inventory["binaries"])) == 2
-    assert list(cast(dict[str, object], inventory["packages"])) == ["libdemo:arm64"]
+    assert list(cast(dict[str, object], inventory["packages"])) == [PACKAGE]
 
 
 @pytest.mark.parametrize("status", ("unmatched", "ambiguous", "lookup_unavailable"))

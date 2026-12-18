@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from tests.reproducibility_support import sealed_run
+from tests.unit._desktop_workspace_fixture import LAUNCHER
 from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit.test_desktop_replacement import _bundle, _record
 from tools.desktop import replacement_results, verify_bundle
@@ -115,8 +116,8 @@ def test_cross_version_replacement_keeps_original_identities_and_exact_science(
         assert (output / "smoke/analysis-run.json").read_bytes() == current_data
     assert analysis_run_json(previous_run) == previous_data
     assert analysis_run_json(current_run) == current_data
-    assert (previous / "CryoOpt").read_bytes() == b"previous original"
-    assert (current / "CryoOpt").read_bytes() == b"current original"
+    assert (previous / LAUNCHER).read_bytes() == b"previous original"
+    assert (current / LAUNCHER).read_bytes() == b"current original"
     assert json.loads(
         (output / "previous-tested-bundle.json").read_text()
     ) == bundle_inventory(previous)

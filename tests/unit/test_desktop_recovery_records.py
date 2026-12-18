@@ -92,7 +92,13 @@ def test_misleading_recovery_outcome_is_rejected(
 
 
 @pytest.mark.parametrize(
-    "payload", (b"{broken", b"[]", b'{"pid":1,"pid":2}', b" " * 65537)
+    "payload",
+    (
+        b"{broken",
+        b"[]",
+        b'{"pid":1,"pid":2}',
+        pytest.param(b" " * 65537, id="oversized"),
+    ),
 )
 def test_corrupt_or_oversized_evidence_rejected(tmp_path: Path, payload: bytes) -> None:
     path = tmp_path / "record.json"

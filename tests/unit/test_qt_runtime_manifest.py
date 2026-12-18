@@ -91,7 +91,7 @@ def test_strict_manifest_fields(
         b"{",
         b"\xff",
         b"[" * 2000 + b"]" * 2000,
-        b" " * (128 * 1024 + 1),
+        pytest.param(b" " * (128 * 1024 + 1), id="oversized"),
     ),
 )
 def test_malformed_manifest(runtime_fixture: RuntimeFixture, data: bytes) -> None:

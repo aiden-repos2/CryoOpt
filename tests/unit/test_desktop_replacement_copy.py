@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import LAUNCHER
 from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit.test_desktop_replacement import _bundle
 from tools.desktop import verify_bundle
@@ -22,7 +23,7 @@ def test_altered_previous_installation_is_rejected_before_smoke(
 
     def altered_copy(source: Path, destination: Path, *, symlinks: bool) -> Path:
         result = copytree(source, destination, symlinks=symlinks)
-        (destination / "CryoOpt").write_bytes(b"altered installation")
+        (destination / LAUNCHER).write_bytes(b"altered installation")
         return result
 
     smoke = Mock()
@@ -57,5 +58,5 @@ def test_altered_previous_installation_is_rejected_before_smoke(
     assert report["temporary_install_cleaned"] is False
     assert report["workspace_retained"] is True
     assert Path(report["workspace"]).is_dir()
-    assert (previous / "CryoOpt").read_bytes() == b"previous original"
-    assert (current / "CryoOpt").read_bytes() == b"current original"
+    assert (previous / LAUNCHER).read_bytes() == b"previous original"
+    assert (current / LAUNCHER).read_bytes() == b"current original"
