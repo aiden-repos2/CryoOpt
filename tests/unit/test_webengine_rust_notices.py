@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import shutil
+import sys
 import tarfile
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pytest
 from tools.desktop import webengine_rust_notices as rust
 from tools.desktop import webengine_source_notices as notices
 from tools.desktop.pyside_source_notices import PACKAGES
+from tools.desktop.webengine_source_credits import notice_path
 
 _META = rust.RUST_ROOT + "example/v1/README.chromium"
 _LICENSE = rust.RUST_ROOT + "chromium_crates_io/vendor/example-v1/LICENSE-MIT"
@@ -72,7 +74,12 @@ def test_rust_metadata_and_raw_notices_are_collected_without_binary_claim(
     assert summary["metadata_files"] == summary["referenced_license_files"] == 1
     assert summary["license_notice_files"] == 2
     assert summary["members"] == sorted((_META, _LICENSE, _NOTICE))
-    assert (destination / "webengine-source/source" / _META).read_bytes() == _METADATA
+    metadata_path = (
+        "source/rust/example/v1/README.chromium"
+        if sys.platform == "win32"
+        else "source/" + _META
+    )
+    assert (destination / "webengine-source" / metadata_path).read_bytes() == _METADATA
     assert isinstance(result["files"], list)
     for record in result["files"]:
         payload = (destination / record["notice_path"]).read_bytes()
@@ -217,7 +224,7 @@ def test_rust_packaged_inventory_is_exact_and_tampering_is_rejected(
     source = destination / "webengine-source"
     shutil.copytree(source, packaged)
     if failure in ("payload", "metadata", "missing", "extra", "link"):
-        target = packaged / "source" / (_META if failure == "metadata" else _LICENSE)
+        target = packaged / notice_path(_META if failure == "metadata" else _LICENSE)
         if failure in ("payload", "metadata"):
             target.write_bytes(b"changed\n")
         elif failure == "missing":

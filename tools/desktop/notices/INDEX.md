@@ -2,7 +2,7 @@
 
 CryoOpt uses the BSD 3-Clause License. Its text is in the `cryoopt/` folder.
 
-The macOS Alpha uses Qt, PySide6 and Shiboken6 under the GNU Lesser General
+The Windows and macOS alphas use Qt, PySide6 and Shiboken6 under the GNU Lesser General
 Public License v3 (LGPLv3). Copyright (C) The Qt Company Ltd. and other
 contributors. You may modify and replace these shared libraries
 and reverse engineer the application to debug those changes. Open
@@ -13,16 +13,19 @@ Choose **Open notices folder** to find the files listed here.
 The app includes the libraries it needs to run. The optional Qt
 source ZIP contains upstream archives and a replacement
 example in `REPLACING-QT.md`. Use a copy of the app for changes.
-Changing a library invalidates the app signature.
+On macOS, changing a library invalidates the app signature. The Windows alpha is unsigned.
 
-## Where to look in the macOS app
+## Where to look in the app
 
 Paths start in the notices folder.
 
 - [Data notices](../cryoopt/resources/DATA_NOTICES.md) credits Raicu et al.
   for the SC-086 measurements, explains the changes and links to CC BY 4.0.
   The synthetic sample projects and CSVs are CC0.
-- `native-macos/inventory.json` maps interpreter libraries to the collected
+- On Windows, see `native-windows/` for the native library inventory and
+  additional license texts. The optional source ZIP maps the Windows DLLs,
+  Qt plugins and translations to the corresponding source modules.
+- On macOS, `native-macos/inventory.json` maps interpreter libraries to the collected
   license files. When two packages claim the same library, both are listed.
 - `qt-modules/` contains license texts and source attributions when the
   additional Qt archives were supplied. Each module records its archive
@@ -31,14 +34,16 @@ Paths start in the notices folder.
   including the terms for MapLibre GL JS. Check `plotly/package-notice.json`
   for the version and source links.
 - [Chromium credits](webengine-source/credits/chromium-credits.html) include
-  PDFium when the pinned WebEngine archive and macOS credits are supplied.
+  PDFium when the pinned WebEngine archive and target-specific credits are supplied.
   The adjacent `verified-inputs.json` identifies the checked source files.
   The SPIRV-Headers and SPIRV-Tools entries refer to the terms under
   “SPIR-V Headers” and “SPIR-V Tools” in the same file.
 - Under `webengine-source/source/src/3rdparty/chromium/`, see
   `base/third_party/icu/LICENSE`, `v8/third_party/inspector_protocol/LICENSE`
   and `third_party/devtools-frontend/src/front_end/third_party/vscode.web-custom-data/package/LICENSE.md`
-  for additional terms in the Qt WebEngine source distribution.
+  for additional terms in the Qt WebEngine source distribution. On Windows,
+  the last file is under `webengine-source/source/vscode.web-custom-data/`.
+  Rust notices are under `webengine-source/source/rust/` on Windows.
 
 ## Source records
 

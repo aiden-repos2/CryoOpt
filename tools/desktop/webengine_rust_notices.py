@@ -3,7 +3,11 @@
 import re
 from pathlib import Path, PurePosixPath
 
-from tools.desktop.webengine_source_credits import bounded_bytes, source_path
+from tools.desktop.webengine_source_credits import (
+    bounded_bytes,
+    notice_path,
+    source_path,
+)
 
 RUST_ROOT = "src/3rdparty/chromium/third_party/rust/"
 FILE_LIMIT = 2 * 1024 * 1024
@@ -96,7 +100,7 @@ def verify_rust_summary(record: object, source: Path) -> set[str]:
         relative = source_path(relative)
         if not is_rust_notice(relative) or relative in payloads:
             raise ValueError("Invalid or duplicate Rust source notice inventory path")
-        path = source / "source" / relative
+        path = source / notice_path(relative)
         if not path.exists() or path.is_symlink():
             raise ValueError(f"Rust source notice member is missing: {relative}")
         payload = bounded_bytes(path, FILE_LIMIT)
