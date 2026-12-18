@@ -76,7 +76,7 @@ def test_notice_dialog_shows_index_and_opens_notices_folder(
     button = dialog.findChild(QPushButton, "open-notices-folder")
     assert button is not None
     button.click()
-    assert opened == [str(index.parent)]
+    assert opened == [index.parent.as_posix()]
     dialog.close()
 
 
