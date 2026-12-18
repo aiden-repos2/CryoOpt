@@ -21,7 +21,10 @@ def test_selection_checks_providers_then_prepends_and_restores(
     cocoa_fixture: CocoaFixture, fake_qt: FakeQt, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     selection = cocoa_runtime.prepare_cocoa_plugin(cocoa_fixture.path)
-    assert fake_qt.paths == [str(selection.manifest.plugin_root), "/original/plugins"]
+    assert fake_qt.paths == [
+        selection.manifest.plugin_root.as_posix(),
+        "/original/plugins",
+    ]
     monkeypatch.setattr(
         cocoa_runtime, "_cocoa_class_image", lambda: cocoa_fixture.plugin.resolve()
     )
