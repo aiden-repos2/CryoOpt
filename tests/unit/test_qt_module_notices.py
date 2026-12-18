@@ -63,3 +63,50 @@ def test_reject_mismatched_wheels(release: Path) -> None:
     (release.parent / "inventory.json").write_text("[]")
     with pytest.raises(ValueError, match="wheels"):
         modules.collect_qt_module_notices(release.parent, release.parent)
+
+
+def test_copy_exact_attribution_inputs_only(
+    release: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unrelated Qt test sources may exceed the Windows path length limit."""
+    root = f"qtsvg-everywhere-src-{VERSION}"
+    entry = {
+        "Id": "example",
+        "Name": "Example",
+        "License": "MIT",
+        "LicenseId": "MIT",
+        "LicenseFiles": ["../../terms/one", "terms"],
+        "CopyrightFile": "../owner",
+    }
+    originals = {
+        ".cmake.conf": f'set(QT_REPO_MODULE_VERSION "{VERSION}")'.encode(),
+        "LICENSES/MIT.txt": b"Root license",
+        "terms/one": b"First license",
+        "src/lib/qt_attribution.json": json.dumps(entry).encode(),
+        "src/lib/terms": b"Second license",
+        "src/owner": b"Copyright",
+    }
+    with tarfile.open(release, "w:xz") as stream:
+        for path, content in {**originals, "tests/irrelevant.cpp": b"skip"}.items():
+            member = tarfile.TarInfo(f"{root}/{path}")
+            member.size = len(content)
+            stream.addfile(member, io.BytesIO(content))
+    digest = hashlib.sha256(release.read_bytes()).hexdigest()
+    monkeypatch.setattr(
+        modules, "ARCHIVES", {"qtsvg": (release.stat().st_size, digest)}
+    )
+    collect = modules.collect_qtbase_notices
+
+    def check_source(source: Path, destination: Path) -> dict[str, object]:
+        files = {
+            f.relative_to(source).as_posix(): f.read_bytes()
+            for f in source.rglob("*")
+            if f.is_file()
+        }
+        assert files == originals
+        return collect(source, destination)
+
+    monkeypatch.setattr(modules, "collect_qtbase_notices", check_source)
+    modules.collect_qt_module_notices(release.parent, release.parent)
+    manifest = release.parent / "qt-modules/qtsvg/inventory.json"
+    assert json.loads(manifest.read_bytes())["status"] == "collected"

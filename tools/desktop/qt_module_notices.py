@@ -1,4 +1,4 @@
-"""Collect source attributions for the Qt modules in the stock macOS build."""
+"""Collect source attributions for the Qt modules in the stock desktop build."""
 
 import hashlib
 import io
@@ -10,6 +10,8 @@ from pathlib import Path
 from tools.desktop.build_inventory import write_json
 from tools.desktop.pyside_source_notices import VERSION, _wheel_versions
 from tools.desktop.qtbase_notices import collect_qtbase_notices, portable_inventory
+from tools.desktop.qtbase_notices_inputs import METADATA_LIMIT, reference_path
+from tools.desktop.qtbase_notices_metadata import parse_attributions
 
 # Compressed size and digest from the Qt 6.11.2 submodule release records.
 ARCHIVES = {
@@ -48,6 +50,34 @@ ARCHIVES = {
 }
 
 
+def _notice_members(stream: tarfile.TarFile, root: Path) -> list[tarfile.TarInfo]:
+    """Avoid unpacking tens of thousands of unrelated Qt sources on Windows."""
+    needed = {f"{root.name}/.cmake.conf"}
+    for member in stream:
+        if not (member.isdir() or member.isfile()):
+            raise ValueError("Qt source archive contains a link or special file")
+        if member.name.startswith(f"{root.name}/LICENSES/"):
+            needed.add(member.name)
+        if not member.name.endswith("/qt_attribution.json"):
+            continue
+        needed.add(member.name)
+        if not member.isfile() or member.size > METADATA_LIMIT:
+            raise ValueError("Invalid Qt source attribution member")
+        source = stream.extractfile(member)
+        assert source is not None
+        with source:
+            entries, _ = parse_attributions(source.read(), member.name)
+        parent = root.parent / Path(member.name).parent
+        for entry in entries:
+            for key in ("LicenseFile", "LicenseFiles", "CopyrightFile"):
+                value = entry.get(key, [])
+                for text in value if isinstance(value, list) else [value]:
+                    target = reference_path(parent, text, root)
+                    needed.add(target.relative_to(root.parent).as_posix())
+    # A referenced file may precede its attribution in the archive.
+    return [item for item in stream.getmembers() if item.name in needed]
+
+
 def collect_qt_module_notices(archives: Path, notices: Path) -> None:
     versions = _wheel_versions(notices)
     target = notices / "qt-modules"
@@ -63,9 +93,10 @@ def collect_qt_module_notices(archives: Path, notices: Path) -> None:
             raise ValueError(f"Qt source archive digest mismatch: {path.name}")
 
         with tempfile.TemporaryDirectory() as temporary:
-            stage = Path(temporary)
+            stage = Path(temporary).resolve()
             with tarfile.open(fileobj=io.BytesIO(payload), mode="r:xz") as stream:
-                stream.extractall(stage, filter="data")
+                members = _notice_members(stream, stage / root)
+                stream.extractall(stage, members=members, filter="data")
             collected = stage / "notices"
             collect_qtbase_notices(stage / root, collected)
             record = portable_inventory((collected / "inventory.json").read_bytes())
