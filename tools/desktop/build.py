@@ -101,7 +101,9 @@ def prepare_icon(snapshot: Path, output: Path) -> None:
             icon.save(target)
 
 
-def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> list[str]:
+def build_command(
+    snapshot: Path, output: Path, packages: tuple[str, ...], *, windowed: bool = False
+) -> list[str]:
     command = [
         sys.executable,
         "-m",
@@ -144,6 +146,8 @@ def build_command(snapshot: Path, output: Path, packages: tuple[str, ...]) -> li
         command.extend(("--icon", str(icon)))
     if sys.platform == "darwin":
         command.extend(("--windowed", "--osx-bundle-identifier", "org.cryoopt.desktop"))
+    elif windowed:
+        command.append("--windowed")
     command.append(str(snapshot / "tools/desktop/launcher.py"))
     return command
 
@@ -182,7 +186,12 @@ def main() -> int:
     parser.add_argument(
         "--source-revision", help="Caller-supplied archived source revision"
     )
+    parser.add_argument(
+        "--windowed", action="store_true", help="Hide the Windows diagnostic console"
+    )
     arguments = parser.parse_args()
+    if arguments.windowed and sys.platform != "win32":
+        parser.error("--windowed is for the Windows launcher")
     if arguments.qtbase_source is not None and arguments.qt_runtime_manifest is None:
         parser.error("--qtbase-source requires --qt-runtime-manifest")
     if (
@@ -235,7 +244,7 @@ def main() -> int:
     command = (
         matched_command(snapshot, output, packages, matched)
         if matched is not None
-        else build_command(snapshot, output, packages)
+        else build_command(snapshot, output, packages, windowed=arguments.windowed)
     )
     write_json(
         output / "build-inputs.json",
