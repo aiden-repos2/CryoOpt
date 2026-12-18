@@ -36,6 +36,17 @@ def build_environment(
     snapshot: Path, output: Path, context: MatchedBuildInput | None = None
 ) -> dict[str, str]:
     environment = os.environ.copy()
+    if sys.platform == "win32":
+        # PyInstaller searches PATH for DLLs, including unrelated app runtimes.
+        system = Path(os.environ["SYSTEMROOT"])
+        environment["PATH"] = os.pathsep.join(
+            (
+                str(Path(sys.executable).parent),
+                sys.base_prefix,
+                str(system / "System32"),
+                str(system),
+            )
+        )
     paths = [str(snapshot / "src"), str(snapshot)]
     if context is not None:
         paths.insert(0, str(context.manifest.python_root))

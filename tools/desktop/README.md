@@ -166,6 +166,39 @@ On Linux use `dist/CryoOpt/CryoOpt`, or `dist/CryoOpt/CryoOpt.exe` on
 Windows, under the chosen build folder. Inspect `measurement-check.json`
 and the saved results after the process exits.
 
+## Prepare a Windows x64 portable build
+
+Start with the Windows trial and its wheel installation. Build the shipping
+folder from a clean checkout at that same revision. Use the Qt and PySide
+archives listed below. Generate Chromium credits for `--target-os win` on
+the pinned WebEngine sources, retaining the generation records and input
+inventory. The collector verifies their target, archive and file digests.
+With those directories in `$qt` and `$credits`, choose a new short output
+path in `$out`. From the checkout run the following in PowerShell.
+
+```powershell
+$version = '6.11.2'
+$options = @(
+    '--windowed', '--output', $out,
+    '--qt-module-archives', $qt,
+    '--pyside-source-archive', "$qt\pyside-setup-everywhere-src-$version.tar.xz",
+    '--webengine-source-archive', "$qt\qtwebengine-everywhere-src-$version.tar.xz",
+    '--webengine-source-credits', $credits
+)
+& "$trial\environment\Scripts\python.exe" -m tools.desktop.build @options
+```
+
+The windowed launcher keeps the desktop free of a console. Omit `--windowed`
+to collect console diagnostics. The Windows build limits DLL lookup to Python
+and Windows directories so unrelated programs on PATH cannot supply DLLs.
+
+Check the collected binaries against their runtime providers. Include
+Windows-specific notices under `_internal/cryoopt-notices/native-windows`
+and provide the matching sources with DLL replacement instructions. Archive
+the complete CryoOpt folder. Extract it in a new location and run both
+installed checks below plus `--measurement-check`. Check the archive contents
+for local paths. Verify both downloads against the tested files.
+
 ## Prepare a standard Apple silicon build with source notices
 
 Use the stock PySide6, Essentials, Addons and Shiboken 6.11.2 wheels and
