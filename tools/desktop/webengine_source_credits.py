@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import stat
+import sys
 from pathlib import Path, PurePosixPath
 
 RECORD_FILES = (
@@ -54,6 +55,25 @@ def raw_hash(value: object) -> str:
     return "sha256:" + value
 
 
+def notice_path(member: str) -> str:
+    """Keep deep Chromium notice trees within Windows copy and extraction limits."""
+    if sys.platform == "win32":
+        third_party = "src/3rdparty/chromium/third_party/"
+        if member.startswith(third_party + "rust/"):
+            member = member.removeprefix(third_party)
+        elif member == (
+            third_party + "devtools-frontend/src/front_end/third_party/"
+            "vscode.web-custom-data/package/LICENSE.md"
+        ):
+            member = "vscode.web-custom-data/LICENSE.md"
+    return "source/" + member
+
+
+def target_os() -> str:
+    """Chromium's target name for the native desktop build."""
+    return {"darwin": "mac", "win32": "win", "linux": "linux"}[sys.platform]
+
+
 def credits_inputs(
     source: Path, archive_hash: str
 ) -> tuple[dict[str, bytes], dict[str, tuple[str, int | None]]]:
@@ -79,7 +99,7 @@ def credits_inputs(
         != [
             "tools/licenses/licenses.py",
             "--target-os",
-            "mac",
+            target_os(),
             "--enable-warnings",
             "--depfile",
         ]

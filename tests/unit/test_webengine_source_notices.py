@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import shutil
+import sys
 import tarfile
 from pathlib import Path
 
@@ -60,7 +61,9 @@ def _destination(tmp_path: Path, version: str = "6.11.2") -> Path:
     return target
 
 
-def _source_credits(tmp_path: Path, archive: Path) -> tuple[Path, dict[str, bytes]]:
+def _source_credits(
+    tmp_path: Path, archive: Path, *, target: str | None = None
+) -> tuple[Path, dict[str, bytes]]:
     source = tmp_path / "source-credits"
     source.mkdir()
     members = {
@@ -93,7 +96,7 @@ def _source_credits(tmp_path: Path, archive: Path) -> tuple[Path, dict[str, byte
             "python",
             "tools/licenses/licenses.py",
             "--target-os",
-            "mac",
+            target or credits.target_os(),
             "--enable-warnings",
             "--depfile",
             "credits.d",
@@ -119,6 +122,29 @@ def _update_record(path: Path, key: str, value: object) -> None:
     path.write_text(json.dumps(record))
 
 
+@pytest.mark.parametrize("platform", ("win32", "darwin"))
+def test_windows_short_notice_path_preserves_archive_member(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    monkeypatch.setattr(sys, "platform", platform)
+    member = (
+        "src/3rdparty/chromium/third_party/devtools-frontend/src/front_end/"
+        "third_party/vscode.web-custom-data/package/LICENSE.md"
+    )
+    expected = "vscode.web-custom-data/LICENSE.md" if platform == "win32" else member
+    archive = _archive(tmp_path, monkeypatch)
+    target = _destination(tmp_path)
+    result = notices.collect_webengine_source_notices(archive, target)
+    assert isinstance(result["files"], list)
+    entry = next(
+        item
+        for item in result["files"]
+        if item["archive_member"] == f"{notices.ROOT}/{member}"
+    )
+    assert entry["notice_path"] == "webengine-source/source/" + expected
+    assert entry["sha256"] == file_hash(target / entry["notice_path"])
+
+
 def test_selected_notices_are_unmodified_and_explicitly_partial(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -137,7 +163,7 @@ def test_selected_notices_are_unmodified_and_explicitly_partial(
         "v8/third_party/inspector_protocol/LICENSE",
     ):
         relative = "src/3rdparty/chromium/" + source
-        copied = target / "webengine-source/source" / relative
+        copied = target / "webengine-source" / credits.notice_path(relative)
         assert copied.read_bytes() == f"upstream {relative}\n".encode()
     assert isinstance(result["files"], list)
     for item in result["files"]:
@@ -238,11 +264,28 @@ def test_copied_notice_hash_is_verified(
     assert not (target / "webengine-source/inventory.json").exists()
 
 
-def test_retained_credits_bind_html_and_all_source_inputs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(
+    ("platform", "target_os"), (("win32", "mac"), ("darwin", "win"))
+)
+def test_wrong_platform_credits_are_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str, target_os: str
 ) -> None:
     archive = _archive(tmp_path, monkeypatch)
-    source, extra = _source_credits(tmp_path, archive)
+    source, _ = _source_credits(tmp_path, archive, target=target_os)
+    monkeypatch.setattr(sys, "platform", platform)
+    with pytest.raises(ValueError, match="generation binding"):
+        credits.credits_inputs(source, notices.ARCHIVE_SHA256)
+
+
+@pytest.mark.parametrize(
+    ("platform", "target_os"), (("darwin", "mac"), ("win32", "win"), ("linux", "linux"))
+)
+def test_retained_credits_bind_html_and_all_source_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str, target_os: str
+) -> None:
+    monkeypatch.setattr(sys, "platform", platform)
+    archive = _archive(tmp_path, monkeypatch)
+    source, extra = _source_credits(tmp_path, archive, target=target_os)
     archive = _archive(tmp_path, monkeypatch, extra=extra)
     _update_record(
         source / "credits-generation.json", "archive_sha256", _sha(archive.read_bytes())
@@ -264,6 +307,7 @@ def test_retained_credits_bind_html_and_all_source_inputs(
     }
     evidence = json.loads((public / "verified-inputs.json").read_bytes())
     assert str(tmp_path) not in json.dumps(evidence)
+    assert evidence["target_os"] == target_os
     assert set(evidence["inputs"]) == set(extra)
     assert evidence["records"]["credits-generation.json"] == digest_for_original
     assert result["source_credits"] == {

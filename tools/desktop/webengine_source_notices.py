@@ -13,7 +13,9 @@ from tools.desktop.webengine_source_credits import (
     bounded_bytes,
     credits_inputs,
     digest,
+    notice_path,
     source_path,
+    target_os,
 )
 
 VERSION = "6.11.2"
@@ -151,12 +153,16 @@ def collect_webengine_source_notices(
         source_credits, ARCHIVE_SHA256
     ):
         raise ValueError("WebEngine source credits changed while collecting notices")
-    payloads = {f"source/{relative}": payload for relative, payload in texts.items()}
+    members = {notice_path(name): f"{ROOT}/{name}" for name in texts}
+    if len(members) != len(texts):
+        raise ValueError("WebEngine notice paths collide")
+    payloads = {notice_path(name): payload for name, payload in texts.items()}
     if credits:
         # Raw generator logs include local commands, working directories and paths.
         html = "credits/chromium-credits.html"
         payloads[html] = credits[html]
         evidence = {
+            "target_os": target_os(),
             "inputs": {
                 member: {"sha256": sha, "bytes": size}
                 for member, (sha, size) in inputs.items()
@@ -182,9 +188,7 @@ def collect_webengine_source_notices(
         files.append(
             {
                 "notice_path": f"webengine-source/{relative}",
-                "archive_member": f"{ROOT}/{relative[7:]}"
-                if relative.startswith("source/")
-                else None,
+                "archive_member": members.get(relative),
                 "sha256": digest(payload),
                 "bytes": len(payload),
             }
@@ -254,9 +258,12 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
     for root in (source, target):
         if any(path.is_symlink() for path in root.rglob("*")):
             raise ValueError("WebEngine source notice link is not allowed")
-    allowed = {f"source/{path}" for path in SOURCE_FILES + OPTIONAL_SOURCE_FILES}
     rust_paths = rust.verify_rust_summary(record.get("rust_source_notices"), source)
-    allowed.update(f"source/{path}" for path in rust_paths)
+    members = {
+        notice_path(name): f"{ROOT}/{name}"
+        for name in (*SOURCE_FILES, *OPTIONAL_SOURCE_FILES, *rust_paths)
+    }
+    allowed = set(members)
     allowed.update(
         f"credits/{path}"
         for path in (
@@ -276,9 +283,7 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
             or copied in expected
         ):
             raise ValueError("Invalid WebEngine source notice output path")
-        archive_member = (
-            f"{ROOT}/{copied[7:]}" if copied.startswith("source/") else None
-        )
+        archive_member = members.get(copied)
         if (
             item.get("archive_member") != archive_member
             or (source / copied).stat().st_size != item.get("bytes")
@@ -287,7 +292,7 @@ def verify_bundled_webengine_notices(bundle: Path, notices: Path) -> None:
         ):
             raise ValueError("WebEngine source notice file changed")
         expected.add(copied)
-    if not {f"source/{path}" for path in (*SOURCE_FILES, *rust_paths)} <= expected:
+    if not {notice_path(path) for path in (*SOURCE_FILES, *rust_paths)} <= expected:
         raise ValueError("WebEngine source notice files are missing")
     for root in (source, target):
         entries = list(root.rglob("*"))
