@@ -35,6 +35,7 @@ class ResultsView(QWidget):
         self._result: PresentedResult | None = None
         self._reserve_dialog: QDialog | None = None
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 0, 8, 0)
         selection = QHBoxLayout()
         headline_font = QFont()
         headline_font.setBold(True)
