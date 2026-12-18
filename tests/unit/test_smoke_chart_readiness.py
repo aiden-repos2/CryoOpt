@@ -118,7 +118,9 @@ def test_current_load_success_still_requires_actual_chart_probe() -> None:
     harness.callbacks.pop()(True)
     assert harness.workflow.chart_ready
     harness.workflow._start_outputs()
-    harness.save.assert_called_once_with("/disposable/output/interactive-chart.png")
+    harness.save.assert_called_once_with(
+        str(harness.workflow.output / "interactive-chart.png")
+    )
     harness.start.assert_called_once()
     assert harness.workflow.report["chart_document_loaded"] is True
     assert harness.workflow.phase == "outputs"

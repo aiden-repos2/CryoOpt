@@ -62,10 +62,9 @@ def test_public_function_signatures_and_two_equal_snapshots(
 
 
 def test_paths_use_filesystem_decoding(runtime: SimpleNamespace) -> None:
-    runtime._dyld_get_image_name.callback = lambda index: b"/provider/\xff"
-    assert (
-        qt_runtime_images._dyld_image_names() == (os.fsdecode(b"/provider/\xff"),) * 2
-    )
+    path = os.fsencode("/provider/\udcff")
+    runtime._dyld_get_image_name.callback = lambda index: path
+    assert qt_runtime_images._dyld_image_names() == (os.fsdecode(path),) * 2
 
 
 @pytest.mark.parametrize("count", (0, 16_385, -1, "invalid"))

@@ -1,9 +1,12 @@
 """Keep fake retained installations under pytest's own temporary tree."""
 
+import os
 import tempfile
 from pathlib import Path
 
 import pytest
+
+LAUNCHER = "CryoOpt.exe" if os.name == "nt" else "CryoOpt"
 
 
 @pytest.fixture(autouse=True)

@@ -7,6 +7,7 @@ from typing import Literal
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import LAUNCHER
 from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tests.unit._recovery_fixture import prepared, recovered
 from tools.desktop import process_groups, verify_recovery
@@ -16,8 +17,8 @@ from tools.desktop.verify_recovery import PhaseExit
 
 def _bundle(directory: Path) -> Path:
     directory.mkdir()
-    (directory / "CryoOpt").write_bytes(b"not executed by unit tests")
-    (directory / "CryoOpt").chmod(0o700)
+    (directory / LAUNCHER).write_bytes(b"not executed by unit tests")
+    (directory / LAUNCHER).chmod(0o700)
     return directory
 
 
@@ -72,7 +73,7 @@ def test_two_process_verification_rejects_false_evidence_and_preserves_files(
             elif failure == "installed-changed":
                 executable.write_bytes(b"changed installed child")
             elif failure == "original-bundle-changed":
-                (bundle / "CryoOpt").write_bytes(b"changed original")
+                (bundle / LAUNCHER).write_bytes(b"changed original")
             return PhaseExit(
                 101,
                 0 if failure == "unexpected-exit" else ABRUPT_EXIT,
@@ -116,7 +117,7 @@ def test_two_process_verification_rejects_false_evidence_and_preserves_files(
     }:
         assert calls == [("valid", "prepare")]
     if failure != "original-bundle-changed":
-        assert (bundle / "CryoOpt").read_bytes() == b"not executed by unit tests"
+        assert (bundle / LAUNCHER).read_bytes() == b"not executed by unit tests"
     if failure != "source-changed":
         assert result["original_projects_unchanged"] is True
 
@@ -130,7 +131,7 @@ def test_altered_initial_install_is_rejected_before_any_child(
 
     def changed(source: Path, destination: Path, *, symlinks: bool) -> Path:
         result = copy(source, destination, symlinks=symlinks)
-        (destination / "CryoOpt").write_bytes(b"bad copy")
+        (destination / LAUNCHER).write_bytes(b"bad copy")
         return result
 
     child = Mock()
@@ -142,7 +143,7 @@ def test_altered_initial_install_is_rejected_before_any_child(
     assert report["temporary_install_cleaned"] is False
     assert report["workspace_retained"] is True
     assert report["original_bundle_unchanged"] is True
-    assert (bundle / "CryoOpt").read_bytes() == b"not executed by unit tests"
+    assert (bundle / LAUNCHER).read_bytes() == b"not executed by unit tests"
 
 
 @pytest.mark.parametrize("symlink", (False, True))
@@ -179,7 +180,7 @@ def test_phase_command_and_timeout_only_manage_the_owned_child(
     monkeypatch.setattr(process_groups, "stop_group", stop)
     monkeypatch.setattr(process_groups, "wait_group_exit", Mock(return_value=True))
     outcome = verify_recovery.run_phase(
-        tmp_path / "CryoOpt",
+        tmp_path / LAUNCHER,
         request,
         "prepare",
         tmp_path,

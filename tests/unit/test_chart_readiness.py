@@ -1,13 +1,18 @@
+from pathlib import Path
 from typing import cast
 
 import pytest
 from tests.unit._chart_readiness_fixture import LoadStatus, Url, event, plot_view
 
+CHART = str(Path("owned/chart.html").absolute())
+OLD = str(Path("owned/old.html").absolute())
+NEW = str(Path("owned/new.html").absolute())
+
 
 def test_readiness_requires_accepted_success_and_is_read_only() -> None:
     plot = plot_view()
     assert plot.loaded_document is None
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     assert plot.loaded_document is None
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadSucceededStatus))
     token = plot.loaded_document
@@ -22,11 +27,11 @@ def test_readiness_requires_accepted_success_and_is_read_only() -> None:
 @pytest.mark.parametrize("operation", ("load", "retry", "clear", "shutdown", "reload"))
 def test_each_new_load_or_reset_invalidates_the_token(operation: str) -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadSucceededStatus))
     token = plot.loaded_document
     if operation == "load":
-        plot.load_owned_document("/owned/chart.html")
+        plot.load_owned_document(CHART)
     elif operation == "retry":
         plot._show_failure("failure")
         plot._retry()
@@ -43,7 +48,7 @@ def test_each_new_load_or_reset_invalidates_the_token(operation: str) -> None:
 )
 def test_failed_load_and_same_url_retry_have_distinct_identity(status: str) -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadSucceededStatus))
     before = plot.loaded_document
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadStartedStatus))
@@ -59,9 +64,9 @@ def test_failed_load_and_same_url_retry_have_distinct_identity(status: str) -> N
 
 def test_old_url_events_do_not_mark_superseding_document_loaded() -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/old.html")
+    plot.load_owned_document(OLD)
     old = plot._current_url
-    plot.load_owned_document("/owned/new.html")
+    plot.load_owned_document(NEW)
     plot._loading_changed(event(old, LoadStatus.LoadSucceededStatus))
     assert plot.loaded_document is None
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadSucceededStatus))
@@ -72,7 +77,7 @@ def test_old_url_events_do_not_mark_superseding_document_loaded() -> None:
 
 def test_replacement_does_not_race_a_stop_or_blank_navigation() -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/old.html")
+    plot.load_owned_document(OLD)
     # The first navigation may still be provisional.
     plot.browser.url.return_value = Url()
     plot.clear()
@@ -80,31 +85,31 @@ def test_replacement_does_not_race_a_stop_or_blank_navigation() -> None:
     plot.browser.stop.assert_not_called()
     plot._clear_timer.start.assert_called_once()
     plot._clear_timer.stop.reset_mock()
-    plot.load_owned_document("/owned/new.html")
+    plot.load_owned_document(NEW)
     plot._clear_timer.stop.assert_called_once()
     assert plot.browser.load.call_args.args == (plot._current_url,)
 
 
 def test_clear_and_shutdown_ignore_late_success() -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     pending = plot._current_url
     plot.clear()
     plot._loading_changed(event(pending, LoadStatus.LoadSucceededStatus))
     assert plot.loaded_document is None
     plot.shutdown()
     plot._loading_changed(event(pending, LoadStatus.LoadSucceededStatus))
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     assert plot.loaded_document is None
 
 
 def test_renderer_exit_invalidates_loaded_document() -> None:
     plot = plot_view()
-    plot.load_owned_document("/owned/chart.html")
+    plot.load_owned_document(CHART)
     plot._loading_changed(event(plot._current_url, LoadStatus.LoadSucceededStatus))
     plot._renderer_terminated("crashed", 9)
     assert plot.loaded_document is None
     plot._loading_changed(
-        event(Url.fromLocalFile("/owned/chart.html"), LoadStatus.LoadSucceededStatus)
+        event(Url.fromLocalFile(CHART), LoadStatus.LoadSucceededStatus)
     )
     assert plot.loaded_document is None

@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import LAUNCHER
 from tests.unit._desktop_workspace_fixture import owned_workspace as owned_workspace
 from tools.desktop import verify_bundle
 from tools.desktop.build_inventory import file_hash
@@ -24,7 +25,7 @@ def recorded_run(reference_bytes: bytes) -> AnalysisRun:
 
 def _bundle(directory: Path, payload: bytes) -> Path:
     directory.mkdir()
-    executable = directory / "CryoOpt"
+    executable = directory / LAUNCHER
     executable.write_bytes(payload)
     executable.chmod(0o700)
     return directory
@@ -111,7 +112,7 @@ def test_replacement_reopens_and_preserves_old_saved_project(
     assert (
         "same-build reinstall" if same_bundle else "same package version"
     ) in report["upgrade"]
-    assert (previous / "CryoOpt").read_bytes() == b"old bundle"
+    assert (previous / LAUNCHER).read_bytes() == b"old bundle"
 
 
 @pytest.mark.parametrize(

@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from tests.unit._desktop_workspace_fixture import LAUNCHER
 from tests.unit.test_desktop_replacement import _bundle, _record
 from tools.desktop import verify_bundle, verify_recovery
 from tools.desktop.build_inventory import bundle_inventory
@@ -78,8 +79,8 @@ def test_unsafe_group_keeps_workspace_without_next_launch_or_file_mutation(
         workspace
     )
     assert workspace.is_dir() and (workspace / current.name).is_dir()
-    assert (current / "CryoOpt").read_bytes() == b"new original"
-    assert (previous / "CryoOpt").read_bytes() == b"old original"
+    assert (current / LAUNCHER).read_bytes() == b"new original"
+    assert (previous / LAUNCHER).read_bytes() == b"old original"
     assert report["original_bundle_unchanged"] is True
 
 
@@ -146,7 +147,7 @@ def test_final_preservation_checks_original_bundles_and_old_run_bytes(
                 prior.write_bytes(prior.read_bytes() + b" \n")
             else:
                 original = current if changed == "current" else previous
-                (original / "CryoOpt").write_bytes(b"changed during fake child")
+                (original / LAUNCHER).write_bytes(b"changed during fake child")
         return 0
 
     monkeypatch.setattr(verify_bundle, "smoke", smoke)
@@ -249,4 +250,4 @@ def test_late_permission_failure_retains_workspace_and_terminal_report(
     assert operation + " denied" in report["error"]
     assert remove.call_count == (1 if operation == "cleanup" else 0)
     kept = current.name + (".removed" if operation == "cleanup" else "")
-    assert (workspace / kept / "CryoOpt").read_bytes() == b"original"
+    assert (workspace / kept / LAUNCHER).read_bytes() == b"original"
