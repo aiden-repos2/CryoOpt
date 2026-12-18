@@ -25,8 +25,14 @@ def _run(request: RecoveryRequest, phase: str, log: Path) -> tuple[int, int]:
     environment = os.environ.copy()
     environment["QT_QPA_PLATFORM"] = "offscreen"
     environment["PYTHONPATH"] = os.pathsep.join((str(root / "src"), str(root)))
+    executable = sys.executable
+    if os.name == "nt" and sys.prefix != sys.base_prefix:
+        # The Windows venv redirector starts a child with a different PID.
+        # Launch the same interpreter directly so recovery can verify its PID.
+        environment["__PYVENV_LAUNCHER__"] = sys.executable
+        executable = sys._base_executable
     command = [
-        sys.executable,
+        executable,
         "-m",
         "tools.desktop.recovery_runtime",
         "--phase",
