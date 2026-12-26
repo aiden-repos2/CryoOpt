@@ -8,7 +8,7 @@ python -m pip install .
 cryoopt --version
 ```
 
-This release prints `CryoOpt Alpha v0.1.0a4`.
+This release prints `CryoOpt Alpha v0.1.0a5`.
 
 If you want PDF optimization reports, install the declared `pdf` extra instead:
 

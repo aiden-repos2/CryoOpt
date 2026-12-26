@@ -145,7 +145,8 @@ Copy the entire application bundle to a user-writable folder. Quit before replac
 
 See [Qt runtime notices](notices/README.md) for license coverage. Complete the component inventory, notices and corresponding source materials before redistribution.
 
-The [optional Qt accessibility patches](qt_patches/README.md) are separate from a standard pip install.
+A standard pip install leaves Qt unchanged. The [macOS 0.1.0a5 release](#apply-both-macos-010a5-accessibility-fixes)
+requires two of the [Qt accessibility patches](qt_patches/README.md).
 
 See [Rebuild with modified Qt libraries](RECIPIENT_REBUILD.md) to select a custom runtime.
 
@@ -193,7 +194,7 @@ and helper executables. A changed native dependency requires a new
 provider and license review.
 
 ```powershell
-$stem = 'CryoOpt-0.1.0a4-Windows-x64'
+$stem = 'CryoOpt-0.1.0a5-Windows-x64'
 $kitZip = Join-Path $work "$stem-Qt-sources.zip"
 ```
 
@@ -311,6 +312,45 @@ coverage and matching source. Supply the source archives and replacement
 instructions alongside the image. A version match alone cannot identify
 the vendor's exact source changes and build settings.
 
+### Apply both macOS 0.1.0a5 accessibility fixes
+
+The standard build above is an intermediate app. The Apple silicon release
+uses two changes to QtBase 6.11.2. First rebuild the Cocoa plugin with the
+[borrowed identifier patch](qt_patches/qt-6.11.2-cocoa-borrowed-id.patch)
+to keep the selected diagnostic row accessible. Then rebuild QtWidgets with
+the [table cache patch](qt_patches/qt-6.11.2-table-cache-lifetime.patch)
+to keep a chart menu accessible when reopening a saved study.
+
+Extract the matching Mac Qt source ZIP. Read `cocoa/README.md` and
+`widgets/README.md` for prerequisites. Start in the extracted folder
+containing `SHA256SUMS`. Use a fresh writable directory without spaces
+and set `OUTPUT` to the absolute build folder from the previous step.
+Run these commands in the same shell. The fourth argument to
+`widgets/replace.sh` adds the dated notice to this fresh build.
+
+```sh
+set -eu
+shasum -a 256 --quiet -c SHA256SUMS
+APP="$OUTPUT/dist/CryoOpt.app"
+bash cocoa/rebuild.sh "$APP" "$PWD/build-cocoa"
+bash cocoa/replace.sh "$APP" "$PWD/build-cocoa/platforms/libqcocoa.dylib" "$PWD/with-cocoa"
+APP="$PWD/with-cocoa/CryoOpt.app"
+bash widgets/build.sh "$APP" "$PWD/build-widgets"
+bash widgets/replace.sh "$APP" "$PWD/build-widgets/QtWidgets" "$PWD/with-both" "$PWD/widgets/QtWidgets-MODIFICATIONS.md"
+APP="$PWD/with-both/CryoOpt.app"
+bash widgets/test.sh "$APP" "$PWD/build-widgets"
+bash cocoa/test.sh "$APP" "$PWD/build-cocoa"
+cmp widgets/QtWidgets-MODIFICATIONS.md "$APP/Contents/Resources/cryoopt-notices/QtWidgets-MODIFICATIONS.md"
+codesign --verify --deep --strict "$APP"
+```
+
+Use the final `APP` for smoke and recovery tests, the inventory and the DMG.
+With accessibility and automatic selection enabled, read the selected row
+after validating a blank project and optimizing a project of unknown capacity.
+Save, reopen and export the study. Verify the candidates and chart menu.
+Distribute the Mac source ZIP alongside the DMG with the matching commit,
+both patches, notices, rebuild scripts and checksums for the final files.
+
 ### Package the verified app in a disk image
 
 For a plain drag-to-install window, run these commands on macOS in the
@@ -321,7 +361,7 @@ icon and icon positions. Those are cosmetic and absent from this recipe.
 ```sh
 (
   set -eu
-  APP="$OUTPUT/dist/CryoOpt.app"
+  : "${APP:?Set APP to the verified app copy with both rebuilt Qt components}"
   IMAGE="$OUTPUT/image"
   codesign --verify --deep --strict "$APP"
   mkdir "$IMAGE"

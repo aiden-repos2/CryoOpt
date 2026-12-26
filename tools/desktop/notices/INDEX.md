@@ -15,6 +15,18 @@ source ZIP contains upstream archives and a replacement
 example in `REPLACING-QT.md`. Use a copy of the app for changes.
 On macOS, changing a library invalidates the app signature. The Windows alpha is unsigned.
 
+On 25 December 2026 CryoOpt modified the QtBase 6.11.2 Cocoa plugin and
+QtWidgets for macOS arm64 0.1.0a5 under LGPLv3. The plugin keeps temporary
+accessibility elements from deleting their parent table’s interface.
+QtWidgets drops stale child records when a list changes. The Mac app
+includes `QtWidgets-MODIFICATIONS.md` with the details.
+
+The companion `CryoOpt-0.1.0a5-Qt-sources.zip` is available alongside the
+Mac disk image. It contains the upstream sources, both patches, license
+texts and instructions to rebuild and replace each component in
+`cocoa/README.md` and `widgets/README.md`. These two changes apply only to
+the Mac build.
+
 ## Where to look in the app
 
 Paths start in the notices folder.

@@ -14,7 +14,7 @@ from cryoopt.gui.project_storage import (
     open_project,
     save_project,
 )
-from cryoopt.gui.recovery_store import make_recovery, write_draft
+from cryoopt.gui.recovery_store import is_draft_path, make_recovery, write_draft
 from cryoopt.gui.session_requests import SessionRequest
 from cryoopt.io.project_json import (
     canonical_project_json,
@@ -54,7 +54,7 @@ class ProjectActions:
             self.open_path(path)
 
     def open_path(self, path: str) -> None:
-        if Path(path).suffix == ".cryodraft":
+        if is_draft_path(Path(path)):
             self.window.recovery.open_draft(path)
         else:
             self.window.jobs.start("open", lambda _: open_project(path), self._opened)

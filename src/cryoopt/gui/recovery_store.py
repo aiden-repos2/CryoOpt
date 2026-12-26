@@ -115,11 +115,15 @@ def _unique_keys(pairs: Iterable[tuple[str, JsonValue]]) -> dict[str, JsonValue]
     return result
 
 
+def is_draft_path(path: Path) -> bool:
+    return os.path.normcase(path.suffix) == ".cryodraft"
+
+
 def write_draft(
     path: str | Path, record: RecoveryRecord, *, overwrite: bool = False
 ) -> None:
     destination = Path(path)
-    if destination.suffix != ".cryodraft":
+    if not is_draft_path(destination):
         raise ValueError("Local draft files must use the .cryodraft extension.")
     _write_private(destination, recovery_bytes(record), overwrite=overwrite)
 

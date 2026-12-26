@@ -49,6 +49,7 @@ from cryoopt.contracts.optimization_problem import (
     CountOption,
     InputProjectRef,
     MetricTarget,
+    OptimizationConstraint,
     OptimizationObjective,
     OptimizationProblem,
 )
@@ -57,6 +58,7 @@ from cryoopt.contracts.project_v2 import SystemProjectV2
 from cryoopt.io.catalog_json import catalog_content_hash
 from cryoopt.io.fingerprints import input_fingerprint
 from cryoopt.io.optimization_integrity import seal_optimization_result
+from cryoopt.io.optimization_json import OptimizationJsonError, load_optimization_result
 from cryoopt.io.project_json import canonical_project_json
 from cryoopt.normalization.project import normalize_authored_project
 
@@ -428,6 +430,73 @@ def test_mixed_runless_failure_preserves_verified_values_but_withholds_winner(
     assert all(row["is_solution"] == "false" for row in rows)
     assert rows[0]["objective_1_value"] == ""
     assert rows[1]["objective_1_value"] != ""
+
+
+@pytest.mark.parametrize("pareto", [False, True])
+def test_late_failure_with_heat_limit_roundtrips_without_selection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pareto: bool
+) -> None:
+    source = cable_project(cable_document(two_cases=True))
+    problem = generated_problem(
+        source,
+        counts=(
+            CountOption(option_id="a", count=2),
+            CountOption(option_id="b", count=3),
+        ),
+    )
+    heat = problem.objectives[0].metric
+    limit = OptimizationConstraint(
+        constraint_id="max-heat", metric=heat, relation="le", bound=0.002
+    )
+    objectives = problem.objectives
+    if pareto:
+        margin = heat.model_copy(update={"metric_id": "stage_margin_w"})
+        objectives += (OptimizationObjective(metric=margin, direction="max"),)
+    problem = problem.model_copy(
+        update={"constraints": (limit,), "objectives": objectives}
+    )
+
+    def fail_last(data: bytes, **kwargs: Any) -> AnalysisOutcome:
+        if (
+            kwargs["source_name"] == "candidate-0002.json"
+            and kwargs["scenario_id"] == "adverse-scenario"
+        ):
+            raise RuntimeError("synthetic late failure")
+        return analyze_project_bytes(data, **kwargs)
+
+    monkeypatch.setattr(optimization_evaluation, "analyze_project_bytes", fail_last)
+    study = run_optimization(problem, {cable_ref(source).project_fingerprint: source})
+    first, failed = study.result.candidates
+    assert first.outcome == "feasible" and len(first.case_runs) == 2
+    assert failed.outcome == "evaluation_failed" and failed.case_runs == ()
+    assert failed.constraints[0].met is None
+    assert study.result.completion_status == "complete_unverified"
+    assert study.result.selected_candidate_id is None
+    assert study.result.pareto_candidate_ids == ()
+
+    destination = tmp_path / "late-failure"
+    save_optimization_study(destination, study)
+    reopened = load_optimization_study(destination)
+    assert reopened.result == study.result
+    assert len(reopened.runs) == 2
+    saved = json.loads((destination / "result.json").read_bytes())
+    assert "selected_candidate_id" not in saved
+    assert saved["candidates"][1]["constraints"][0].pop("met") is None
+    with pytest.raises(OptimizationJsonError):
+        load_optimization_result(json.dumps(saved).encode(), problem)
+
+
+def test_unknown_case_requirements_roundtrip_without_a_limit(tmp_path: Path) -> None:
+    document = cable_document()
+    document["scenarios"][0]["system"]["nodes"][1]["capacity"] = None
+    source = cable_project(document)
+    study = run_optimization(
+        generated_problem(source), {cable_ref(source).project_fingerprint: source}
+    )
+    assert study.result.candidates[0].case_runs[0].overall_requirements_met is None
+    destination = tmp_path / "unknown"
+    save_optimization_study(destination, study)
+    assert load_optimization_study(destination).result == study.result
 
 
 def test_cancelled_study_contains_no_partial_rows(

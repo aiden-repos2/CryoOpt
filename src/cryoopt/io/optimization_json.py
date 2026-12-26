@@ -8,8 +8,10 @@ from pathlib import Path
 
 from cryoopt.contracts.optimization_problem import OptimizationProblem
 from cryoopt.contracts.optimization_result import OptimizationResult
+from cryoopt.contracts.result_serialization import result_json_payload
 from cryoopt.io.optimization_integrity import verify_optimization_result
 from cryoopt.io.project_json import ProjectJsonError, load_project_json
+from cryoopt.json_types import JsonValue
 from cryoopt.validation_limits import MAX_PROJECT_BYTES
 
 
@@ -25,7 +27,7 @@ def optimization_result_json(
     problem: OptimizationProblem, result: OptimizationResult
 ) -> bytes:
     verify_optimization_result(problem, result)
-    return _encode(result.model_dump(mode="json", exclude_none=True))
+    return _encode(result_json_payload(result))
 
 
 def load_optimization_problem(data: bytes) -> OptimizationProblem:
@@ -70,7 +72,7 @@ def write_optimization_result(
     _atomic_write(path, optimization_result_json(problem, result))
 
 
-def _encode(payload: dict[str, object]) -> bytes:
+def _encode(payload: dict[str, JsonValue]) -> bytes:
     text = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True)
     data = (text + "\n").encode()
     _strict_document(data)

@@ -1,14 +1,17 @@
 # Desktop workflows
 
-CryoOpt Alpha v0.1.0a4 uses the same calculations in the desktop app, CLI and
+CryoOpt Alpha v0.1.0a5 uses the same calculations in the desktop app, CLI and
 Python package. The window title shows the release and the open project.
 Choose **About CryoOpt** in the Help menu or the CryoOpt menu on macOS
 to check your version.
 
 ## Install and launch
 
-On macOS, stock Qt 6.11.2 has known accessibility issues. See the
-[desktop build guide](../../tools/desktop/README.md) for the optional patched runtime.
+On macOS, stock Qt 6.11.2 has known accessibility issues. The Apple silicon
+0.1.0a5 disk image includes fixes for reading selected diagnostics and
+reopening studies. A source install leaves Qt unchanged. The
+[desktop build guide](../../tools/desktop/README.md) explains how to apply
+both fixes using the Mac Qt source ZIP.
 
 The ordinary source-install commands, with Python 3.12 or 3.13, are:
 
